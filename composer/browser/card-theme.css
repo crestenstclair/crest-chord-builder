@@ -34,14 +34,13 @@ article { border-radius: 6px; border-color: var(--line); box-shadow: none; paddi
 .tag { border-radius: 4px; color: var(--lav); }
 h2 { font-size: clamp(26px,2.5vw,40px); font-weight: 700; }
 article p { font-size: clamp(15px,1.15vw,18px); }
-.study { background: var(--cell); border: 1px solid var(--line); border-radius: 6px; }
-.study a { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; text-decoration: none; }
+.study { --voice: var(--lav); --second: #80c3c4; --third: #efab89; background: var(--cell); border: 1px solid var(--line); border-radius: 6px; }
 #pin { overflow-wrap: anywhere; max-width: 100%; }
 #pitch { color: var(--muted); }
 .lesson { border-color: var(--lav); }
 #roll { background: linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/var(--beat) 100%,
-                    linear-gradient(to bottom,var(--line) 1px,transparent 1px) 0 0/100% 26px; }
-#roll button { background: var(--lav); color: var(--bg); }
+                    linear-gradient(to bottom,var(--line) 1px,transparent 1px) 0 0/100% var(--row); }
+#roll button { color: var(--bg); }
 #roll button:hover, #roll button:focus, #roll .sounding { background: var(--accent); }
 @media(max-width:1050px) {
   h1 { font-size: 22px; }

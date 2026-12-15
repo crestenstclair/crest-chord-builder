@@ -116,32 +116,45 @@ footer b { color: var(--green); font-weight: 600; }
 .lesson a { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 5px; }
 blockquote { font: 18px/1.5 var(--serif); }
 blockquote, h2.quote { white-space: pre-line; }
+.lesson-context { margin: 18px 0; padding: 2px 0 2px 16px; border-left: 2px solid var(--line); }
+.lesson-context h3 { display: inline; margin: 0; color: var(--muted); }
+.lesson-context cite { margin-left: 10px; }
+.lesson-context blockquote { font: inherit; font-size: 16px; line-height: 1.5; margin-top: 6px; }
 .related {
   width: 100%; justify-content: start; padding: 14px; margin: 6px 0 10px;
   text-align: left; border: 1px solid var(--line); background: #f4f7f2; font-size: 16px;
 }
 .related .icon { margin-left: auto; }
-.study { margin-top: 26px; background: #f2f6f1; border: 1px solid #dce6dc; border-radius: 10px; padding: 14px 18px; }
+.study {
+  --voice: #387568; --second: #486096; --third: #835579;
+  margin-top: 26px; background: #f2f6f1; border: 1px solid #dce6dc; border-radius: 10px; padding: 14px 18px;
+}
+.study [data-part="1"] { --voice: var(--second); }
+.study [data-part="2"] { --voice: var(--third); }
+.study a { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; text-decoration: none; }
 .transport { gap: 9px; margin-bottom: 12px; }
 .transport h3 { margin: 0; }
 .transport small { margin-right: auto; font-variant-numeric: tabular-nums; }
 #track { height: 32px; max-width: 42%; }
 #play { min-height: 32px; padding: 0 10px; font-size: 13px; min-width: 76px; }
 #play .icon { width: 14px; }
-.roll-scroll { overflow: auto; margin: 0 -4px; padding: 4px; max-height: 210px; }
+.roll-scroll { overflow: auto; margin: 0 -4px; padding: 4px; }
 #roll {
   position: relative;
   background:
     linear-gradient(to right, #d8e2d6 1px, transparent 1px) 0 0/var(--beat) 100%,
-    linear-gradient(to bottom, #e1e9df 1px, transparent 1px) 0 0/100% 26px;
+    linear-gradient(to bottom, #e1e9df 1px, transparent 1px) 0 0/100% var(--row);
   border-radius: 3px;
 }
 #roll button {
-  position: absolute; height: 23px; border-radius: 4px;
-  background: #387568; color: white; font-weight: 600; font-size: 12px;
+  position: absolute; height: calc(var(--row) - 3px); border-radius: 4px;
+  background: var(--voice); color: white; font-weight: 600; font-size: 12px;
 }
 #roll button:hover, #roll button:focus, #roll .sounding { background: #ae4d26; }
-#pitch { margin-top: 4px; font-size: 12px; color: #56655f; }
+.study-info, #parts { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+.study-info { justify-content: space-between; margin-top: 5px; }
+#parts span::before { content: ""; display: inline-block; background: var(--voice); width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+#pitch { color: #56655f; }
 details { margin-top: 12px; padding-top: 11px; border-top: 1px solid #d8e2d6; }
 details:first-child { margin: 0; padding: 0; border: none; }
 summary { color: var(--green); font-size: 13px; font-weight: 550; }

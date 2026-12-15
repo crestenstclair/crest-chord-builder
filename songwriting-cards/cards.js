@@ -4,6 +4,7 @@ function mountCards(root, library, composer) {
 const $ = (selector) => root.querySelector(selector);
 const cards = new Map(library.cards.map((card) => [card.id, card]));
 const studies = new Map(library.studies.map((study) => [study.cardId, study]));
+const embeddedMidi = JSON.parse($("#midi")?.textContent ?? "{}");
 const notes = new Map();
 for (const note of library.notes) {
   if (!notes.has(note.cardId)) notes.set(note.cardId, []);
@@ -37,13 +38,17 @@ function studyTerms(study) {
   return [study.exercise, study.listenFor, pitches?.join(" ")].join(" ");
 }
 
+function noteTerms(note) {
+  return [note.lesson, note.excerpt, note.piece, note.context].join(" ").replaceAll("\n", " ");
+}
+
 function cardRow(card, includeStudy = false) {
-  const excerpts = notes.get(card.id)?.map((note) => `${note.lesson} ${note.excerpt}`);
+  const excerpts = notes.get(card.id)?.map(noteTerms);
   const study = studies.get(card.id);
   return {
     item: card, title: card.title, subtitle: `${card.id} · ${card.collection}`, decks: [card.deck],
     groups: [card.collection],
-    text: normalize([card.id, card.title, card.deck, card.tryIt, card.listenFor, card.alsoUsefulFor,
+    text: normalize([card.id, card.title, card.description, card.deck, card.tryIt, card.listenFor, card.alsoUsefulFor,
       card.sourceId, card.sourceTitle, card.collection, excerpts?.join(" "), includeStudy ? studyTerms(study) : ""].join(" ")),
   };
 }
@@ -53,7 +58,7 @@ function noteRow(note) {
   return {
     item: note, title: note.excerpt, subtitle: `${note.lesson} · ${card.deck}`, decks: [card.deck],
     groups: [note.lesson],
-    text: normalize([note.lesson, note.excerpt, card.id, card.deck, card.title].join(" ")),
+    text: normalize([noteTerms(note), card.id, card.deck, card.title, card.description].join(" ")),
   };
 }
 
@@ -170,6 +175,10 @@ function draw() {
   select(positions.get(order[next]));
 }
 
+function description(card) {
+  return card.description ? `<h3>Description</h3><p>${esc(card.description)}</p>` : "";
+}
+
 function cardDetail(card) {
   const study = studies.get(card.id);
   const attached = notes.get(card.id) ?? [];
@@ -181,6 +190,8 @@ function cardDetail(card) {
       <span>${esc(card.id)}</span><button id="one">${icon("download")} Card JSON</button>
       ${composer ? `<button class="solid" id="pin">Pin to ${esc(composer.destination())}</button>` : ""}</div>
     <h2 class="${lessonTitle ? "quote" : ""}">${esc(card.title)}</h2>
+    ${description(card)}
+    ${lessonTitle ? lessonContext(attached[0]) : ""}
     ${attached.slice(lessonTitle ? 1 : 0).map(lesson).join("")}
     ${card.tryIt ? `<details ${card.collection === "Workbook exercises" ? "open" : ""}>
       <summary>Added workbook exercise</summary><p>${esc(card.tryIt)}</p>
@@ -190,81 +201,114 @@ function cardDetail(card) {
   </article>`;
 }
 
-function lesson(note) {
-  return `<section class="lesson"><h3>${icon("book")} Lesson note ${link(note.lesson, note.url)}</h3>
-    <blockquote>${esc(note.excerpt)}</blockquote></section>`;
+function lessonContext(note) {
+  if (!note.context) return "";
+  return `<section class="lesson-context">
+    <h3>From the same lesson</h3>${note.piece ? `<cite>${esc(note.piece)}</cite>` : ""}
+    <blockquote>${esc(note.context)}</blockquote>
+  </section>`;
 }
 
-function relatedCard(id) {
-  const card = cards.get(id);
+function lesson(note) {
+  return `<section class="lesson"><h3>${icon("book")} Lesson note ${link(note.lesson, note.url)}</h3>
+    <blockquote>${esc(note.excerpt)}</blockquote>${lessonContext(note)}</section>`;
+}
+
+function relatedCard(id, label) {
   return `<button class="related" data-card="${esc(id)}"><small>${esc(id)}</small>
-    ${esc(card.title)} ${icon("right")}</button>`;
+    ${esc(label ?? cards.get(id).title)} ${icon("right")}</button>`;
 }
 
 function noteDetail(note) {
   const card = cards.get(note.cardId);
+  const study = studies.get(card.id);
   return `<article><div class="meta"><span class="tag">${icon("book")}${esc(card.deck)}</span>
     ${link(note.lesson, note.url)}</div><h2 class="quote">${esc(note.excerpt)}</h2>
-    <h3>Related card</h3>${relatedCard(card.id)}</article>`;
+    ${description(card)}
+    ${lessonContext(note)}
+    ${study ? studyPanel(study) : ""}
+    <h3>Related card</h3>${relatedCard(card.id, card.title === note.excerpt ? "Open card" : card.title)}</article>`;
 }
 
 function sourceDetail(source) {
   return `<article><div class="meta"><span class="tag">${esc(source.collection)}</span>${esc(source.id)}</div>
     <h2>${esc(source.title)}</h2><p>${esc(source.areas.join(" · "))}</p>
     ${source.focus ? `<h3>Original focus</h3><p>${esc(source.focus)}</p>` : ""}
-    <h3>Related cards</h3>${source.cardIds.map(relatedCard).join("") || "<p>Reference only</p>"}
+    <h3>Related cards</h3>${source.cardIds.map(id => relatedCard(id)).join("") || "<p>Reference only</p>"}
     ${source.url ? `<footer>${link("Open source", source.url)}</footer>` : ""}</article>`;
+}
+
+function midiLink(filename) {
+  const data = embeddedMidi[filename];
+  if (!composer && !data) return "";
+  const href = composer ? `./study-midi/${filename}` : `data:audio/midi;base64,${data}`;
+  return `<a download="${esc(filename)}" href="${esc(href)}" title="Download all parts">${icon("download")} MIDI</a>`;
 }
 
 function studyPanel(study) {
   const score = study.score;
-  const tracks = score?.tracks.map((track, i) => `<option value="${i}">${esc(track.name)}</option>`);
+  const tracks = score?.tracks.map((track, i) => `<option value="${i}">${esc(track.name)} only</option>`);
   return `<section class="study">
     ${score ? `<div class="transport">
       <h3>${icon("wave")} Melody notes</h3>
       <small>${score.tempo} BPM</small>
-      <select id="track" aria-label="Study track">${tracks.join("")}</select>
+      <select id="track" aria-label="Study track"><option value="all">All parts</option>${tracks.join("")}</select>
       <button id="play" class="solid">${icon("start")} Play</button>
-      ${composer ? `<a download href="./study-midi/${esc(study.midiFile)}" title="Download the complete study">${icon("download")} MIDI</a>` : ""}
+      ${midiLink(study.midiFile)}
     </div>
     <div class="roll-scroll"><div id="roll" role="group" aria-label="Notes in beat order"></div></div>
-    <div id="pitch" aria-live="polite"></div>` : ""}
-    <details><summary>Example exercise · ${esc(study.id)}</summary>
-      <p>${esc(study.exercise)}</p><p>${esc(study.listenFor)}</p>
-    </details>
+    <div class="study-info"><div id="parts"></div><div id="pitch" aria-live="polite"></div></div>` : ""}
+    ${study.exercise ? `<details><summary>Example exercise · ${esc(study.id)}</summary>
+      <p>${esc(study.exercise)}</p>${study.listenFor ? `<p>${esc(study.listenFor)}</p>` : ""}
+    </details>` : ""}
   </section>`;
 }
 
 function currentScore() {
-  return studies.get(results[index].item.id).score;
+  const item = results[index].item;
+  return studies.get(item.cardId ?? item.id).score;
 }
 
-function trackNotes() {
-  return currentScore().tracks[$("#track").value].notes;
+function selectedParts() {
+  const choice = $("#track").value;
+  return currentScore().tracks.map((track, part) => ({ ...track, part }))
+    .filter(track => choice === "all" || String(track.part) === choice);
 }
 
 function noteLabel(note) {
   const beats = Math.round(note.duration * 100) / 100;
-  return `${note.name} · MIDI ${note.midi} · Beat ${Math.round(note.beat * 100) / 100 + 1} · ${beats} beat${beats === 1 ? "" : "s"}`;
+  return `${note.instrument} · ${note.name} · MIDI ${note.midi} · Beat ${Math.round(note.beat * 100) / 100 + 1} · ${beats} beat${beats === 1 ? "" : "s"}`;
+}
+
+// Playback and the roll use the same ordered notes, even when two parts play in unison.
+let events = [];
+function partNotes(track) {
+  return track.notes.map(note => ({ ...note, part: track.part, instrument: track.name }));
 }
 
 function showTrack() {
   stopAudio();
   const roll = $("#roll");
-  const events = trackNotes();
-  const pitches = [...new Set(events.map((note) => note.midi))].sort((a, b) => b - a);
+  const parts = selectedParts();
+  events = parts.flatMap(partNotes).sort((a, b) => a.beat - b.beat || b.midi - a.midi);
+  const lane = note => `${note.midi}:${note.part}`;
+  const lanes = [...new Set([...events].sort((a, b) => b.midi - a.midi || a.part - b.part).map(lane))];
+  const rowHeight = lanes.length > 10 ? 20 : 26;
   const beats = currentScore().beats;
   const shortest = Math.min(...events.map((note) => note.duration));
   roll.style.minWidth = `${Math.ceil(42 * beats / shortest)}px`;
   roll.style.setProperty("--beat", `${100 / beats}%`);
-  roll.style.height = `${Math.max(4, pitches.length) * 26}px`;
-  const inset = Math.floor((Math.max(4, pitches.length) - pitches.length) / 2) * 26;
+  roll.style.setProperty("--row", `${rowHeight}px`);
+  roll.style.height = `${Math.max(4, lanes.length) * rowHeight}px`;
+  const inset = Math.max(0, 4 - lanes.length) * rowHeight / 2;
   roll.innerHTML = events.map((note, i) => {
-    const top = inset + pitches.indexOf(note.midi) * 26;
-    return `<button data-note="${i}" title="${noteLabel(note)}" aria-label="${noteLabel(note)}"
+    const top = inset + lanes.indexOf(lane(note)) * rowHeight;
+    const label = esc(noteLabel(note));
+    return `<button data-note="${i}" data-part="${note.part}" title="${label}" aria-label="${label}"
       style="top:${top}px;left:${100 * note.beat / beats}%;width:calc(${100 * note.duration / beats}% - 3px)">${note.name}</button>`;
   }).join("");
   roll.parentElement.scrollLeft = 0;
+  $("#parts").innerHTML = parts.map(track => `<span data-part="${track.part}">${esc(track.name)}</span>`).join("");
   $("#pitch").textContent = `${events.length} ${events.length === 1 ? "note" : "notes"} · Select a note to hear it.`;
 }
 
@@ -285,11 +329,14 @@ function schedule(note, start, duration) {
   const voice = audio.createOscillator();
   const gain = audio.createGain();
   const end = start + duration;
-  voice.type = "triangle";
+  const harmony = /harmony|strings|vamp/i.test(note.instrument);
+  const flute = /flute/i.test(note.instrument);
+  voice.type = harmony || flute ? "sine" : "triangle";
+  const peak = (harmony ? 0.095 : 0.16) * note.velocity / 127;
   voice.frequency.value = 440 * 2 ** ((note.midi - 69) / 12);
   gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(0.15 * note.velocity / 127, start + Math.min(0.01, duration / 4));
-  gain.gain.exponentialRampToValueAtTime(0.025, end - Math.min(0.05, duration / 4));
+  gain.gain.linearRampToValueAtTime(peak, start + Math.min(voice.type === "sine" ? 0.03 : 0.008, duration / 4));
+  gain.gain.exponentialRampToValueAtTime(peak * (voice.type === "sine" ? 0.65 : 0.38), end - Math.min(0.05, duration / 4));
   gain.gain.linearRampToValueAtTime(0, end);
   voice.connect(gain).connect(audio.destination);
   voices.add(voice);
@@ -313,7 +360,6 @@ function play(noteIndex) {
     stopAudio();
     status.textContent = "Audio unavailable.";
   });
-  const events = trackNotes();
   const start = audio.currentTime + 0.025;
   if (noteIndex !== undefined) {
     const note = events[noteIndex];
@@ -325,15 +371,18 @@ function play(noteIndex) {
   const seconds = 60 / currentScore().tempo;
   for (const note of events) schedule(note, start + note.beat * seconds, note.duration * seconds);
   const bars = [...root.querySelectorAll("[data-note]")];
+  const roll = $("#roll"), viewport = roll.parentElement;
+  viewport.scrollLeft = 0;
   function highlight() {
     if (!voices.size) return stopAudio();
     const beat = (audio.currentTime - start) / seconds;
     events.forEach((note, i) => {
       const sounding = beat >= note.beat && beat < note.beat + note.duration;
-      if (sounding && !bars[i].classList.contains("sounding"))
-        bars[i].scrollIntoView({ block: "nearest", inline: "nearest" });
       bars[i].classList.toggle("sounding", sounding);
     });
+    const x = roll.clientWidth * beat / currentScore().beats;
+    if (x > viewport.scrollLeft + viewport.clientWidth - 30)
+      viewport.scrollLeft = x - viewport.clientWidth / 4;
     frame = requestAnimationFrame(highlight);
   }
   highlight();

@@ -5,6 +5,7 @@
 """Make a portable, offline card browser and its JSON library from the workbook."""
 
 import argparse
+import base64
 import json
 import re
 from pathlib import Path
@@ -48,15 +49,20 @@ LEGACY_COLUMNS = ["ID", "Deck", "Card", "Try it on your passage", "Listen for",
 
 
 def read_bank(sheet):
-    columns = BANK_COLUMNS if sheet["G3"].value == "Collection" else LEGACY_COLUMNS
+    columns = LEGACY_COLUMNS if sheet["G3"].value == "Adapted from" else BANK_COLUMNS
+    if sheet.max_column == 11:
+        columns = [*columns[:3], "Description", *columns[3:]]
     for row in records(sheet, columns):
-        key, deck, title, prompt, listen, related, kind, source, source_id, group = row
-        yield {
+        key, deck, title, *description, prompt, listen, related, kind, source, source_id, group = row
+        card = {
             "id": key.value, "deck": deck.value, "title": title.value,
             "tryIt": prompt.value, "listenFor": listen.value, "alsoUsefulFor": related.value,
             "collection": kind.value, "sourceTitle": source.value, "sourceId": source_id.value,
             "sourceUrl": web_url(source), "yourCards": group.value,
         }
+        if description and description[0].value:
+            card["description"] = description[0].value
+        yield card
 
 
 def legacy_collection(card, excerpts):
@@ -113,14 +119,23 @@ def related_card(cards, key, deck, title):
 
 def read_notes(sheet, cards):
     columns = ["Lesson", "Note excerpt", "Deck", "Related card", "ID"]
-    if sheet.max_column == 6:
+    has_context = sheet.max_column == 7
+    if has_context:
+        columns.extend(["Lesson context", "Piece"])
+    elif sheet.max_column == 6:
+        # The legacy reading notes were interpretations, not lesson quotations.
         columns.append("Reading notes")
-    for date, excerpt, deck, title, key, *_ in records(sheet, columns):
+    for date, excerpt, deck, title, key, *extra in records(sheet, columns):
         card = related_card(cards, key, deck, title)
-        yield {
+        note = {
             "cardId": card["id"], "lesson": date.value, "url": web_url(date),
             "excerpt": excerpt.value.replace("  /  ", "\n"),
         }
+        if has_context and extra[0].value:
+            note["context"] = extra[0].value.replace("  /  ", "\n")
+            if extra[1].value:
+                note["piece"] = extra[1].value
+        yield note
 
 
 def track_notes(track, ticks_per_beat):
@@ -178,7 +193,9 @@ def read_studies(sheet, cards, midi_dir):
     for key, deck, title, exercise, listen, study_id, play, original in records(sheet, columns):
         card = related_card(cards, key, deck, title)
         filename = Path(unquote(urlsplit(play.hyperlink.target).path)).name
-        if (card["sourceId"] != study_id.value or not re.fullmatch(r"[\w-]+\.mid", filename)
+        # A new demonstration of a lesson is distinct from its notebook source.
+        lesson_example = card["collection"] == "Lesson notes" and study_id.value == f"lesson-{card['id'].lower()}"
+        if ((card["sourceId"] != study_id.value and not lesson_example) or not re.fullmatch(r"[\w-]+\.mid", filename)
                 or filename != f"{study_id.value}.mid"):
             raise ValueError(f"Unexpected MIDI link for {card['id']}")
         # Read only the matching filename inside the explicitly supplied directory.
@@ -262,6 +279,10 @@ def build():
     html = (HERE / "index.html").read_text()
     html = html.replace("/* styles */", (HERE / "cards.css").read_text())
     html = html.replace("/* browser */", (HERE / "cards.js").read_text())
+    if args.midi_dir:
+        midi = {s["midiFile"]: base64.b64encode((args.midi_dir / s["midiFile"]).read_bytes()).decode("ascii")
+                for s in data["studies"]}
+        html = html.replace("<!-- midi -->", f'<script id="midi" type="application/json">{json.dumps(midi)}</script>')
     # A literal closing script tag in a workbook cell must stay JSON text.
     html = html.replace("<!-- library -->", text.replace("<", r"\u003c"))
     page_name = "index.html" if args.pages else "Songwriting Cards.html"

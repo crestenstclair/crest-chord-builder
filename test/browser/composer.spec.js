@@ -44,7 +44,7 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   await expect(page.getByRole("article").getByRole("heading", { level: 2 })).toHaveText("appoggiaturas");
   await expect(page.getByRole("article").locator("blockquote")).toHaveText("MELODY CARD\nleap to a note, then leave it by a step");
   await press("Melody notes");
-  await expect(page.getByText("112 studies", { exact: true })).toBeVisible();
+  await expect(page.getByText("120 studies", { exact: true })).toBeVisible();
   await press("Play");
   await expect(page.locator("#roll .sounding").first()).toBeVisible();
   await press("Pin to Sketch 1");
@@ -65,6 +65,60 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   await page.reload();
   expect((await download(page, "Save MIDI…")).equals(midi)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test("lesson context is searchable and stays separate from the original excerpt", async ({ page }) => {
+  await page.goto("composer/#cards/K070");
+  await expect(page.locator("#detail h2")).toContainText("first phrase is 4 bars long");
+  await page.getByRole("button", { name: "Lesson notes", exact: true }).click();
+  await page.getByRole("searchbox").fill("drags the chord out");
+  const quote = "first phrase is 4 bars long\nthis is useful…\nmelody cards";
+  const detail = page.locator("#detail");
+  await expect(detail.locator("h2")).toHaveText(quote);
+  await expect(detail.locator("cite")).toHaveText("Hallelujah");
+  await expect(detail.locator("p").first()).toContainText("four-bar phrases");
+  await expect(detail.locator(".lesson-context")).toContainText("the last phrase is a 5 measure phrase");
+  await detail.locator(".related").click();
+  await expect(detail.locator(".lesson-context")).toContainText("drags the chord out");
+  const card = JSON.parse(await download(page, "Card JSON"));
+  expect(card.title).toBe(quote);
+  expect(card.notes[0].excerpt).toBe(quote);
+  expect(card.notes[0].context).toContain("drags the chord out");
+  expect(card.study.score.beats).toBe(52);
+  expect(card.tryIt).toBeNull();
+});
+
+test("the study plays melody and accompaniment together and can solo a part", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.attacks = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (at) {
+      window.attacks.push([at, Math.round(69 + 12 * Math.log2(this.frequency.value / 440))]);
+      start.call(this, at);
+    };
+  });
+  await page.goto("composer/#cards");
+  const track = page.getByRole("combobox", { name: "Study track" });
+  const play = page.getByRole("button", { name: "Play", exact: true });
+  await expect(track).toHaveValue("all");
+  await play.click();
+  await expect(page.locator("#roll .sounding")).toHaveCount(4);
+  const events = await page.evaluate(() => window.attacks.splice(0));
+  expect(events.filter(([at]) => at === events[0][0]).map(([, n]) => n).sort()).toEqual([50,57,65,69]);
+  await track.selectOption({ label: "Lead only" });
+  await expect(page.locator("#roll .sounding")).toHaveCount(0);
+  await play.click();
+  expect(await page.evaluate(() => window.attacks.map(([, n]) => n))).toEqual([69,76,74,74]);
+  await page.getByRole("button", { name: "Lesson notes", exact: true }).click();
+  await page.getByRole("searchbox").fill("oblique motion");
+  await expect(track).toHaveValue("all");
+  await play.click();
+  await expect(page.locator("#roll .sounding")).toHaveCount(2);
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "MIDI", exact: true }).click(),
+  ]);
+  expect(await readFile(await file.path())).toEqual(await readFile("songwriting-cards/study-midi/lesson-k323.mid"));
 });
 
 test("phone layout keeps the cards and the sketch in the same workspace", async ({ page }) => {

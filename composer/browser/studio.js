@@ -99,8 +99,8 @@ function draw() {
   if ($(".rows")) $(".rows").scrollLeft = scroll;
   if ($(".neck-panel .neck-scroll")) $(".neck-panel .neck-scroll").scrollLeft = neckScroll;
   cardsPanel.hidden = state.page !== "cards";
-  if (!cardsPanel.hidden) {
-    library?.show(pendingCard);
+  if (!cardsPanel.hidden && library) {
+    library.show(pendingCard);
     pendingCard = undefined;
   }
 }
@@ -111,7 +111,8 @@ function navigate() {
   if (tools.open) tools.close();
   if ($("#editor").open) $("#editor").close();
   resetPreview();
-  const hash = location.hash.slice(1);
+  const [hash, cardId] = location.hash.slice(1).split("/");
+  pendingCard = hash === "cards" ? cardId : undefined;
   state.page = ["cards", "play", "guitar"].includes(hash) ? hash : "sketch";
   if (state.page === "play" && !item()) {
     const first = state.book.sketches.findIndex(s => s.slots.length);
@@ -421,7 +422,7 @@ function action(button) {
     case "move-left": case "move-right": return move(act === "move-left" ? -1 : 1);
     case "copy": return copyTo(state.book.sketches.findIndex((s, i) => i < 7 && i !== index && !s.slots.length && !s.card));
     case "unpin": return edit(row => { delete row.card; });
-    case "card": pendingCard = lane().card; location.hash = "cards"; return;
+    case "card": location.hash = `cards/${lane().card}`; return;
     case "back": case "builder": case "commit": case "preview": case "transpose":
     case "choice": case "group": case "choice-page": return pickerAction(act, button);
     default: return guitarAction(act, button);

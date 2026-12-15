@@ -836,7 +836,8 @@
       "sourceTitle": "appoggiaturas",
       "sourceId": "m01",
       "sourceUrl": null,
-      "yourCards": "Both"
+      "yourCards": "Both",
+      "description": "Leap to a non-chord tone on a strong beat, then resolve by step into the chord."
     },
     {
       "id": "K002",
@@ -849,7 +850,8 @@
       "sourceTitle": "Trill",
       "sourceId": "m02",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Alternate quickly between a note and its upper neighbor, then settle back on the first note."
     },
     {
       "id": "K003",
@@ -862,7 +864,8 @@
       "sourceTitle": "Climb",
       "sourceId": "m03",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Each note goes higher; the second bar repeats the climb a whole step up."
     },
     {
       "id": "K004",
@@ -875,7 +878,8 @@
       "sourceTitle": "Descend",
       "sourceId": "m04",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Walk down by step from A to D, holding the last note for a bar."
     },
     {
       "id": "K005",
@@ -888,7 +892,8 @@
       "sourceTitle": "Add a counter melody and swap it",
       "sourceId": "m05",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Let the melody hold a note while the counterline moves, then trade roles."
     },
     {
       "id": "K006",
@@ -901,7 +906,8 @@
       "sourceTitle": "Switch up the chord voicing",
       "sourceId": "m06",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Shift a note in the chord up an octave without changing the bass or melody."
     },
     {
       "id": "K007",
@@ -914,7 +920,8 @@
       "sourceTitle": "Add a skip",
       "sourceId": "m07",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "A skip passes over one scale note, like moving straight from D to F."
     },
     {
       "id": "K008",
@@ -927,7 +934,8 @@
       "sourceTitle": "Add a step",
       "sourceId": "m08",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Shorten D to fit a step up to E before landing on A at the same time as before."
     },
     {
       "id": "K009",
@@ -940,7 +948,8 @@
       "sourceTitle": "add a leap",
       "sourceId": "m09",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "After three notes by step, jump up to the higher D and let it ring."
     },
     {
       "id": "K010",
@@ -953,7 +962,8 @@
       "sourceTitle": "reverse it",
       "sourceId": "m10",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Run the same notes in reverse order over the same chord."
     },
     {
       "id": "K011",
@@ -966,7 +976,8 @@
       "sourceTitle": "subvert the leading tone",
       "sourceId": "m11",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Take C♯ up to E instead of resolving it to D when A7 moves to D minor."
     },
     {
       "id": "K012",
@@ -979,7 +990,8 @@
       "sourceTitle": "add static motion",
       "sourceId": "m12",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Hold one melody note while the chords change its role underneath."
     },
     {
       "id": "K013",
@@ -992,7 +1004,8 @@
       "sourceTitle": "sprinkle in some passing notes",
       "sourceId": "m13",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Use E to connect D and F by step over D minor."
     },
     {
       "id": "K014",
@@ -1005,7 +1018,8 @@
       "sourceTitle": "suspend a chord",
       "sourceId": "m14",
       "sourceUrl": null,
-      "yourCards": "Both"
+      "yourCards": "Both",
+      "description": "A suspension holds a note into the next chord, then resolves down by step."
     },
     {
       "id": "K015",
@@ -1018,7 +1032,8 @@
       "sourceTitle": "Add an anticipation",
       "sourceId": "m15",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Play a note from the next chord just before the harmony changes."
     },
     {
       "id": "K016",
@@ -1031,7 +1046,8 @@
       "sourceTitle": "add a pedal tone",
       "sourceId": "m16",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Keep a low D sounding while the chords above it change."
     },
     {
       "id": "K017",
@@ -1044,7 +1060,8 @@
       "sourceTitle": "change one element, keep the rest the same",
       "sourceId": "m17",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Repeat D–F–A, letting the final A fill the beat that was silent the first time."
     },
     {
       "id": "K018",
@@ -1057,7 +1074,8 @@
       "sourceTitle": "swap the mode",
       "sourceId": "m18",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Raise B♭ to B in the same D minor phrase to hear the shift from Aeolian to Dorian."
     },
     {
       "id": "K019",
@@ -1070,7 +1088,8 @@
       "sourceTitle": "hum something",
       "sourceId": "m19",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Hum a line over the two chords and leave a beat to breathe."
     },
     {
       "id": "K020",
@@ -1083,7 +1102,8 @@
       "sourceTitle": "Look at the shape",
       "sourceId": "m20",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Follow the contour of the line as it climbs from D to A, then drops to E."
     },
     {
       "id": "K021",
@@ -1096,7 +1116,8 @@
       "sourceTitle": "make a palindrome",
       "sourceId": "m21",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Mirror the notes and rhythm around the held A, so the phrase reads the same backwards."
     },
     {
       "id": "K022",
@@ -1109,7 +1130,8 @@
       "sourceTitle": "Drop the current instrument away, replace it with another one",
       "sourceId": "m22",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Let the flute take over from the piano, repeating the phrase in the same register and rhythm."
     },
     {
       "id": "K023",
@@ -1122,7 +1144,8 @@
       "sourceTitle": "Double the current bass",
       "sourceId": "m23",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "After one bar of bass alone, double every note on guitar an octave higher."
     },
     {
       "id": "K024",
@@ -1135,7 +1158,8 @@
       "sourceTitle": "Develop a counter point",
       "sourceId": "m24",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Give the two lines independent movement, taking turns holding a note while the other line moves."
     },
     {
       "id": "K025",
@@ -1148,7 +1172,8 @@
       "sourceTitle": "“figure” an arpeggio",
       "sourceId": "m25",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Keep the same arpeggio order across chord changes: root, fifth, third, seventh."
     },
     {
       "id": "K026",
@@ -1161,7 +1186,8 @@
       "sourceTitle": "Add modal exchange",
       "sourceId": "m26",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Borrow F minor from C minor and listen for the A moving down to A♭ under the held C."
     },
     {
       "id": "K027",
@@ -1174,7 +1200,8 @@
       "sourceTitle": "Clip a few beats off a measure",
       "sourceId": "m27",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Cut the last beat from bar four so the high D and its chord arrive a beat early."
     },
     {
       "id": "K028",
@@ -1187,7 +1214,8 @@
       "sourceTitle": "call and response",
       "sourceId": "m28",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Answer the rising D–F–A with a falling G–E–D in the same rhythm."
     },
     {
       "id": "K029",
@@ -1200,7 +1228,8 @@
       "sourceTitle": "carry a 9 over to a 6 or a 6 to a 9",
       "sourceId": "m29",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Hold D as Cmaj7 moves to Fmaj7 and hear the ninth become a sixth."
     },
     {
       "id": "K030",
@@ -1213,7 +1242,8 @@
       "sourceTitle": "Let a different section shine and drop the melody for a moment",
       "sourceId": "m30",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Drop the melody for two bars so the bass can pick up its opening D–F–A."
     },
     {
       "id": "K031",
@@ -1226,7 +1256,8 @@
       "sourceTitle": "Shift it to the off beat instead of the on beat",
       "sourceId": "m31",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Keep the bass on the beat and play D–F–E–A an eighth note later the second time."
     },
     {
       "id": "K032",
@@ -1239,7 +1270,8 @@
       "sourceTitle": "start with whole notes, then step back a step with arps",
       "sourceId": "m32",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Play A and B♭ as whole notes, then turn each into the start of a three-note arpeggio."
     },
     {
       "id": "K033",
@@ -1252,7 +1284,8 @@
       "sourceTitle": "writing in sequence: same pattern, but moved to another note",
       "sourceId": "m33",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Repeat the same shape and rhythm one step higher in the scale."
     },
     {
       "id": "K034",
@@ -1265,7 +1298,8 @@
       "sourceTitle": "go down one, then leap up an octave",
       "sourceId": "m34",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Step down from F to E, then jump an octave and hold the high E for two beats."
     },
     {
       "id": "K035",
@@ -1278,7 +1312,8 @@
       "sourceTitle": "expand chord palette",
       "sourceId": "m35",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Hold A in the melody while trying different chords under it, including E♭maj7."
     },
     {
       "id": "K036",
@@ -1291,7 +1326,8 @@
       "sourceTitle": "lock in the melody",
       "sourceId": "m36",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Keep the melody’s notes, timing and phrasing fixed while you change the chords underneath."
     },
     {
       "id": "K037",
@@ -1304,7 +1340,8 @@
       "sourceTitle": "change harmonization",
       "sourceId": "m37",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Compare Dm7–Gm7 with Fmaj7–Cmaj7 under A–G and hear the final G go from root to fifth."
     },
     {
       "id": "K038",
@@ -1317,7 +1354,8 @@
       "sourceTitle": "change harmonic rhythm",
       "sourceId": "m38",
       "sourceUrl": null,
-      "yourCards": "Both"
+      "yourCards": "Both",
+      "description": "Change how long each chord lasts while keeping the same progression and total phrase length."
     },
     {
       "id": "K039",
@@ -1330,7 +1368,8 @@
       "sourceTitle": "change the accent",
       "sourceId": "m39",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Keep the eighth notes even and shift the accents from 4+4 to 3+3+2 in the second bar."
     },
     {
       "id": "K040",
@@ -1343,7 +1382,8 @@
       "sourceTitle": "pedal tone",
       "sourceId": "g01",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Keep the high A sounding while the chords change below it."
     },
     {
       "id": "K041",
@@ -1356,7 +1396,8 @@
       "sourceTitle": "Do something different and end it",
       "sourceId": "g02",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Break the repeated pattern with a single long note and a rest."
     },
     {
       "id": "K042",
@@ -1369,7 +1410,8 @@
       "sourceTitle": "Rise and then crash back down",
       "sourceId": "g03",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Climb through D–F–A–C to high D, then drop two octaves in one jump."
     },
     {
       "id": "K043",
@@ -1382,7 +1424,8 @@
       "sourceTitle": "Fall and then crash back up",
       "sourceId": "g04",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Walk down from A to D, hold for two beats, then jump to the D an octave higher."
     },
     {
       "id": "K044",
@@ -1395,7 +1438,8 @@
       "sourceTitle": "Surround it with pedal tones on top and bottom, keep movement to the middle",
       "sourceId": "g05",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Hold a low D and a high A while the middle voice moves from F to E."
     },
     {
       "id": "K045",
@@ -1408,7 +1452,8 @@
       "sourceTitle": "Avoid doubling voices",
       "sourceId": "g06",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Double the bass riff an octave higher, then hold the upper D while the bass repeats the riff."
     },
     {
       "id": "K046",
@@ -1421,7 +1466,8 @@
       "sourceTitle": "limit rhythmic movement",
       "sourceId": "g07",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Repeat D–F–E–A while the backing switches from eight short D minor chords to one held chord."
     },
     {
       "id": "K047",
@@ -1434,7 +1480,8 @@
       "sourceTitle": "motion should be the climax of the melody",
       "sourceId": "g08",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Save the fastest movement for the run up to the highest note."
     },
     {
       "id": "K048",
@@ -1447,7 +1494,8 @@
       "sourceTitle": "use contrary motion",
       "sourceId": "g09",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Move the two voices in opposite directions, one rising as the other falls."
     },
     {
       "id": "K049",
@@ -1460,7 +1508,8 @@
       "sourceTitle": "dont have chords notes overlap too much",
       "sourceId": "g10",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Leave space between the bass, chord and melody, and release the old notes before the next chord."
     },
     {
       "id": "K050",
@@ -1473,7 +1522,8 @@
       "sourceTitle": "move chords outward and inward",
       "sourceId": "g11",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Move C down an octave and G up an octave, then bring both back while E stays put."
     },
     {
       "id": "K051",
@@ -1486,7 +1536,8 @@
       "sourceTitle": "make melodies mostly stepwise, use leaps to emphasize moments",
       "sourceId": "g12",
       "sourceUrl": null,
-      "yourCards": "Original lists"
+      "yourCards": "Original lists",
+      "description": "Climb by step to A and hold it for two beats before leaping a fourth to D."
     },
     {
       "id": "K052",
@@ -1499,7 +1550,8 @@
       "sourceTitle": "Land on guide tones",
       "sourceId": "a01",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Hear F change from the third of Dm7 to the seventh of G7 before resolving to E over Cmaj7."
     },
     {
       "id": "K053",
@@ -1512,7 +1564,8 @@
       "sourceTitle": "Two triads reveal Lydian color",
       "sourceId": "a02",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Play C major and D major arpeggios over a low C to hear F♯ as the raised fourth."
     },
     {
       "id": "K054",
@@ -1525,7 +1578,8 @@
       "sourceTitle": "Give each voice its own pulse",
       "sourceId": "a03",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Play two arpeggio notes per bass beat as the harmony moves from C major to F major."
     },
     {
       "id": "K055",
@@ -1538,7 +1592,8 @@
       "sourceTitle": "Open a chord with drop-2",
       "sourceId": "a04",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "In C–E–G–B, drop the second-highest note, G, an octave so it sits below C."
     },
     {
       "id": "K056",
@@ -1551,7 +1606,8 @@
       "sourceTitle": "Foreshadow a later theme",
       "sourceId": "a05",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Play D and F a bar apart, then bring them back as the opening notes of D–F–E–A."
     },
     {
       "id": "K057",
@@ -1564,7 +1620,8 @@
       "sourceTitle": "Share one chord across the ensemble",
       "sourceId": "a06",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Split Dm9 between the bass on D, the middle voices on F–A–C and the lead on E."
     },
     {
       "id": "K058",
@@ -1577,7 +1634,8 @@
       "sourceTitle": "Three starting notes, three paths",
       "sourceId": "w01",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Start on C, E or G and follow the nearest chord tones through C–Am–F–G."
     },
     {
       "id": "K059",
@@ -1590,7 +1648,8 @@
       "sourceTitle": "Let the tonic pass through",
       "sourceId": "w02",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Use Cmaj7/G as the bass walks from F to A, then land on Cmaj7 in root position."
     },
     {
       "id": "K060",
@@ -1603,7 +1662,8 @@
       "sourceTitle": "Let the bassist own the root",
       "sourceId": "w03",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "On the repeat of G13–Cmaj9, leave the roots to the bassist and omit the fifths from the piano."
     },
     {
       "id": "K061",
@@ -1616,7 +1676,8 @@
       "sourceTitle": "Let the melody choose home",
       "sourceId": "w04",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Over the same Am–F–G–Am loop, end the melody on C once and A the next time."
     },
     {
       "id": "K062",
@@ -1629,7 +1690,8 @@
       "sourceTitle": "Choose minor v or major V",
       "sourceId": "w05",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Compare Em–Am with E–Am by raising G to G♯ in both the chord and melody."
     },
     {
       "id": "K063",
@@ -1642,7 +1704,8 @@
       "sourceTitle": "Change Phrygian’s third",
       "sourceId": "w06",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Over an E–B drone, repeat the Phrygian melody with G♯ instead of G, keeping F natural."
     },
     {
       "id": "K064",
@@ -1655,7 +1718,8 @@
       "sourceTitle": "Leave the tonic’s third undecided",
       "sourceId": "w07",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Play the same Phrygian line over an E–B power chord, then add G to make the chord minor."
     },
     {
       "id": "K065",
@@ -1668,7 +1732,8 @@
       "sourceTitle": "Build a two-chord Phrygian vamp",
       "sourceId": "w08",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Alternate Em and Dm/F under a held E so the bass moves just a half step."
     },
     {
       "id": "K066",
@@ -1681,7 +1746,8 @@
       "sourceTitle": "Keep the destination, change the route",
       "sourceId": "w09",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Give two phrases different shapes but end both on scale degree two: E in D minor, G in F."
     },
     {
       "id": "K067",
@@ -1694,7 +1760,8 @@
       "sourceTitle": "One chromatic chord",
       "sourceId": "l01",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Slip E7 between C and Am so the melody climbs by half steps from G through G♯ to A."
     },
     {
       "id": "K068",
@@ -1707,7 +1774,8 @@
       "sourceTitle": "Tonicize the ii chord",
       "sourceId": "l02",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "In C major, use A7 to make D minor (ii) briefly sound like home, then return through G7."
     },
     {
       "id": "K069",
@@ -1720,7 +1788,8 @@
       "sourceTitle": "Obvious and deceptive arrivals",
       "sourceId": "l03",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Keep the melody rising from B to C, but resolve G7 to Am instead of C."
     },
     {
       "id": "K070",
@@ -1733,7 +1802,8 @@
       "sourceTitle": "Extend the phrase",
       "sourceId": "l04",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "After two four-bar phrases, stretch the third to five bars by holding the last chord a little longer."
     },
     {
       "id": "K071",
@@ -1746,7 +1816,8 @@
       "sourceTitle": "Prolong the dominant",
       "sourceId": "l05",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Stay on the dominant chord through several bass changes before resolving to the tonic."
     },
     {
       "id": "K072",
@@ -1759,7 +1830,8 @@
       "sourceTitle": "A tuba-like bass",
       "sourceId": "l06",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "For a polka feel in 2/4, alternate root and fifth in the bass and answer with short offbeat chords."
     },
     {
       "id": "K073",
@@ -1772,7 +1844,8 @@
       "sourceTitle": "Neighbor motion",
       "sourceId": "l07",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Step from a chord tone to a neighboring note and straight back, as in F–G–F over D minor."
     },
     {
       "id": "K074",
@@ -1785,7 +1858,8 @@
       "sourceTitle": "Low first inversion",
       "sourceId": "l08",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Hold an E major chord and drop the bass from E to a low G♯ for first inversion."
     },
     {
       "id": "K075",
@@ -1798,7 +1872,8 @@
       "sourceTitle": "Descending chromatic bass",
       "sourceId": "l09",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Hold F and A above a bass line that descends from D to A in half steps."
     },
     {
       "id": "K076",
@@ -1811,7 +1886,8 @@
       "sourceTitle": "End toward IV",
       "sourceId": "l10",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "For a less settled ending in C major, move from G to F (IV) and land on A."
     },
     {
       "id": "K077",
@@ -1824,7 +1900,8 @@
       "sourceTitle": "Aim for the fifth",
       "sourceId": "l11",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Hold the fifth of each chord for a full bar, starting with A over D minor."
     },
     {
       "id": "K078",
@@ -1837,7 +1914,8 @@
       "sourceTitle": "Escape tone",
       "sourceId": "l12",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "An escape tone is approached by step and left by a leap in the opposite direction."
     },
     {
       "id": "K079",
@@ -1850,7 +1928,8 @@
       "sourceTitle": "Resolve a held note upward",
       "sourceId": "l13",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Hold B as the chord changes from G to C, then step up to C one beat later."
     },
     {
       "id": "K080",
@@ -1863,7 +1942,8 @@
       "sourceTitle": "Rotate the loop",
       "sourceId": "l14",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Start the C–Am–F–G loop on Am instead, keeping the chords in order so C comes last."
     },
     {
       "id": "K081",
@@ -1876,7 +1956,8 @@
       "sourceTitle": "Repeat a chord, invert it",
       "sourceId": "l15",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Play the same chord again with a different chord tone in the bass."
     },
     {
       "id": "K082",
@@ -1889,7 +1970,8 @@
       "sourceTitle": "Visit Dorian’s major IV",
       "sourceId": "l16",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Bring out Dorian’s natural sixth by singing B over G major between two D minor chords."
     },
     {
       "id": "K083",
@@ -1902,7 +1984,8 @@
       "sourceTitle": "Phrygian’s lowered second",
       "sourceId": "l17",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Over an E–B drone, sing E–F–E to hear Phrygian’s lowered second pull back down to E."
     },
     {
       "id": "K084",
@@ -1915,7 +1998,8 @@
       "sourceTitle": "Follow your voice off the grid",
       "sourceId": "l18",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Sing D–F–E–A over a steady bass pulse, then match the note starts to your natural phrasing."
     },
     {
       "id": "K085",
@@ -1928,7 +2012,8 @@
       "sourceTitle": "Glitter with seconds and sevenths",
       "sourceId": "l19",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Hear C and B a seventh apart in the chord, then B and C a half step apart up high."
     },
     {
       "id": "K086",
@@ -1941,7 +2026,8 @@
       "sourceTitle": "Fit the motif to the harmony",
       "sourceId": "l20",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Keep the opening C and the rhythm, but move E and G up to F and A over F major."
     },
     {
       "id": "K087",
@@ -1954,7 +2040,8 @@
       "sourceTitle": "Replace a familiar interval with friction",
       "sourceId": "l21",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Replace the repeated C–E third with C–D♭ and hear the half step rub against C major."
     },
     {
       "id": "K088",
@@ -1967,7 +2054,8 @@
       "sourceTitle": "Melody home, harmony elsewhere",
       "sourceId": "l22",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Let the melody reach the tonic note before the chords come home."
     },
     {
       "id": "K089",
@@ -1980,7 +2068,8 @@
       "sourceTitle": "A larger bass move for emphasis",
       "sourceId": "l23",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "After stepping up D–E–F in the bass, drop a fifth to B♭ to give the last chord more weight."
     },
     {
       "id": "K090",
@@ -1993,7 +2082,8 @@
       "sourceTitle": "Hear the two triads in a seventh chord",
       "sourceId": "l24",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Listen for the shared B♭ and D♭ as G♭ major and B♭ minor combine into G♭maj7."
     },
     {
       "id": "K091",
@@ -2006,7 +2096,8 @@
       "sourceTitle": "Leave the fifth out of a rich chord",
       "sourceId": "l25",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Compare the two G13 voicings: the second drops the fifth D and ninth A but keeps the high E."
     },
     {
       "id": "K092",
@@ -2019,7 +2110,8 @@
       "sourceTitle": "Build a major scale from tetrachords",
       "sourceId": "l26",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Play two whole steps and a half step from C, then repeat that pattern from G."
     },
     {
       "id": "K093",
@@ -2032,7 +2124,8 @@
       "sourceTitle": "Hemiola — hear three groups of two",
       "sourceId": "l27",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Tap along with the low D every three beats while the high D shifts to every two beats."
     },
     {
       "id": "K094",
@@ -2045,7 +2138,8 @@
       "sourceTitle": "Separate chord roots from bass notes",
       "sourceId": "l28",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Compare C–Dm7 with C–Dm7/F: the roots still move by step, but the bass now jumps a fourth."
     },
     {
       "id": "K095",
@@ -2058,7 +2152,8 @@
       "sourceTitle": "Audition root direction in context",
       "sourceId": "l29",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Reorder the same chords and compare how G and A minor lead back to C."
     },
     {
       "id": "K096",
@@ -2071,7 +2166,8 @@
       "sourceTitle": "Intensify a motif by widening its contour",
       "sourceId": "l30",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Widen D–E–F–D to D–F–A–D for one bar, then bring back the smaller steps without changing the rhythm."
     },
     {
       "id": "K097",
@@ -2084,7 +2180,8 @@
       "sourceTitle": "Keep an ostinato while harmony changes",
       "sourceId": "l31",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "Keep E–F–E–D repeating and hear F become a flat ninth when A minor changes to E major."
     },
     {
       "id": "K098",
@@ -2097,7 +2194,8 @@
       "sourceTitle": "Let an ostinato give way to long arrivals",
       "sourceId": "l32",
       "sourceUrl": null,
-      "yourCards": null
+      "yourCards": null,
+      "description": "After two bars of quarter notes, give G–F–E–D two beats each over the same low D."
     },
     {
       "id": "K099",
@@ -2110,7 +2208,8 @@
       "sourceTitle": "Ostinato — a pattern that persists",
       "sourceId": "d01",
       "sourceUrl": "https://sonicdictionary.duke.edu/items/ostinato.html",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Follow the repeating D–A–F–A between the held bass note and the slower rising melody."
     },
     {
       "id": "K100",
@@ -2123,7 +2222,8 @@
       "sourceTitle": "Motif and theme — seed and larger statement",
       "sourceId": "d02",
       "sourceUrl": "https://viva.pressbooks.pub/openmusictheory/chapter/foundational-concepts/",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Sing D–E–A, end the repeat on G instead, then answer with a slower F–E–D."
     },
     {
       "id": "K101",
@@ -2136,7 +2236,8 @@
       "sourceTitle": "Riff and vamp — hook and repeating support",
       "sourceId": "d03",
       "sourceUrl": "https://downloads.bbc.co.uk/tv/tenpieces/lessonplans/creative_response_holsts_mars.pdf",
-      "yourCards": null
+      "yourCards": null,
+      "description": "The six-note riff repeats every bar, while the vamp takes two bars to cycle through D minor and G minor."
     },
     {
       "id": "K102",
@@ -2149,7 +2250,8 @@
       "sourceTitle": "Ground bass, passacaglia, and chaconne",
       "sourceId": "d04",
       "sourceUrl": "https://sfcm.edu/study/majors/academics/music-theory-and-musicianship/sfcm-theory/online-materials/analysis-lectures/ostinato-and-variation",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Keep D–C–B♭–A steady in the bass while the upper line doubles its pace the second time."
     },
     {
       "id": "K103",
@@ -2162,7 +2264,8 @@
       "sourceTitle": "Imitation and canon — a line follows a line",
       "sourceId": "d05",
       "sourceUrl": "https://oyc.yale.edu/music/musi-112/lecture-13",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Bring in the same melody two beats later and an octave higher, listening for the intervals where the lines overlap."
     },
     {
       "id": "K104",
@@ -2175,7 +2278,8 @@
       "sourceTitle": "Fugue — subject entries, then independent paths",
       "sourceId": "d06",
       "sourceUrl": "https://oyc.yale.edu/music/musi-112/lecture-13",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Follow the four-note subject from bass to middle to top as the earlier voices continue with different lines."
     },
     {
       "id": "K105",
@@ -2188,7 +2292,8 @@
       "sourceTitle": "Leitmotif — give an idea a dramatic identity",
       "sourceId": "d07",
       "sourceUrl": "https://www.thenational.academy/teachers/programmes/music-secondary-ks4-eduqas/units/film-music-1/lessons/using-leitmotif-in-film-music",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Keep the character’s four-note motif intact and change the harmony underneath it."
     },
     {
       "id": "K106",
@@ -2201,7 +2306,8 @@
       "sourceTitle": "Augmentation and diminution — stretch musical time",
       "sourceId": "d08",
       "sourceUrl": "https://musictech.ithaca.edu/MusicTech/Form/Handouts/AOF.html",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Play D–F–E–A in eighths, quarters, then sixteenths against the steady quarter-note bass pulse."
     },
     {
       "id": "K107",
@@ -2214,7 +2320,8 @@
       "sourceTitle": "Theme and variations — change a whole statement",
       "sourceId": "d09",
       "sourceUrl": "https://oyc.yale.edu/music/musi-112/lecture-11",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Follow D–F–E–A through the added notes, then hear the last variation reach A half a beat early."
     },
     {
       "id": "K108",
@@ -2227,7 +2334,8 @@
       "sourceTitle": "Rondo — return between contrasting episodes",
       "sourceId": "d10",
       "sourceUrl": "https://openmusictheory.github.io/rondo.html",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Hear the D–F–E–D refrain return first after a bar of G minor, then after a bar of A7."
     },
     {
       "id": "K109",
@@ -2240,7 +2348,8 @@
       "sourceTitle": "Ritornello — an ensemble idea keeps returning",
       "sourceId": "d11",
       "sourceUrl": "https://oyc.yale.edu/music/musi-112/lecture-11",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Between flute passages, the strings play just the opening two notes a fifth higher before the full phrase returns."
     },
     {
       "id": "K110",
@@ -2253,7 +2362,8 @@
       "sourceTitle": "Movement, form, genre, and tempo — different levels",
       "sourceId": "d12",
       "sourceUrl": "https://oyc.yale.edu/music/musi-112/lecture-9",
-      "yourCards": null
+      "yourCards": null,
+      "description": "A one-beat pause separates the two movement sketches, and the longer notes after it leave the tempo unchanged."
     },
     {
       "id": "K111",
@@ -2266,7 +2376,8 @@
       "sourceTitle": "Sonata form — contrast, develop, return home",
       "sourceId": "d13",
       "sourceUrl": "https://milnepublishing.geneseo.edu/fundamentals-function-form/chapter/38-sonata-form/",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Listen for the second theme’s descent in G, then hear it return in C after the development."
     },
     {
       "id": "K112",
@@ -2279,7 +2390,8 @@
       "sourceTitle": "Binary and ternary — two sections or a return",
       "sourceId": "d14",
       "sourceUrl": "https://milnepublishing.geneseo.edu/fundamentals-function-form/chapter/37-ternary-and-rondo-forms/",
-      "yourCards": null
+      "yourCards": null,
+      "description": "Stop after the G minor phrase to hear AB, then include the return to D minor for ABA."
     },
     {
       "id": "K113",
@@ -4151,7 +4263,8 @@
       "sourceTitle": "melody",
       "sourceId": "n01",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "From C, the melody can skip a third to E or pass through D in two steps."
     },
     {
       "id": "K257",
@@ -4359,7 +4472,8 @@
       "sourceTitle": "2026/07/14",
       "sourceId": "n10",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Swapping the last two melody notes gives the second phrase a stronger finish on the tonic."
     },
     {
       "id": "K273",
@@ -4398,7 +4512,8 @@
       "sourceTitle": "2026/07/14",
       "sourceId": "n10",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "The chords change twice as fast, from every two beats to every beat, while the pulse stays steady."
     },
     {
       "id": "K276",
@@ -4411,7 +4526,8 @@
       "sourceTitle": "2026/07/28",
       "sourceId": "n13",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "The bass climbs step by step to a high point, then retraces its path as the phrase settles."
     },
     {
       "id": "K277",
@@ -4424,7 +4540,8 @@
       "sourceTitle": "2026/07/28",
       "sourceId": "n13",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "E/B puts E major in second inversion, with a low B that pulls down toward A."
     },
     {
       "id": "K278",
@@ -4463,7 +4580,8 @@
       "sourceTitle": "2026/10/28",
       "sourceId": "n18",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Repeat the motif one scale step lower, keeping its rhythm and shape."
     },
     {
       "id": "K281",
@@ -4476,7 +4594,8 @@
       "sourceTitle": "2026/10/28",
       "sourceId": "n18",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "Changing chords every bar instead of every two bars gives the same melody more forward motion."
     },
     {
       "id": "K282",
@@ -5022,7 +5141,8 @@
       "sourceTitle": "2026/12/06 · Counterpoint and bass",
       "sourceId": "dec06",
       "sourceUrl": null,
-      "yourCards": "Marked in lessons"
+      "yourCards": "Marked in lessons",
+      "description": "One voice holds a single note while the other moves, changing the interval between them."
     },
     {
       "id": "K324",
@@ -5381,55 +5501,70 @@
       "cardId": "K275",
       "lesson": "2026/07/14",
       "url": null,
-      "excerpt": "TWO BEATS PER CHORD\nsteal this for melody chards\nthen he doubles that\none beat per chord"
+      "excerpt": "TWO BEATS PER CHORD\nsteal this for melody chards\nthen he doubles that\none beat per chord",
+      "context": "melody moves along with the chord",
+      "piece": "Hallelujah"
     },
     {
       "cardId": "K088",
       "lesson": "2026/07/14",
       "url": null,
-      "excerpt": "hwne it gets to the C, it arrives, but it’s the wrong chord!\nsteal this for melody chards"
+      "excerpt": "hwne it gets to the C, it arrives, but it’s the wrong chord!\nsteal this for melody chards",
+      "context": "melody has hovered around G and A, and now the melody suddenly pushes up to C\nbut the chord he uses beneath it is not c major, but A minor",
+      "piece": "Hallelujah"
     },
     {
       "cardId": "K070",
       "lesson": "2026/07/14",
       "url": null,
-      "excerpt": "first phrase is 4 bars long\nthis is useful…\nmelody cards"
+      "excerpt": "first phrase is 4 bars long\nthis is useful…\nmelody cards",
+      "context": "the first two phrases are normal, they are 4 measure\nthen, the last phrase is a 5 measure phrase\nthis messes with the harmonic rhythm\ndrags the chord out",
+      "piece": "Hallelujah"
     },
     {
       "cardId": "K038",
       "lesson": "2026/07/14",
       "url": null,
-      "excerpt": "melody chards:\n“speed up harmonic rhythm”\n“slow down harmonic rhythm”"
+      "excerpt": "melody chards:\n“speed up harmonic rhythm”\n“slow down harmonic rhythm”",
+      "context": "after first phrase, he has the chords move faster\nevery chord gets two beats for its span of time",
+      "piece": "Hallelujah"
     },
     {
       "cardId": "K272",
       "lesson": "2026/07/14",
       "url": null,
-      "excerpt": "melody card: “vary the cadence”"
+      "excerpt": "melody card: “vary the cadence”",
+      "context": "verying the cadence by switching two notes is more powerful",
+      "piece": "Hallelujah"
     },
     {
       "cardId": "K069",
       "lesson": "2026/07/14",
       "url": null,
-      "excerpt": "melody chard steal: “do a deceptive cadence”"
+      "excerpt": "melody chard steal: “do a deceptive cadence”",
+      "context": "V to a minor vi chord"
     },
     {
       "cardId": "K068",
       "lesson": "2026/07/28",
       "url": null,
-      "excerpt": "MUSIC THEORY CARD: do a bit of voice leading towards the ii, but harmonize with the ii key instead of the main key of the song… but try to fit it in there a bit"
+      "excerpt": "MUSIC THEORY CARD: do a bit of voice leading towards the ii, but harmonize with the ii key instead of the main key of the song… but try to fit it in there a bit",
+      "context": "we are briefly dwelling in the key of F# minor\nwhich is the 2 chord ( key )",
+      "piece": "God Only Knows - Pet Sounds"
     },
     {
       "cardId": "K071",
       "lesson": "2026/07/28",
       "url": null,
-      "excerpt": "MELODY CARD: repitition of the tonic of V7 dominant"
+      "excerpt": "MELODY CARD: repitition of the tonic of V7 dominant",
+      "context": "I - tonic\nV7 - dominant\nI - tonic\nmany songs have entire phrases and sections that are elaborations of one of those chords"
     },
     {
       "cardId": "K081",
       "lesson": "2026/07/28",
       "url": null,
-      "excerpt": "MELODY CARD: I mean… yeah\nroot position to 1st inversion back and 4th etc…"
+      "excerpt": "MELODY CARD: I mean… yeah\nroot position to 1st inversion back and 4th etc…",
+      "context": "simple thing: change the inversion of the chords"
     },
     {
       "cardId": "K072",
@@ -5441,7 +5576,8 @@
       "cardId": "K073",
       "lesson": "2026/07/28",
       "url": null,
-      "excerpt": "MTHEORY CARD: neighbor motion"
+      "excerpt": "MTHEORY CARD: neighbor motion",
+      "context": "embellishing a stable pitch by stepping up or down to an adjacent non-chord tone and then returning directly to the original pitch"
     },
     {
       "cardId": "K277",
@@ -5453,25 +5589,31 @@
       "cardId": "K075",
       "lesson": "2026/07/28",
       "url": null,
-      "excerpt": "MTHORY Card: Descending chromatic"
+      "excerpt": "MTHORY Card: Descending chromatic",
+      "context": "big thing that arrives is this tonic where it dwells on the saddest version of the tonic chord\narrives via chromatic scale in the bass line",
+      "piece": "God Only Knows - Pet Sounds"
     },
     {
       "cardId": "K276",
       "lesson": "2026/07/28",
       "url": null,
-      "excerpt": "MTheory card: What is the arc?\nthe bass line creates this arch"
+      "excerpt": "MTheory card: What is the arc?\nthe bass line creates this arch",
+      "context": "goes up up up… then down down down",
+      "piece": "God Only Knows - Pet Sounds"
     },
     {
       "cardId": "K076",
       "lesson": "2026/07/28",
       "url": null,
-      "excerpt": "MTHEORY CARD: 4 chord, or some other direction"
+      "excerpt": "MTHEORY CARD: 4 chord, or some other direction",
+      "context": "ending on the tonic chord is LAME! sounds very classical"
     },
     {
       "cardId": "K256",
       "lesson": "2026/08/11",
       "url": null,
-      "excerpt": "MELODY CARD\nThink about 2nds, 3rds, et… from current note"
+      "excerpt": "MELODY CARD\nThink about 2nds, 3rds, et… from current note",
+      "context": "melodies that are mostly 2nds, passing tones are useful"
     },
     {
       "cardId": "K001",
@@ -5483,19 +5625,22 @@
       "cardId": "K078",
       "lesson": "2026/08/11",
       "url": null,
-      "excerpt": "MELODY CARD\nApproach a non-chord tone by step\nthen leap to a chord tone"
+      "excerpt": "MELODY CARD\nApproach a non-chord tone by step\nthen leap to a chord tone",
+      "context": "ESCAPE TONE"
     },
     {
       "cardId": "K014",
       "lesson": "2026/08/11",
       "url": null,
-      "excerpt": "MELODY CARD\nThe chord is syncopated over from the previous chord"
+      "excerpt": "MELODY CARD\nThe chord is syncopated over from the previous chord",
+      "context": "this is a suspension. notice how the non-chord tone sticks around from the previous chord, into the next chord"
     },
     {
       "cardId": "K080",
       "lesson": "2026/09/01",
       "url": null,
-      "excerpt": "this is a good melody card. “do a rotation”"
+      "excerpt": "this is a good melody card. “do a rotation”",
+      "context": "i vi iv v\nyou can do a “rotation”\nafter 1, you start with the 6 chord, instead of starting with the one chord"
     },
     {
       "cardId": "K081",
@@ -5507,19 +5652,24 @@
       "cardId": "K082",
       "lesson": "2026/09/15",
       "url": null,
-      "excerpt": "card idea: modulate between interesting modal chord, and back to one"
+      "excerpt": "card idea: modulate between interesting modal chord, and back to one",
+      "context": "Also thriller:\ni III IV i\nsong emphasizes that major 4 chord"
     },
     {
       "cardId": "K086",
       "lesson": "2026/10/28",
       "url": null,
-      "excerpt": "melody card\nchange the shape a little bit. stay the same but keep the other notes."
+      "excerpt": "melody card\nchange the shape a little bit. stay the same but keep the other notes.",
+      "context": "they do this to keep the motive fitting in with the harmony",
+      "piece": "merry christmas mr lawrence"
     },
     {
       "cardId": "K280",
       "lesson": "2026/10/28",
       "url": null,
-      "excerpt": "melody card\nsecond time is a motif development"
+      "excerpt": "melody card\nsecond time is a motif development",
+      "context": "everything is the same, just down a step in the Db major scale. same movements",
+      "piece": "merry christmas mr lawrence"
     },
     {
       "cardId": "K281",
@@ -5537,7 +5687,9 @@
       "cardId": "K088",
       "lesson": "2026/10/28",
       "url": null,
-      "excerpt": "our ear wants to hear that almost… the db in the pattern thinks we HAVE gone there, but we havent\nmelody card: uhh.. whatever that is"
+      "excerpt": "our ear wants to hear that almost… the db in the pattern thinks we HAVE gone there, but we havent\nmelody card: uhh.. whatever that is",
+      "context": "making it ambiguous makes it feel like home, but we aren’t home yet",
+      "piece": "merry christmas mr lawrence"
     },
     {
       "cardId": "K064",
@@ -5549,7 +5701,8 @@
       "cardId": "K323",
       "lesson": "2026/12/06",
       "url": null,
-      "excerpt": "melody car add oblique motion"
+      "excerpt": "melody car add oblique motion",
+      "context": "one voice is moving, the other is not"
     }
   ],
   "studies": [
@@ -5930,6 +6083,13 @@
                 "beat": 0.0,
                 "duration": 8.0,
                 "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 8.0,
+                "velocity": 55
               },
               {
                 "name": "A3",
@@ -7141,7 +7301,7 @@
       "cardId": "K017",
       "id": "m17",
       "title": "change one element, keep the rest the same",
-      "exercise": "Repeat a two-bar phrase with identical pitches and onsets. Change only its final note from a quarter to a half, taking the extra beat from the following rest.",
+      "exercise": "Repeat a one-bar phrase with identical pitches and onsets. Change only its final note from a quarter to a half, taking the extra beat from the following rest.",
       "listenFor": "Does the changed ending matter when rhythm elsewhere, harmony, sound, and level stay fixed?",
       "midiFile": "m17.mid",
       "score": {
@@ -7765,7 +7925,7 @@
       "cardId": "K022",
       "id": "m22",
       "title": "Drop the current instrument away, replace it with another one",
-      "exercise": "Repeat a four-bar lead phrase on another instrument with the same notes, rhythm, and register. Let the first instrument stop at the handoff; then test one beat of overlap.",
+      "exercise": "Repeat a two-bar lead phrase on another instrument with the same notes, rhythm, and register. Let the first instrument stop at the handoff; then test one beat of overlap.",
       "listenFor": "Is continuity carried by the phrase, and does overlap help or blur the entrance?",
       "midiFile": "m22.mid",
       "score": {
@@ -7870,6 +8030,95 @@
                 "beat": 14.0,
                 "duration": 2.0,
                 "velocity": 88
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "B♭3",
+                "midi": 58,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 46
+              },
+              {
+                "name": "B♭3",
+                "midi": 58,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 46
               }
             ]
           }
@@ -8337,7 +8586,7 @@
       "cardId": "K026",
       "id": "m26",
       "title": "Add modal exchange",
-      "exercise": "In C, compare C–F–G–C with C–Fm–G–C, one bar each. Keep a C5 melody over the F/Fm bar so the inner A versus A♭ is exposed.",
+      "exercise": "In C, compare C–F–G–C with C–Fm–G–C, two beats per chord. Keep a C5 melody over the F/Fm bar so the inner A versus A♭ is exposed.",
       "listenFor": "Does the borrowed minor iv change the phrase meaningfully, and does the return still feel prepared?",
       "midiFile": "m26.mid",
       "score": {
@@ -10747,6 +10996,67 @@
                 "velocity": 48
               }
             ]
+          },
+          {
+            "name": "Bass",
+            "notes": [
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 0.0,
+                "duration": 0.5,
+                "velocity": 38
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 1.0,
+                "duration": 0.5,
+                "velocity": 38
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 2.0,
+                "duration": 0.5,
+                "velocity": 38
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 3.0,
+                "duration": 0.5,
+                "velocity": 38
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 4.0,
+                "duration": 0.5,
+                "velocity": 38
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 5.0,
+                "duration": 0.5,
+                "velocity": 38
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 6.0,
+                "duration": 0.5,
+                "velocity": 38
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 7.0,
+                "duration": 0.5,
+                "velocity": 38
+              }
+            ]
           }
         ]
       }
@@ -12872,23 +13182,9 @@
                 "velocity": 58
               },
               {
-                "name": "G4",
-                "midi": 67,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
                 "name": "B4",
                 "midi": 71,
                 "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "G3",
-                "midi": 55,
-                "beat": 4.0,
                 "duration": 4.0,
                 "velocity": 58
               },
@@ -12909,6 +13205,25 @@
               {
                 "name": "B4",
                 "midi": 71,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              }
+            ]
+          },
+          {
+            "name": "Moving G",
+            "notes": [
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G3",
+                "midi": 55,
                 "beat": 4.0,
                 "duration": 4.0,
                 "velocity": 58
@@ -13282,252 +13597,294 @@
                 "midi": 48,
                 "beat": 0.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 0.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 0.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A2",
                 "midi": 45,
                 "beat": 2.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 2.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 2.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F2",
                 "midi": 41,
                 "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B3",
                 "midi": 59,
                 "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 54
               },
               {
                 "name": "C3",
                 "midi": 48,
                 "beat": 8.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 8.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 8.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A2",
                 "midi": 45,
                 "beat": 10.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 10.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 10.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F2",
                 "midi": 41,
                 "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 12.0,
+                "duration": 2.0,
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 14.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 14.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B3",
                 "midi": 59,
                 "beat": 14.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 14.0,
+                "duration": 2.0,
+                "velocity": 54
               },
               {
                 "name": "C3",
                 "midi": 48,
                 "beat": 16.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 16.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 16.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A2",
                 "midi": 45,
                 "beat": 18.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 18.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 18.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F2",
                 "midi": 41,
                 "beat": 20.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 20.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 20.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 20.0,
+                "duration": 2.0,
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 22.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 22.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B3",
                 "midi": 59,
                 "beat": 22.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 22.0,
+                "duration": 2.0,
+                "velocity": 54
               }
             ]
           }
@@ -13954,224 +14311,168 @@
                 "midi": 45,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "A3",
-                "midi": 57,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F2",
                 "midi": 41,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "A3",
-                "midi": 57,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "G3",
-                "midi": 55,
+                "name": "B2",
+                "midi": 47,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "B3",
-                "midi": 59,
+                "name": "D3",
+                "midi": 50,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "D4",
-                "midi": 62,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A2",
                 "midi": 45,
                 "beat": 12.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 12.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "A3",
-                "midi": 57,
-                "beat": 12.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 12.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A2",
                 "midi": 45,
                 "beat": 16.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 16.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 16.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "A3",
-                "midi": 57,
-                "beat": 16.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 16.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F2",
                 "midi": 41,
                 "beat": 20.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 20.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 20.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "A3",
-                "midi": 57,
-                "beat": 20.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 20.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 24.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "G3",
-                "midi": 55,
+                "name": "B2",
+                "midi": 47,
                 "beat": 24.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "B3",
-                "midi": 59,
+                "name": "D3",
+                "midi": 50,
                 "beat": 24.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "D4",
-                "midi": 62,
-                "beat": 24.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A2",
                 "midi": 45,
                 "beat": 28.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 28.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 28.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "A3",
-                "midi": 57,
-                "beat": 28.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 28.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               }
             ]
           }
@@ -15147,13 +15448,6 @@
                 "velocity": 58
               },
               {
-                "name": "C4",
-                "midi": 60,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
                 "name": "F4",
                 "midi": 65,
                 "beat": 4.0,
@@ -15382,12 +15676,12 @@
       "cardId": "K070",
       "id": "l04",
       "title": "Extend the phrase",
-      "exercise": "Four bars of targets, then a fifth bar lets the final A4 linger.",
+      "exercise": "Count four bars, then another four. The third phrase lasts five: the last A and D minor chord ring for two bars.",
       "listenFor": "Does the fifth bar feel earned, or merely delayed?",
       "midiFile": "l04.mid",
       "score": {
         "tempo": 96.0,
-        "beats": 20.0,
+        "beats": 52.0,
         "meters": [
           {
             "beat": 0.0,
@@ -15403,27 +15697,111 @@
                 "name": "D4",
                 "midi": 62,
                 "beat": 0.0,
+                "duration": 2.0,
+                "velocity": 86
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 2.0,
+                "duration": 2.0,
+                "velocity": 74
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 84
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 8.0,
+                "duration": 2.0,
+                "velocity": 82
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 10.0,
+                "duration": 2.0,
+                "velocity": 76
+              },
+              {
+                "name": "C♯4",
+                "midi": 61,
+                "beat": 12.0,
+                "duration": 3.0,
+                "velocity": 78
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 16.0,
+                "duration": 2.0,
+                "velocity": 86
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 18.0,
+                "duration": 2.0,
+                "velocity": 74
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 20.0,
+                "duration": 4.0,
+                "velocity": 84
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 24.0,
+                "duration": 2.0,
+                "velocity": 80
+              },
+              {
+                "name": "C♯4",
+                "midi": 61,
+                "beat": 26.0,
+                "duration": 2.0,
+                "velocity": 73
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 28.0,
+                "duration": 3.0,
+                "velocity": 84
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 32.0,
                 "duration": 4.0,
                 "velocity": 88
               },
               {
                 "name": "F4",
                 "midi": 65,
-                "beat": 4.0,
+                "beat": 36.0,
                 "duration": 4.0,
                 "velocity": 88
               },
               {
                 "name": "E4",
                 "midi": 64,
-                "beat": 8.0,
+                "beat": 40.0,
                 "duration": 4.0,
                 "velocity": 88
               },
               {
                 "name": "A4",
                 "midi": 69,
-                "beat": 12.0,
+                "beat": 44.0,
                 "duration": 8.0,
                 "velocity": 88
               }
@@ -15437,112 +15815,336 @@
                 "midi": 50,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "C4",
                 "midi": 60,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B♭3",
                 "midi": 58,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "D4",
-                "midi": 62,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "A2",
-                "midi": 45,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "G3",
-                "midi": 55,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C♯4",
-                "midi": 61,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "E4",
-                "midi": 64,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "D3",
                 "midi": 50,
-                "beat": 12.0,
-                "duration": 8.0,
-                "velocity": 58
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
-                "beat": 12.0,
-                "duration": 8.0,
-                "velocity": 58
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "C4",
                 "midi": 60,
-                "beat": 12.0,
-                "duration": 8.0,
-                "velocity": 58
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
-                "name": "F4",
-                "midi": 65,
+                "name": "A2",
+                "midi": 45,
                 "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "C♯3",
+                "midi": 49,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 16.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 16.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 16.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 16.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 20.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 20.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 20.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "B♭3",
+                "midi": 58,
+                "beat": 20.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 24.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "C♯3",
+                "midi": 49,
+                "beat": 24.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 24.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 24.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 28.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 28.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 28.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 28.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 32.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 32.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 32.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 32.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 36.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 36.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 36.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "B♭3",
+                "midi": 58,
+                "beat": 36.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 40.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "C♯3",
+                "midi": 49,
+                "beat": 40.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 40.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 40.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 44.0,
                 "duration": 8.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 44.0,
+                "duration": 8.0,
+                "velocity": 54
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 44.0,
+                "duration": 8.0,
+                "velocity": 54
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 44.0,
+                "duration": 8.0,
+                "velocity": 54
               }
             ]
           }
@@ -16006,28 +16608,21 @@
                 "midi": 50,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               }
             ]
           }
@@ -16277,8 +16872,8 @@
                 "velocity": 58
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 4.0,
                 "duration": 4.0,
                 "velocity": 58
@@ -16525,28 +17120,21 @@
                 "midi": 50,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               }
             ]
           }
@@ -16669,172 +17257,205 @@
             "name": "Harmony",
             "notes": [
               {
-                "name": "C3",
-                "midi": 48,
-                "beat": 0.0,
-                "duration": 2.0,
-                "velocity": 58
-              },
-              {
                 "name": "E3",
                 "midi": 52,
                 "beat": 0.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 0.0,
                 "duration": 2.0,
-                "velocity": 58
-              },
-              {
-                "name": "A2",
-                "midi": 45,
-                "beat": 2.0,
-                "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 2.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 2.0,
                 "duration": 2.0,
-                "velocity": 58
-              },
-              {
-                "name": "F2",
-                "midi": 41,
-                "beat": 4.0,
-                "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "G2",
-                "midi": 43,
-                "beat": 6.0,
+                "name": "C4",
+                "midi": 60,
+                "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B3",
                 "midi": 59,
                 "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A2",
-                "midi": 45,
-                "beat": 8.0,
+                "name": "D4",
+                "midi": 62,
+                "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 8.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 8.0,
                 "duration": 2.0,
-                "velocity": 58
-              },
-              {
-                "name": "F2",
-                "midi": 41,
-                "beat": 10.0,
-                "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 10.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 10.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "G2",
-                "midi": 43,
-                "beat": 12.0,
+                "name": "C4",
+                "midi": 60,
+                "beat": 10.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B3",
                 "midi": 59,
                 "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "C3",
-                "midi": 48,
-                "beat": 14.0,
+                "name": "D4",
+                "midi": 62,
+                "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 14.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 14.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
+              }
+            ]
+          },
+          {
+            "name": "Bass",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 2.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 8.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 10.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 12.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 14.0,
+                "duration": 2.0,
+                "velocity": 68
               }
             ]
           }
@@ -16863,13 +17484,6 @@
             "name": "Harmony",
             "notes": [
               {
-                "name": "C2",
-                "midi": 36,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
                 "name": "C4",
                 "midi": 60,
                 "beat": 0.0,
@@ -16891,13 +17505,6 @@
                 "velocity": 58
               },
               {
-                "name": "E2",
-                "midi": 40,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
                 "name": "C4",
                 "midi": 60,
                 "beat": 4.0,
@@ -16915,13 +17522,6 @@
                 "name": "G4",
                 "midi": 67,
                 "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F2",
-                "midi": 41,
-                "beat": 8.0,
                 "duration": 4.0,
                 "velocity": 58
               },
@@ -16947,13 +17547,6 @@
                 "velocity": 58
               },
               {
-                "name": "G2",
-                "midi": 43,
-                "beat": 12.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
                 "name": "B3",
                 "midi": 59,
                 "beat": 12.0,
@@ -16970,6 +17563,39 @@
               {
                 "name": "G4",
                 "midi": 67,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              }
+            ]
+          },
+          {
+            "name": "Bass",
+            "notes": [
+              {
+                "name": "C2",
+                "midi": 36,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "E2",
+                "midi": 40,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G2",
+                "midi": 43,
                 "beat": 12.0,
                 "duration": 4.0,
                 "velocity": 58
@@ -17956,13 +18582,6 @@
             "name": "Harmony",
             "notes": [
               {
-                "name": "F♯3",
-                "midi": 54,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
                 "name": "B♭3",
                 "midi": 58,
                 "beat": 0.0,
@@ -17973,13 +18592,6 @@
                 "name": "C♯4",
                 "midi": 61,
                 "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "B♭3",
-                "midi": 58,
-                "beat": 4.0,
                 "duration": 4.0,
                 "velocity": 58
               },
@@ -17994,13 +18606,6 @@
                 "name": "F4",
                 "midi": 65,
                 "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F♯3",
-                "midi": 54,
-                "beat": 8.0,
                 "duration": 4.0,
                 "velocity": 58
               },
@@ -18021,6 +18626,32 @@
               {
                 "name": "F4",
                 "midi": 65,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              }
+            ]
+          },
+          {
+            "name": "Low voice",
+            "notes": [
+              {
+                "name": "F♯3",
+                "midi": 54,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "B♭3",
+                "midi": 58,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F♯3",
+                "midi": 54,
                 "beat": 8.0,
                 "duration": 4.0,
                 "velocity": 58
@@ -18051,13 +18682,6 @@
           {
             "name": "Harmony",
             "notes": [
-              {
-                "name": "G2",
-                "midi": 43,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
               {
                 "name": "B3",
                 "midi": 59,
@@ -18094,13 +18718,6 @@
                 "velocity": 58
               },
               {
-                "name": "G2",
-                "midi": 43,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
                 "name": "B3",
                 "midi": 59,
                 "beat": 4.0,
@@ -18117,6 +18734,25 @@
               {
                 "name": "E5",
                 "midi": 76,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              }
+            ]
+          },
+          {
+            "name": "Bass",
+            "notes": [
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G2",
+                "midi": 43,
                 "beat": 4.0,
                 "duration": 4.0,
                 "velocity": 58
@@ -18202,6 +18838,25 @@
                 "beat": 7.0,
                 "duration": 1.0,
                 "velocity": 88
+              }
+            ]
+          },
+          {
+            "name": "Bass",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 48
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 48
               }
             ]
           }
@@ -18334,7 +18989,7 @@
       "cardId": "K094",
       "id": "l28",
       "title": "Separate chord roots from bass notes",
-      "exercise": "C–Dm7 twice, four beats per chord. Upper notes stay E3–G3–C4 then A3–C4–D4. Bass is C2–D2 first, C2–F2 second. Only the second Dm7 bass changes. Try another inversion while retaining the chord roots.",
+      "exercise": "C–Dm7 twice, four beats per chord. Upper notes stay E3–G3–C4 then F3–A3–C4–D4. Bass is C2–D2 first, C2–F2 second. Only the second Dm7 bass changes. Try another inversion while retaining the chord roots.",
       "listenFor": "Can you distinguish the root’s whole-step rise from the inverted bass’s fourth?",
       "midiFile": "l28.mid",
       "score": {
@@ -18371,6 +19026,13 @@
                 "beat": 0.0,
                 "duration": 4.0,
                 "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 52
               },
               {
                 "name": "A3",
@@ -18413,6 +19075,13 @@
                 "beat": 8.0,
                 "duration": 4.0,
                 "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 52
               },
               {
                 "name": "A3",
@@ -18495,214 +19164,247 @@
             "name": "Harmony",
             "notes": [
               {
-                "name": "C3",
-                "midi": 48,
-                "beat": 0.0,
-                "duration": 2.0,
-                "velocity": 58
-              },
-              {
                 "name": "E3",
                 "midi": 52,
                 "beat": 0.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 0.0,
                 "duration": 2.0,
-                "velocity": 58
-              },
-              {
-                "name": "A2",
-                "midi": 45,
-                "beat": 2.0,
-                "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 2.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 2.0,
                 "duration": 2.0,
-                "velocity": 58
-              },
-              {
-                "name": "F2",
-                "midi": 41,
-                "beat": 4.0,
-                "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "G2",
-                "midi": 43,
-                "beat": 6.0,
+                "name": "C4",
+                "midi": 60,
+                "beat": 4.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B3",
                 "midi": 59,
                 "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "C3",
-                "midi": 48,
-                "beat": 8.0,
+                "name": "D4",
+                "midi": 62,
+                "beat": 6.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 8.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 8.0,
                 "duration": 2.0,
-                "velocity": 58
-              },
-              {
-                "name": "C3",
-                "midi": 48,
-                "beat": 10.0,
-                "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 10.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 10.0,
                 "duration": 2.0,
-                "velocity": 58
-              },
-              {
-                "name": "G2",
-                "midi": 43,
-                "beat": 12.0,
-                "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B3",
                 "midi": 59,
                 "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "F2",
-                "midi": 41,
-                "beat": 14.0,
+                "name": "D4",
+                "midi": 62,
+                "beat": 12.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F3",
                 "midi": 53,
                 "beat": 14.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 14.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A2",
-                "midi": 45,
-                "beat": 16.0,
+                "name": "C4",
+                "midi": 60,
+                "beat": 14.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 16.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 16.0,
                 "duration": 2.0,
-                "velocity": 58
-              },
-              {
-                "name": "C3",
-                "midi": 48,
-                "beat": 18.0,
-                "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "E3",
                 "midi": 52,
                 "beat": 18.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 18.0,
                 "duration": 2.0,
-                "velocity": 58
+                "velocity": 54
+              }
+            ]
+          },
+          {
+            "name": "Bass",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 2.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 8.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 10.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 12.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 14.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 16.0,
+                "duration": 2.0,
+                "velocity": 68
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 18.0,
+                "duration": 2.0,
+                "velocity": 68
               }
             ]
           }
@@ -18824,28 +19526,21 @@
                 "midi": 50,
                 "beat": 0.0,
                 "duration": 12.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 12.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 0.0,
                 "duration": 12.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 12.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 0.0,
-                "duration": 12.0,
-                "velocity": 58
+                "velocity": 54
               }
             ]
           }
@@ -19673,116 +20368,88 @@
             "name": "Chord vamp",
             "notes": [
               {
-                "name": "D3",
-                "midi": 50,
+                "name": "D2",
+                "midi": 38,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "A2",
+                "midi": 45,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F4",
                 "midi": 65,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F3",
-                "midi": 53,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B♭3",
                 "midi": 58,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "D4",
                 "midi": 62,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "D3",
-                "midi": 50,
+                "name": "D2",
+                "midi": 38,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "A2",
+                "midi": 45,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "F4",
                 "midi": 65,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 12.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F3",
-                "midi": 53,
-                "beat": 12.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B♭3",
                 "midi": 58,
                 "beat": 12.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "D4",
                 "midi": 62,
                 "beat": 12.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               }
             ]
           }
@@ -20406,56 +21073,42 @@
                 "midi": 50,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "F3",
-                "midi": 53,
+                "name": "D3",
+                "midi": 50,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B♭3",
                 "midi": 58,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "D4",
-                "midi": 62,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               }
             ]
           }
@@ -20776,28 +21429,21 @@
                 "midi": 50,
                 "beat": 0.0,
                 "duration": 12.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 12.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 0.0,
                 "duration": 12.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 12.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 0.0,
-                "duration": 12.0,
-                "velocity": 58
+                "velocity": 54
               }
             ]
           }
@@ -20975,140 +21621,112 @@
                 "midi": 50,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "F3",
-                "midi": 53,
+                "name": "D3",
+                "midi": 50,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B♭3",
                 "midi": 58,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "D4",
-                "midi": 62,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "D3",
                 "midi": 50,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "A2",
                 "midi": 45,
                 "beat": 12.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C♯3",
+                "midi": 49,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "G3",
                 "midi": 55,
                 "beat": 12.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C♯4",
-                "midi": 61,
-                "beat": 12.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "E4",
-                "midi": 64,
-                "beat": 12.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "D3",
                 "midi": 50,
                 "beat": 16.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 16.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 16.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 16.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 16.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               }
             ]
           }
@@ -21727,8 +22345,8 @@
                 "velocity": 58
               },
               {
-                "name": "A3",
-                "midi": 57,
+                "name": "C4",
+                "midi": 60,
                 "beat": 8.0,
                 "duration": 4.0,
                 "velocity": 58
@@ -21916,84 +22534,1541 @@
                 "midi": 50,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 0.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "C4",
-                "midi": 60,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "F4",
-                "midi": 65,
-                "beat": 0.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "G2",
                 "midi": 43,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
-                "name": "F3",
-                "midi": 53,
+                "name": "D3",
+                "midi": 50,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "B♭3",
                 "midi": 58,
                 "beat": 4.0,
                 "duration": 4.0,
-                "velocity": 58
-              },
-              {
-                "name": "D4",
-                "midi": 62,
-                "beat": 4.0,
-                "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
               },
               {
                 "name": "D3",
                 "midi": 50,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "A3",
                 "midi": 57,
                 "beat": 8.0,
                 "duration": 4.0,
+                "velocity": 54
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K256",
+      "id": "lesson-k256",
+      "title": "MELODY CARD  /  Think about 2nds, 3rds, et… from current note",
+      "exercise": null,
+      "listenFor": null,
+      "midiFile": "lesson-k256.mid",
+      "score": {
+        "tempo": 88.00002346667293,
+        "beats": 8.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 0.0,
+                "duration": 2.0,
+                "velocity": 82
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 2.0,
+                "duration": 2.0,
+                "velocity": 86
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 4.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 5.0,
+                "duration": 1.0,
+                "velocity": 74
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 86
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 56
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 47
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 50
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 56
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 47
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 50
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K272",
+      "id": "lesson-k272",
+      "title": "melody card: “vary the cadence”",
+      "exercise": null,
+      "listenFor": null,
+      "midiFile": "lesson-k272.mid",
+      "score": {
+        "tempo": 96.0,
+        "beats": 16.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 84
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 1.0,
+                "duration": 0.5,
+                "velocity": 74
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 1.5,
+                "duration": 0.5,
+                "velocity": 76
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 76
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 4.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 5.0,
+                "duration": 2.5,
+                "velocity": 78
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 8.0,
+                "duration": 1.0,
+                "velocity": 84
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 9.0,
+                "duration": 0.5,
+                "velocity": 74
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 9.5,
+                "duration": 0.5,
+                "velocity": 76
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 10.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 11.0,
+                "duration": 1.0,
+                "velocity": 76
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 12.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 13.0,
+                "duration": 3.0,
+                "velocity": 84
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 0.0,
+                "duration": 4.0,
                 "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 50
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 48
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 4.0,
+                "duration": 3.5,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 4.0,
+                "duration": 3.5,
+                "velocity": 48
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 4.0,
+                "duration": 3.5,
+                "velocity": 50
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 50
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 48
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 48
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 50
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K275",
+      "id": "lesson-k275",
+      "title": "TWO BEATS PER CHORD  /  steal this for melody chards  /  then he doubles that  /  one beat per chord",
+      "exercise": null,
+      "listenFor": null,
+      "midiFile": "lesson-k275.mid",
+      "score": {
+        "tempo": 91.99998773333498,
+        "beats": 12.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 1.0,
+                "duration": 1.0,
+                "velocity": 76
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 76
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 4.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "B4",
+                "midi": 71,
+                "beat": 5.0,
+                "duration": 1.0,
+                "velocity": 78
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 6.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "C5",
+                "midi": 72,
+                "beat": 7.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 8.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 9.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "B4",
+                "midi": 71,
+                "beat": 10.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "C5",
+                "midi": 72,
+                "beat": 11.0,
+                "duration": 1.0,
+                "velocity": 88
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 2.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 0.0,
+                "duration": 2.0,
+                "velocity": 48
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 0.0,
+                "duration": 2.0,
+                "velocity": 52
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 2.0,
+                "duration": 2.0,
+                "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 2.0,
+                "duration": 2.0,
+                "velocity": 50
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 2.0,
+                "duration": 2.0,
+                "velocity": 52
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 58
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 50
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 52
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 50
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 52
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 8.0,
+                "duration": 1.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 8.0,
+                "duration": 1.0,
+                "velocity": 48
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 8.0,
+                "duration": 1.0,
+                "velocity": 52
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 9.0,
+                "duration": 1.0,
+                "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 9.0,
+                "duration": 1.0,
+                "velocity": 50
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 9.0,
+                "duration": 1.0,
+                "velocity": 52
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 10.0,
+                "duration": 1.0,
+                "velocity": 58
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 10.0,
+                "duration": 1.0,
+                "velocity": 50
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 10.0,
+                "duration": 1.0,
+                "velocity": 52
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 11.0,
+                "duration": 1.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 11.0,
+                "duration": 1.0,
+                "velocity": 50
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 11.0,
+                "duration": 1.0,
+                "velocity": 52
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K276",
+      "id": "lesson-k276",
+      "title": "MTheory card: What is the arc?  /  the bass line creates this arch",
+      "exercise": null,
+      "listenFor": null,
+      "midiFile": "lesson-k276.mid",
+      "score": {
+        "tempo": 83.99996640001343,
+        "beats": 12.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Bass",
+            "notes": [
+              {
+                "name": "C2",
+                "midi": 36,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 1.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "E2",
+                "midi": 40,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 83
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 85
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 90
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 6.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "E2",
+                "midi": 40,
+                "beat": 7.0,
+                "duration": 1.0,
+                "velocity": 78
+              },
+              {
+                "name": "D2",
+                "midi": 38,
+                "beat": 8.0,
+                "duration": 2.0,
+                "velocity": 80
+              },
+              {
+                "name": "C2",
+                "midi": 36,
+                "beat": 10.0,
+                "duration": 2.0,
+                "velocity": 84
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 52
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 55
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 1.0,
+                "duration": 1.0,
+                "velocity": 48
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 1.0,
+                "duration": 1.0,
+                "velocity": 53
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 50
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 54
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 51
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 55
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 52
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 48
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 55
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 6.0,
+                "duration": 1.0,
+                "velocity": 49
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 6.0,
+                "duration": 1.0,
+                "velocity": 52
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 7.0,
+                "duration": 1.0,
+                "velocity": 47
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 7.0,
+                "duration": 1.0,
+                "velocity": 51
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 8.0,
+                "duration": 2.0,
+                "velocity": 48
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 8.0,
+                "duration": 2.0,
+                "velocity": 50
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 8.0,
+                "duration": 2.0,
+                "velocity": 53
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 10.0,
+                "duration": 2.0,
+                "velocity": 46
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 10.0,
+                "duration": 2.0,
+                "velocity": 50
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 10.0,
+                "duration": 2.0,
+                "velocity": 54
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K277",
+      "id": "lesson-k277",
+      "title": "MTHEORY CARD: Dropping a major down super low to 2nd inversion, it wants to resovle down",
+      "exercise": null,
+      "listenFor": null,
+      "midiFile": "lesson-k277.mid",
+      "score": {
+        "tempo": 82.00003553334874,
+        "beats": 12.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Bass",
+            "notes": [
+              {
+                "name": "E2",
+                "midi": 40,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 78
+              },
+              {
+                "name": "B1",
+                "midi": 35,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 86
+              },
+              {
+                "name": "A1",
+                "midi": 33,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 82
+              }
+            ]
+          },
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "B4",
+                "midi": 71,
+                "beat": 0.0,
+                "duration": 2.0,
+                "velocity": 73
+              },
+              {
+                "name": "A♭4",
+                "midi": 68,
+                "beat": 2.0,
+                "duration": 2.0,
+                "velocity": 69
+              },
+              {
+                "name": "B4",
+                "midi": 71,
+                "beat": 4.0,
+                "duration": 2.0,
+                "velocity": 73
+              },
+              {
+                "name": "A♭4",
+                "midi": 68,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 69
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 8.0,
+                "duration": 2.0,
+                "velocity": 75
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 10.0,
+                "duration": 2.0,
+                "velocity": 68
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 52
+              },
+              {
+                "name": "A♭3",
+                "midi": 56,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 48
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 50
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 52
+              },
+              {
+                "name": "A♭3",
+                "midi": 56,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 48
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 50
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 50
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 52
+              },
+              {
+                "name": "C♯4",
+                "midi": 61,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 48
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K280",
+      "id": "lesson-k280",
+      "title": "melody card  /  second time is a motif development",
+      "exercise": null,
+      "listenFor": null,
+      "midiFile": "lesson-k280.mid",
+      "score": {
+        "tempo": 86.00005160003096,
+        "beats": 8.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "B♭4",
+                "midi": 70,
+                "beat": 0.0,
+                "duration": 0.5,
+                "velocity": 80
+              },
+              {
+                "name": "C♯5",
+                "midi": 73,
+                "beat": 0.5,
+                "duration": 0.5,
+                "velocity": 76
+              },
+              {
+                "name": "F5",
+                "midi": 77,
+                "beat": 1.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "E♭5",
+                "midi": 75,
+                "beat": 2.0,
+                "duration": 0.5,
+                "velocity": 76
+              },
+              {
+                "name": "C♯5",
+                "midi": 73,
+                "beat": 2.5,
+                "duration": 1.5,
+                "velocity": 82
+              },
+              {
+                "name": "A♭4",
+                "midi": 68,
+                "beat": 4.0,
+                "duration": 0.5,
+                "velocity": 80
+              },
+              {
+                "name": "C5",
+                "midi": 72,
+                "beat": 4.5,
+                "duration": 0.5,
+                "velocity": 76
+              },
+              {
+                "name": "E♭5",
+                "midi": 75,
+                "beat": 5.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "C♯5",
+                "midi": 73,
+                "beat": 6.0,
+                "duration": 0.5,
+                "velocity": 76
+              },
+              {
+                "name": "C5",
+                "midi": 72,
+                "beat": 6.5,
+                "duration": 1.5,
+                "velocity": 82
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "B♭2",
+                "midi": 46,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 56
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 48
+              },
+              {
+                "name": "C♯4",
+                "midi": 61,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 52
+              },
+              {
+                "name": "A♭2",
+                "midi": 44,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 56
+              },
+              {
+                "name": "E♭3",
+                "midi": 51,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 48
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 52
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K281",
+      "id": "lesson-k281",
+      "title": "one chord per bar instead of every two bars  /  melody card",
+      "exercise": null,
+      "listenFor": null,
+      "midiFile": "lesson-k281.mid",
+      "score": {
+        "tempo": 96.0,
+        "beats": 16.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 1.0,
+                "duration": 0.5,
+                "velocity": 75
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 1.5,
+                "duration": 0.5,
+                "velocity": 78
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 74
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 4.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 5.0,
+                "duration": 0.5,
+                "velocity": 75
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 5.5,
+                "duration": 0.5,
+                "velocity": 78
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 6.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 7.0,
+                "duration": 1.0,
+                "velocity": 74
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 8.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 9.0,
+                "duration": 0.5,
+                "velocity": 75
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 9.5,
+                "duration": 0.5,
+                "velocity": 78
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 10.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 11.0,
+                "duration": 1.0,
+                "velocity": 74
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 12.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 13.0,
+                "duration": 0.5,
+                "velocity": 75
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 13.5,
+                "duration": 0.5,
+                "velocity": 78
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 14.0,
+                "duration": 1.0,
+                "velocity": 82
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 15.0,
+                "duration": 1.0,
+                "velocity": 74
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 8.0,
+                "velocity": 54
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 0.0,
+                "duration": 8.0,
+                "velocity": 54
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 0.0,
+                "duration": 8.0,
+                "velocity": 54
+              },
+              {
+                "name": "A2",
+                "midi": 45,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 54
               },
               {
                 "name": "C4",
                 "midi": 60,
                 "beat": 8.0,
                 "duration": 4.0,
-                "velocity": 58
+                "velocity": 54
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 54
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K323",
+      "id": "lesson-k323",
+      "title": "melody car add oblique motion",
+      "exercise": null,
+      "listenFor": null,
+      "midiFile": "lesson-k323.mid",
+      "score": {
+        "tempo": 89.9999550000225,
+        "beats": 8.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 80
               },
               {
                 "name": "F4",
                 "midi": 65,
-                "beat": 8.0,
-                "duration": 4.0,
-                "velocity": 58
+                "beat": 1.0,
+                "duration": 0.5,
+                "velocity": 73
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 1.5,
+                "duration": 0.5,
+                "velocity": 78
+              },
+              {
+                "name": "A4",
+                "midi": 69,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 85
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 80
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 4.0,
+                "duration": 1.0,
+                "velocity": 78
+              },
+              {
+                "name": "D4",
+                "midi": 62,
+                "beat": 5.0,
+                "duration": 1.0,
+                "velocity": 75
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 6.0,
+                "duration": 2.0,
+                "velocity": 82
+              }
+            ]
+          },
+          {
+            "name": "Held voice",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 8.0,
+                "velocity": 62
               }
             ]
           }
