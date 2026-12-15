@@ -1,4 +1,5 @@
 #include "Harmony.h"
+#include "VoicingTones.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -50,25 +51,26 @@ Steps steps(Scale scale) {
     throw std::invalid_argument("unknown mode");
 }
 
-struct Quality { const char* symbol; VariationFamily family; Notes offsets; };
+struct Quality { const char* symbol; VariationFamily family; Notes offsets; Familiarity tier = Familiarity::Altered; };
 
 const std::vector<Quality>& qualities() {
     using F = VariationFamily;
+    using T = Familiarity;
     static const std::vector<Quality> catalog {
-        {"maj", F::Triads, {0,4,7}},         {"m", F::Triads, {0,3,7}},
-        {"dim", F::Triads, {0,3,6}},         {"aug", F::Triads, {0,4,8}},
-        {"sus2", F::Suspended, {0,2,7}},     {"sus4", F::Suspended, {0,5,7}},
-        {"m7", F::Extensions, {0,3,7,10}},   {"7", F::Extensions, {0,4,7,10}},
-        {"maj7", F::Extensions, {0,4,7,11}}, {"m7b5", F::Extensions, {0,3,6,10}},
-        {"dim7", F::Extensions, {0,3,6,9}},  {"m(maj7)", F::Extensions, {0,3,7,11}},
-        {"aug(maj7)", F::Extensions, {0,4,8,11}}, {"6", F::Extensions, {0,4,7,9}},
-        {"m6", F::Extensions, {0,3,7,9}},    {"add9", F::Extensions, {0,4,7,14}},
-        {"madd9", F::Extensions, {0,3,7,14}}, {"m9", F::Extensions, {0,3,7,10,14}},
-        {"9", F::Extensions, {0,4,7,10,14}}, {"maj9", F::Extensions, {0,4,7,11,14}},
-        {"m(maj9)", F::Extensions, {0,3,7,11,14}}, {"m11", F::Extensions, {0,3,7,10,14,17}},
+        {"maj", F::Triads, {0,4,7}, T::Basic}, {"m", F::Triads, {0,3,7}, T::Basic},
+        {"dim", F::Triads, {0,3,6}, T::Colour}, {"aug", F::Triads, {0,4,8}, T::Colour},
+        {"sus2", F::Suspended, {0,2,7}, T::Everyday}, {"sus4", F::Suspended, {0,5,7}, T::Everyday},
+        {"m7", F::Extensions, {0,3,7,10}, T::Everyday}, {"7", F::Extensions, {0,4,7,10}, T::Everyday},
+        {"maj7", F::Extensions, {0,4,7,11}, T::Everyday}, {"m7b5", F::Extensions, {0,3,6,10}, T::Extended},
+        {"dim7", F::Extensions, {0,3,6,9}, T::Extended}, {"m(maj7)", F::Extensions, {0,3,7,11}},
+        {"aug(maj7)", F::Extensions, {0,4,8,11}}, {"6", F::Extensions, {0,4,7,9}, T::Colour},
+        {"m6", F::Extensions, {0,3,7,9}, T::Colour}, {"add9", F::Extensions, {0,4,7,14}, T::Colour},
+        {"madd9", F::Extensions, {0,3,7,14}, T::Colour}, {"m9", F::Extensions, {0,3,7,10,14}, T::Extended},
+        {"9", F::Extensions, {0,4,7,10,14}, T::Extended}, {"maj9", F::Extensions, {0,4,7,11,14}, T::Extended},
+        {"m(maj9)", F::Extensions, {0,3,7,11,14}}, {"m11", F::Extensions, {0,3,7,10,14,17}, T::Extended},
         {"m11(b5)", F::Extensions, {0,3,6,10,14,17}}, {"m7 b9 b13", F::Extensions, {0,3,7,10,13,20}},
         {"m6 11", F::Extensions, {0,3,7,9,17}}, {"m13(b5)", F::Extensions, {0,3,6,10,14,17,21}},
-        {"m6 9", F::Extensions, {0,3,7,9,14}}, {"m13", F::Extensions, {0,3,7,10,14,17,21}}
+        {"m6 9", F::Extensions, {0,3,7,9,14}, T::Extended}, {"m13", F::Extensions, {0,3,7,10,14,17,21}, T::Extended}
     };
     return catalog;
 }
@@ -115,14 +117,6 @@ int toneCount(Stack stack) {
         case Stack::Seventh: return 4;
     }
     throw std::invalid_argument("unknown chord stack");
-}
-
-int pitchBit(int midi) { return 1 << (midi % 12); }
-
-int pitchClasses(const Notes& pitches) {
-    int result = 0;
-    for (int pitch : pitches) result |= pitchBit(pitch);
-    return result;
 }
 
 // Our slash colours specify an actual bass note; suffixes such as "6/9" do not.
@@ -308,6 +302,50 @@ void addGuitar(std::vector<Choice>& result, const Chord& chord, const Notes& clo
 
 } // namespace
 
+Chord describeGrip(std::vector<int> pitches, const Chord &source) {
+    if (pitches.empty()) return {};
+    std::sort(pitches.begin(), pitches.end());
+    pitches.erase(std::unique(pitches.begin(), pitches.end()), pitches.end());
+    const int bass = pitches.front(), tones = pitchClasses(pitches);
+    if (!source.pitches.empty() && !source.name.empty() && VoicingTones::forChord(source.pitches, source.root).accepts(tones)) {
+        auto name = source.name;
+        if (bass % 12 != source.pitches.front() % 12) {
+            if (hasSlashBass(source)) name.resize(name.rfind('/'));
+            if (bass % 12 != source.root % 12) name += "/" + noteName(bass);
+        }
+        return {name, source.root, std::move(pitches)};
+    }
+
+    // Prefer the sketch's interpretation when ambiguous, then the actual bass.
+    Notes roots{bass};
+    if (!source.pitches.empty() && (tones & pitchBit(source.root))) roots.insert(roots.begin(), source.root);
+    roots.insert(roots.end(), pitches.begin(), pitches.end());
+    const auto qualityAt = [tones](int root) -> std::optional<std::string> {
+        for (const auto &q : qualities()) {
+            const int mask = pitchClasses(q.offsets);
+            const int shift = root % 12;
+            if ((((mask << shift) | (mask >> (12 - shift))) & 4095) == tones)
+                return std::string_view(q.symbol) == "maj" ? "" : q.symbol;
+        }
+        if (tones == (pitchBit(root) | pitchBit(root + 7))) return "5";
+        return {};
+    };
+    for (int root : roots) {
+        if (auto quality = qualityAt(root)) {
+            auto name = noteName(root) + *quality;
+            if (root % 12 != bass % 12) name += "/" + noteName(bass);
+            return {name, root, std::move(pitches)};
+        }
+    }
+    std::string name;
+    int named = 0;
+    for (int pitch : pitches) {
+        if (!(named & pitchBit(pitch))) name += (name.empty() ? "" : " + ") + noteName(pitch);
+        named |= pitchBit(pitch);
+    }
+    return {name, bass, std::move(pitches)};
+}
+
 std::string noteName(int midi) {
     requireMidi(midi);
     static constexpr const char* names[] = {"C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"};
@@ -319,6 +357,35 @@ std::array<int, 7> scaleNotes(Scale scale) {
     requireMidi(scale.tonic + notes.back());
     for (int& pitch : notes) pitch += scale.tonic;
     return notes;
+}
+
+ModalView relativeMode(Scale parent, int root) {
+    requireMidi(root);
+    const auto notes = scaleNotes(parent);
+    ModalView view{root % 12};
+    for (int pc = 0; pc < 12; ++pc) {
+        view.notes[pc] = noteName(pc);
+        view.intervals[pc] = simpleIntervals[(pc - view.rootPC + 12) % 12];
+    }
+    int degree = -1;
+    const auto tonicName = noteName(parent.tonic);
+    for (int i = 0; i < 7; ++i) {
+        const int pc = notes[i] % 12;
+        view.inScale[pc] = true;
+        view.notes[pc] = degreeSpelling(tonicName, i, pc);
+        if (pc == view.rootPC) degree = i;
+    }
+    if (degree < 0) return view;
+    constexpr std::array diatonic{"Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian"};
+    constexpr std::array harmonicMinor{"Harmonic minor", "Locrian natural 6", "Ionian #5", "Dorian #4",
+                                        "Phrygian dominant", "Lydian #2", "Ultralocrian"};
+    view.modeName = parent.mode == Mode::HarmonicMinor ? harmonicMinor[degree] : diatonic[(int(parent.mode) + degree) % 7];
+    for (int i = 0; i < 7; ++i) {
+        const int pc = notes[(degree + i) % 7] % 12;
+        const int alteration = (pc - view.rootPC + 12) % 12 - naturals[i];
+        view.intervals[pc] = std::string(std::abs(alteration), alteration < 0 ? 'b' : '#') + std::to_string(i + 1);
+    }
+    return view;
 }
 
 Chord degreeChord(Scale scale, int degree, Stack stack) {
@@ -354,6 +421,18 @@ std::vector<Chord> realize(Scale scale, const Progression& progression, Stack st
     std::vector<Chord> chords;
     for (int degree : progression.degrees) chords.push_back(degreeChord(scale, degree, stack));
     return chords;
+}
+
+Familiarity familiarity(const Chord& chord) {
+    static const auto byMask = [] {
+        std::array<Familiarity,4096> result;
+        result.fill(Familiarity::Altered);
+        result[1] = result[1 | (1 << 7)] = Familiarity::Basic;
+        for (const auto& quality : qualities()) result[pitchClasses(quality.offsets)] = quality.tier;
+        return result;
+    }();
+    const int pc = chord.root % 12, mask = pitchClasses(chord.pitches);
+    return byMask[((mask >> pc) | (mask << (12 - pc))) & 4095];
 }
 
 std::vector<Chord> variations(const Chord& chord, VariationFamily family) {

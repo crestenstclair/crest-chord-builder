@@ -17,7 +17,20 @@ struct Chord {
 };
 
 std::string noteName(int midi); // pitch class only
+// Name fretted pitches using the source harmony when it still applies, otherwise
+// recognize a played root/quality. Unrecognized sets are labeled by their notes.
+Chord describeGrip(std::vector<int> pitches, const Chord &source);
 std::array<int, 7> scaleNotes(Scale scale);
+inline constexpr std::array<const char*, 12> simpleIntervals{"1","b2","2","b3","3","4","b5","5","b6","6","b7","7"};
+// A rotation of the parent's notes around a harmonic root. The pitch-class maps
+// also label chromatic frets; an out-of-scale root has no relative mode name.
+struct ModalView {
+    int rootPC;
+    std::string modeName;
+    std::array<bool, 12> inScale{};
+    std::array<std::string, 12> notes, intervals;
+};
+ModalView relativeMode(Scale parent, int root);
 Chord degreeChord(Scale scale, int degree, Stack stack = Stack::Triad); // degrees 1..7
 std::vector<Chord> degreeChords(Scale scale, Stack stack = Stack::Triad);
 
@@ -26,6 +39,9 @@ const std::vector<Progression>& commonProgressions();
 std::vector<Chord> realize(Scale scale, const Progression& progression, Stack stack = Stack::Triad);
 
 enum class VariationFamily { All, Triads, Suspended, Extensions };
+// Editorial browsing tiers, not corpus frequency. Based on sounding intervals, independent of register and spelling.
+enum class Familiarity { Basic, Everyday, Colour, Extended, Altered };
+Familiarity familiarity(const Chord&);
 std::vector<Chord> variations(const Chord& chord, VariationFamily family = VariationFamily::All);
 struct Choice { std::string label; Chord chord; };
 std::vector<Choice> substitutions(Scale scale, int degree);

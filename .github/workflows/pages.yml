@@ -23,7 +23,10 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - uses: mymindstorm/setup-emsdk@6ab9eb1bda2574c4ddb79809fc9247783eaf9021 # v14
+        with:
+          version: 4.0.23
+      - run: npm run build:composer
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

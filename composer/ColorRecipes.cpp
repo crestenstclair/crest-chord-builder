@@ -1,6 +1,8 @@
 #include "ColorRecipes.h"
+#include "VoicingTones.h"
 #include <algorithm>
 #include <functional>
+#include <tuple>
 
 namespace crest {
 using namespace harmony;
@@ -140,10 +142,6 @@ const std::vector<Entry> &catalog() {
     static const auto entries = makeCatalog();
     return entries;
 }
-std::string rootText(const Chord &chord) {
-    auto end = chord.name.find_first_not_of("#b", 1);
-    return chord.name.substr(0, end);
-}
 bool hasInterval(const Chord &chord, int interval) {
     return std::any_of(chord.pitches.begin(), chord.pitches.end(),
                        [&](int n) { return (n - chord.root + 132) % 12 == interval; });
@@ -165,30 +163,32 @@ Maybe recipeChord(Scale scale, int column, size_t recipe) {
     const auto &make = catalog()[recipe].generate;
     return make ? make(scale, column) : Maybe{};
 }
-std::vector<Chord> rankedVariations(const Chord &source) {
-    auto library = variations(source);
-    auto root = library.empty() ? noteName(source.root) : rootText(library.front());
-    const bool minor = hasInterval(source, 3);
-    const std::array<const char *, 18> minorOrder = {"m",       "maj",     "sus2",      "sus4",    "m7",  "m9",
-                                                     "m6",      "m6 9",    "dim",       "m(maj7)", "m11", "m6 11",
-                                                     "m(maj9)", "m11(b5)", "m7 b9 b13", "m13(b5)", "m13", "/"};
-    const std::array<const char *, 18> majorOrder = {"maj", "m",    "sus2", "sus4",      "maj7", "7",
-                                                     "6",   "add9", "aug",  "dim",       "maj9", "9",
-                                                     "m9",  "m11",  "m7b5", "aug(maj7)", "m13",  "/"};
-    // Preserve the selected grip in the first box, including when searching for an extended chord.
-    auto first = source;
-    if (first.name == root)
-        first.name += "maj";
-    std::vector<Chord> result{first};
-    for (std::string suffix : minor ? minorOrder : majorOrder) {
-        auto match = std::find_if(library.begin(), library.end(), [&](const Chord &c) {
-            return suffix == "/" ? c.name.find('/') != std::string::npos : c.name == root + suffix;
-        });
-        if (match != library.end() && match->name != first.name)
-            result.push_back(*match);
-        if (result.size() == 18)
-            break;
-    }
+std::vector<Chord> rankedVariations(const Chord &source, bool searchMatchFirst) {
+    auto result = variations(source);
+    const auto tones = pitchClasses(source.pitches);
+    // Keep the actual slot voicing in its quality's place, including custom spelling and register.
+    std::erase_if(result, [&](const Chord &c) {
+        return c.root == source.root && pitchClasses(c.pitches) == tones && c.pitches.front()%12 == source.pitches.front()%12;
+    });
+    result.insert(result.begin(), source);
+    const int third = hasInterval(source,3) && !hasInterval(source,4) ? 3 : 4;
+    // The original picker's six everyday pads, in reading order. Use tones so spelling and octave don't reorder them.
+    const int root = source.root;
+    const int fifth = pitchBit(root) | pitchBit(root+7);
+    const int major = fifth | pitchBit(root+4), minor = fifth | pitchBit(root+3);
+    const std::array familiarRow{third==3 ? minor : major, third==3 ? major : minor,
+        fifth | pitchBit(root+2), fifth | pitchBit(root+5),
+        third==3 ? minor | pitchBit(root+10) : major | pitchBit(root+11),
+        third==3 ? minor | pitchBit(root+10) | pitchBit(root+2) : major | pitchBit(root+10)};
+    const auto rank = [&](const Chord &c) {
+        const int mask = pitchClasses(c.pitches);
+        auto starter = c.root==root && c.pitches.front()%12==root%12
+                     ? std::ranges::find(familiarRow,mask) : familiarRow.end();
+        return std::tuple{starter-familiarRow.begin(), familiarity(c), c.root%12 != c.pitches.front()%12,
+                          !hasInterval(c,third), std::popcount(unsigned(mask))};
+    };
+    std::stable_sort(result.begin() + (searchMatchFirst ? 1 : 0), result.end(),
+                     [&](const Chord &a,const Chord &b){ return rank(a) < rank(b); });
     return result;
 }
 } // namespace crest

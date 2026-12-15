@@ -1,0 +1,383 @@
+"use strict";
+
+function mountCards(root, library, composer) {
+const $ = (selector) => root.querySelector(selector);
+const cards = new Map(library.cards.map((card) => [card.id, card]));
+const studies = new Map(library.studies.map((study) => [study.cardId, study]));
+const notes = new Map();
+for (const note of library.notes) {
+  if (!notes.has(note.cardId)) notes.set(note.cardId, []);
+  notes.get(note.cardId).push(note);
+}
+
+const esc = (value) => String(value).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+const link = (label, url) => url
+  ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${icon("external")}</a>`
+  : esc(label);
+const normalize = (value) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/♯/g, "#").replace(/♭/g, "b");
+
+function download(data, name) {
+  const file = new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" });
+  const anchor = document.createElement("a");
+  anchor.href = URL.createObjectURL(file);
+  anchor.download = `${name}.json`;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+}
+
+function pitchNames(track) {
+  return track.notes.map((note) => note.name).join(" ");
+}
+
+function studyTerms(study) {
+  if (!study) return "";
+  const pitches = study.score?.tracks.map(pitchNames);
+  return [study.exercise, study.listenFor, pitches?.join(" ")].join(" ");
+}
+
+function cardRow(card) {
+  const excerpts = notes.get(card.id)?.map((note) => `${note.lesson} ${note.excerpt} ${note.readingNotes ?? ""}`);
+  return {
+    item: card, title: card.title, subtitle: `${card.id} · ${card.deck}`, decks: [card.deck],
+    groups: [card.adaptedFrom, card.yourCards],
+    text: normalize([card.id, card.title, card.deck, card.tryIt, card.listenFor, card.alsoUsefulFor,
+      card.sourceId, card.sourceTitle, card.adaptedFrom, excerpts?.join(" "), studyTerms(studies.get(card.id))].join(" ")),
+  };
+}
+
+function noteRow(note) {
+  const card = cards.get(note.cardId);
+  return {
+    item: note, title: note.excerpt, subtitle: `${note.lesson} · ${card.deck}`, decks: [card.deck],
+    groups: [note.lesson],
+    text: normalize([note.lesson, note.excerpt, note.readingNotes, card.id, card.deck, card.title].join(" ")),
+  };
+}
+
+function sourceRow(source) {
+  return {
+    item: source, title: source.title, subtitle: `${source.collection} · ${source.id}`,
+    decks: source.areas, groups: [source.collection],
+    text: normalize([source.id, source.title, source.collection, source.focus, ...source.areas, ...source.cardIds].join(" ")),
+  };
+}
+
+const views = {
+  cards: {
+    rows: library.cards.map(cardRow).sort((a, b) => a.item.id.localeCompare(b.item.id)),
+    label: "card", filter: "All types", render: cardDetail,
+    groups: ["Original lists", "Marked in lessons", ...new Set(library.cards.map((card) => card.adaptedFrom))],
+  },
+  melodies: {
+    rows: library.studies.filter(study => study.score).map(study => cardRow(cards.get(study.cardId))),
+    label: "study", filter: "All studies", groups: [], render: cardDetail,
+  },
+  notes: {
+    rows: library.notes.map(noteRow), label: "lesson note", filter: "All lessons", render: noteDetail,
+    groups: [...new Set(library.notes.map((note) => note.lesson))].sort(),
+  },
+  sources: {
+    rows: library.sources.map(sourceRow), label: "source", filter: "All collections", render: sourceDetail,
+    groups: [...new Set(library.sources.map((source) => source.collection))],
+  },
+};
+let view, results, index;
+const query = $("#query"), deck = $("#deck"), filter = $("#filter");
+
+function openView(name, cardId) {
+  view = views[name];
+  for (const button of root.querySelectorAll("[data-view]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.view === name));
+  }
+  const areas = new Set(view.rows.flatMap((row) => row.decks));
+  const ordered = new Set([...Object.keys(library.decks), ...areas]);
+  const decks = [...ordered].filter((area) => areas.has(area));
+  const previous = deck.value;
+  deck.replaceChildren(new Option("All decks", ""), ...decks.map((area) => new Option(area, area)));
+  if (!cardId && decks.includes(previous)) deck.value = previous;
+  filter.replaceChildren(new Option(view.filter, ""), ...view.groups.map((group) => new Option(group, group)));
+  filter.hidden = !view.groups.length;
+  query.value = "";
+  $("#draw").hidden = view !== views.cards;
+  toggleList(false);
+  refresh(cardId);
+}
+
+function refresh(cardId) {
+  const search = normalize(query.value.trim());
+  const pile = library.piles[filter.value];
+  results = view.rows.filter((row) =>
+    (!deck.value || row.decks.includes(deck.value)) &&
+    (!filter.value || (pile ? pile.includes(row.item.id) : row.groups.includes(filter.value))) &&
+    row.text.includes(search));
+  $("#reset").hidden = !search && !deck.value && !filter.value;
+  const label = results.length === 1 ? view.label : view.label === "study" ? "studies" : `${view.label}s`;
+  $("#count").textContent = `${results.length} ${label}`;
+  $("#results").innerHTML = results.map(resultButton).join("");
+  $("#results").scrollTop = 0;
+  for (const button of root.querySelectorAll(".toolbar button")) button.disabled = results.length < 2;
+  select(cardId ? results.findIndex((row) => row.item.id === cardId) : 0);
+}
+
+function resultButton(row, i) {
+  const hasStudy = view === views.cards && studies.has(row.item.id);
+  return `<button data-index="${i}"><span><strong>${esc(row.title)}</strong>
+    <small>${esc(row.subtitle)}</small></span>${hasStudy ? icon("wave") : ""}</button>`;
+}
+
+function select(i) {
+  stopAudio();
+  index = i;
+  const row = results[i];
+  $("#position").textContent = row ? `${i + 1} / ${results.length}` : "0 / 0";
+  $("#reader").scrollTop = 0;
+  $("#detail").innerHTML = row ? view.render(row.item) :
+    `<article><h2>No matches</h2><p>Try another search or clear the filters.</p></article>`;
+  $("#results [aria-current]")?.removeAttribute("aria-current");
+  const active = $(`[data-index="${i}"]`);
+  active?.setAttribute("aria-current", "true");
+  active?.scrollIntoView({ block: "nearest" });
+  if ($("#track")) showTrack();
+}
+
+function step(direction) {
+  if (results.length > 1) select((index + direction + results.length) % results.length);
+}
+
+function toggleList(expanded) {
+  $("#browse").setAttribute("aria-expanded", String(expanded));
+  $("#browse").textContent = expanded ? "Hide list" : "Browse list";
+  if (expanded) $("#results [aria-current]")?.scrollIntoView({ block: "nearest" });
+}
+
+// The workbook's Piles sheet already has a shuffled, non-repeating order.
+function draw() {
+  const pile = library.piles[deck.value] ?? library.piles[filter.value] ?? library.piles["All cards"];
+  const positions = new Map(results.map((row, i) => [row.item.id, i]));
+  const order = pile.filter((id) => positions.has(id));
+  const next = (order.indexOf(results[index].item.id) + 1) % order.length;
+  select(positions.get(order[next]));
+}
+
+function cardDetail(card) {
+  const study = studies.get(card.id);
+  return `<article>
+    <div class="meta"><span class="tag">${icon("note")}${esc(card.deck)}</span>
+      <span>${esc(card.id)}</span><button id="one">${icon("download")} Card JSON</button>
+      ${composer ? `<button class="solid" id="pin">Pin to ${esc(composer.destination())}</button>` : ""}</div>
+    <h2>${esc(card.title)}</h2>
+    <h3>Try this</h3><p>${esc(card.tryIt)}</p>
+    <h3>Listen for</h3><p>${esc(card.listenFor)}</p>
+    ${study ? studyPanel(study) : ""}
+    <footer><span>${esc(card.adaptedFrom)} · ${link(card.sourceTitle, card.sourceUrl)}</span>
+      ${card.alsoUsefulFor ? `<span>Also useful for <b>${esc(card.alsoUsefulFor)}</b></span>` : ""}</footer>
+  </article>
+  ${(notes.get(card.id) ?? []).map(lesson).join("")}`;
+}
+
+function lesson(note) {
+  return `<section class="lesson"><h3>${icon("book")} Lesson note ${link(note.lesson, note.url)}</h3>
+    <blockquote>${esc(note.excerpt)}</blockquote>
+    ${note.readingNotes ? `<p>${esc(note.readingNotes)}</p>` : ""}</section>`;
+}
+
+function relatedCard(id) {
+  const card = cards.get(id);
+  return `<button class="related" data-card="${esc(id)}"><small>${esc(id)}</small>
+    ${esc(card.title)} ${icon("right")}</button>`;
+}
+
+function noteDetail(note) {
+  const card = cards.get(note.cardId);
+  return `<article><div class="meta"><span class="tag">${icon("book")}${esc(card.deck)}</span>
+    ${link(note.lesson, note.url)}</div><h2 class="quote">${esc(note.excerpt)}</h2>
+    ${note.readingNotes ? `<h3>Reading notes</h3><p>${esc(note.readingNotes)}</p>` : ""}
+    <h3>Related card</h3>${relatedCard(card.id)}<p>${esc(card.tryIt)}</p></article>`;
+}
+
+function sourceDetail(source) {
+  return `<article><div class="meta"><span class="tag">${esc(source.collection)}</span>${esc(source.id)}</div>
+    <h2>${esc(source.title)}</h2><p>${esc(source.areas.join(" · "))}</p>
+    ${source.focus ? `<h3>Original focus</h3><p>${esc(source.focus)}</p>` : ""}
+    <h3>Related cards</h3>${source.cardIds.map(relatedCard).join("") || "<p>Reference only</p>"}
+    ${source.url ? `<footer>${link("Open source", source.url)}</footer>` : ""}</article>`;
+}
+
+function studyPanel(study) {
+  const score = study.score;
+  const tracks = score?.tracks.map((track, i) => `<option value="${i}">${esc(track.name)}</option>`);
+  return `<section class="study">
+    ${score ? `<div class="transport">
+      <h3>${icon("wave")} Melody notes</h3>
+      <small>${score.tempo} BPM</small>
+      <select id="track" aria-label="Study track">${tracks.join("")}</select>
+      <button id="play" class="solid">${icon("start")} Play</button>
+      ${composer ? `<a download href="./study-midi/${esc(study.midiFile)}" title="Download the complete study">${icon("download")} MIDI</a>` : ""}
+    </div>
+    <div class="roll-scroll"><div id="roll" role="group" aria-label="Notes in beat order"></div></div>
+    <div id="pitch" aria-live="polite"></div>` : ""}
+    <details><summary>Original exercise · ${esc(study.id)}</summary>
+      <p>${esc(study.exercise)}</p><p>${esc(study.listenFor)}</p>
+    </details>
+  </section>`;
+}
+
+function currentScore() {
+  return studies.get(results[index].item.id).score;
+}
+
+function trackNotes() {
+  return currentScore().tracks[$("#track").value].notes;
+}
+
+function noteLabel(note) {
+  const beats = Math.round(note.duration * 100) / 100;
+  return `${note.name} · MIDI ${note.midi} · Beat ${Math.round(note.beat * 100) / 100 + 1} · ${beats} beat${beats === 1 ? "" : "s"}`;
+}
+
+function showTrack() {
+  stopAudio();
+  const roll = $("#roll");
+  const events = trackNotes();
+  const pitches = [...new Set(events.map((note) => note.midi))].sort((a, b) => b - a);
+  const beats = currentScore().beats;
+  const shortest = Math.min(...events.map((note) => note.duration));
+  roll.style.minWidth = `${Math.ceil(42 * beats / shortest)}px`;
+  roll.style.setProperty("--beat", `${100 / beats}%`);
+  roll.style.height = `${Math.max(4, pitches.length) * 26}px`;
+  const inset = Math.floor((Math.max(4, pitches.length) - pitches.length) / 2) * 26;
+  roll.innerHTML = events.map((note, i) => {
+    const top = inset + pitches.indexOf(note.midi) * 26;
+    return `<button data-note="${i}" title="${noteLabel(note)}" aria-label="${noteLabel(note)}"
+      style="top:${top}px;left:${100 * note.beat / beats}%;width:calc(${100 * note.duration / beats}% - 3px)">${note.name}</button>`;
+  }).join("");
+  roll.parentElement.scrollLeft = 0;
+  $("#pitch").textContent = `${events.length} ${events.length === 1 ? "note" : "notes"} · Select a note to hear it.`;
+}
+
+let audio, frame;
+const voices = new Set();
+
+function stopAudio() {
+  cancelAnimationFrame(frame);
+  frame = undefined;
+  for (const voice of voices) voice.stop();
+  voices.clear();
+  if (!$("#play")) return;
+  $("#play").innerHTML = `${icon("start")} Play`;
+  for (const bar of root.querySelectorAll("#roll .sounding")) bar.classList.remove("sounding");
+}
+
+function schedule(note, start, duration) {
+  const voice = audio.createOscillator();
+  const gain = audio.createGain();
+  const end = start + duration;
+  voice.type = "triangle";
+  voice.frequency.value = 440 * 2 ** ((note.midi - 69) / 12);
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(0.15 * note.velocity / 127, start + Math.min(0.01, duration / 4));
+  gain.gain.exponentialRampToValueAtTime(0.025, end - Math.min(0.05, duration / 4));
+  gain.gain.linearRampToValueAtTime(0, end);
+  voice.connect(gain).connect(audio.destination);
+  voices.add(voice);
+  voice.onended = () => voices.delete(voice);
+  voice.start(start);
+  voice.stop(end);
+}
+
+function play(noteIndex) {
+  if (noteIndex === undefined && frame !== undefined) return stopAudio();
+  stopAudio();
+  composer?.stop();
+  const status = $("#pitch");
+  if (!window.AudioContext) {
+    status.textContent = "Audio playback is unavailable in this browser.";
+    return;
+  }
+  audio ??= new AudioContext();
+  audio.resume().catch(() => {
+    if (!status.isConnected) return;
+    stopAudio();
+    status.textContent = "Audio unavailable.";
+  });
+  const events = trackNotes();
+  const start = audio.currentTime + 0.025;
+  if (noteIndex !== undefined) {
+    const note = events[noteIndex];
+    status.textContent = noteLabel(note);
+    schedule(note, start, 0.7);
+    return;
+  }
+  $("#play").innerHTML = `${icon("stop")} Stop`;
+  const seconds = 60 / currentScore().tempo;
+  for (const note of events) schedule(note, start + note.beat * seconds, note.duration * seconds);
+  const bars = [...root.querySelectorAll("[data-note]")];
+  function highlight() {
+    if (!voices.size) return stopAudio();
+    const beat = (audio.currentTime - start) / seconds;
+    events.forEach((note, i) => {
+      const sounding = beat >= note.beat && beat < note.beat + note.duration;
+      if (sounding && !bars[i].classList.contains("sounding"))
+        bars[i].scrollIntoView({ block: "nearest", inline: "nearest" });
+      bars[i].classList.toggle("sounding", sounding);
+    });
+    frame = requestAnimationFrame(highlight);
+  }
+  highlight();
+}
+
+$("#export").onclick = () => download(library, "Songwriting Cards");
+$("#prev").onclick = () => step(-1);
+$("#next").onclick = () => step(1);
+$("#draw").onclick = draw;
+$("#reset").onclick = () => {
+  deck.value = filter.value = query.value = "";
+  refresh();
+};
+$("#browse").onclick = () => toggleList($("#browse").getAttribute("aria-expanded") !== "true");
+query.oninput = deck.onchange = filter.onchange = () => refresh();
+for (const button of root.querySelectorAll("[data-view]")) {
+  button.onclick = () => openView(button.dataset.view);
+}
+$("#results").onclick = (event) => {
+  const item = event.target.closest("[data-index]");
+  if (!item) return;
+  toggleList(false);
+  select(Number(item.dataset.index));
+};
+$("#detail").onchange = (event) => {
+  if (event.target.id === "track") showTrack();
+};
+$("#detail").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.dataset.card) return openView("cards", button.dataset.card);
+  if (button.dataset.note) return play(Number(button.dataset.note));
+  if (button.id === "play") return play();
+  if (button.id === "pin") return composer.pin(results[index].item.id);
+  if (button.id === "one") {
+    const card = results[index].item;
+    download({ ...card, notes: notes.get(card.id) ?? [], study: studies.get(card.id) ?? null }, card.id);
+  }
+};
+root.addEventListener("keydown", (event) => {
+  if (event.altKey || event.metaKey || event.ctrlKey || event.target.matches("input, select")) return;
+  if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  step(event.key === "ArrowLeft" ? -1 : 1);
+});
+window.addEventListener("pagehide", stopAudio);
+openView("cards");
+return {
+  stopAudio,
+  show(id) {
+    if (cards.has(id)) openView("cards", id);
+    if ($("#pin")) $("#pin").textContent = `Pin to ${composer.destination()}`;
+  },
+};
+}
+
+const embedded = document.querySelector("#library");
+if (embedded) mountCards(document, JSON.parse(embedded.textContent));

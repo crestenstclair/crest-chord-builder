@@ -1,0 +1,67 @@
+:host {
+  --paper: var(--surface); --green: var(--accent); --mint: var(--accent-dim); --serif: "DM Sans", sans-serif;
+  font: 14px/1.45 "DM Sans", sans-serif;
+  display: grid !important; grid-template-rows: auto minmax(0,1fr); flex: 1; min-height: 0;
+  color: var(--ink); background: var(--bg);
+}
+:host([hidden]) { display: none !important; }
+header { background: none; padding: 0; min-height: 76px; border: 0; gap: clamp(16px,4vw,64px); }
+h1 { font-size: 30px; letter-spacing: -.6px; }
+h1 svg { display: none; }
+nav { gap: 6px; }
+nav button, #export, .toolbar button, #pin, .solid, .related, select, input {
+  border: 1px solid var(--line); background: var(--cell); color: var(--ink);
+  min-height: 34px; height: auto; padding: 7px 13px; border-radius: 5px; font-size: 13px; font-weight: 400;
+}
+nav button[aria-pressed=true], #pin, #play { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:hover, nav button:hover, summary:hover, .toolbar button:hover, #export:hover { border-color: var(--lav); background: var(--raised); color: var(--ink); }
+.solid:hover { filter: brightness(1.1); }
+:focus-visible { outline: 2px solid var(--lav); }
+main { gap: 14px; }
+aside, #reader { background: var(--band); border-radius: 6px; border: 1px solid var(--line); }
+aside { overflow: hidden; }
+select, input { background: var(--bg); height: 38px; padding-inline: 9px; }
+input { padding-left: 36px; }
+.search-box svg { top: 10px; }
+.filters { padding-top: 20px; }
+#deck:has(+ [hidden]) { grid-column: 1/-1; }
+#results button, details { border-color: var(--line); }
+#results .icon, .lesson h3, h3, #count { color: var(--lav); }
+#count,h3,small,.tag,#position,.meta,#pitch { font: 11px/1.5 var(--mono); }
+#count,h3,.tag { letter-spacing: .3px; text-transform: uppercase; }
+#results small { color: var(--muted); }
+.page { width: min(94%,940px); padding-top: 20px; }
+article { border-radius: 6px; border-color: var(--line); box-shadow: none; padding: clamp(18px,2.1vw,36px); }
+.tag { border-radius: 4px; color: var(--lav); }
+h2 { font-size: clamp(26px,2.5vw,40px); font-weight: 700; }
+article p { font-size: clamp(15px,1.15vw,18px); }
+.study { background: var(--cell); border: 1px solid var(--line); border-radius: 6px; }
+.study a { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; text-decoration: none; }
+#pin { overflow-wrap: anywhere; max-width: 100%; }
+#pitch { color: var(--muted); }
+.lesson { border-color: var(--lav); }
+#roll { background: linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/var(--beat) 100%,
+                    linear-gradient(to bottom,var(--line) 1px,transparent 1px) 0 0/100% 26px; }
+#roll button { background: var(--lav); color: var(--bg); }
+#roll button:hover, #roll button:focus, #roll .sounding { background: var(--accent); }
+@media(max-width:1050px) {
+  h1 { font-size: 22px; }
+  nav button, #export { padding-inline: 8px; font-size: 12px; }
+  .meta { gap: 7px; }
+}
+@media(max-width:800px) {
+  :host { display: block !important; }
+  header { gap: 10px; margin: 16px 0 12px; }
+  h1 { font-size: 19px; }
+  nav { gap: 4px; }
+  nav button { padding: 6px 4px; font-size: 11px; flex: auto; }
+  main { display: block; }
+  #reader { margin-top: 10px; }
+  .filters { padding: 12px 12px 0; }
+  .page { padding: 12px 0; }
+  .transport small { margin-right: 3px; }
+  .study { padding: 10px; }
+  .toolbar { gap: 6px; }
+  .toolbar button { padding-inline: 8px; }
+  #draw { padding-inline: 10px; }
+}

@@ -1,0 +1,533 @@
+import createEngine from "./crest-engine.js";
+import { SCALES, scaleNotes } from "../music.js";
+import { downloadJSON } from "../ui.js";
+import { openChordEditor } from "../editor.js";
+import { mountCards } from "./cards.js";
+import {
+  builderChord, emptyGrip, fromBuilderChord, guitarProject, laneName, modes, newBook,
+  putSlot, readBook, rest, slot, storageKey, tuning,
+} from "./book.js";
+import { audition, play, stop } from "./player.js";
+import { destination, header, keyboard, scaleBar, sketchPage } from "./views.js";
+import { pageSize, pickerPage, pickerResults, selected, startPicker, transpose } from "./picker.js";
+import { assigned, gallery, guitarPage, hearGrip, neck, saveGrip, workshop } from "./guitar.js";
+import { bank, forest, laneTools, more, performances, progression } from "./tools.js";
+
+const $ = selector => document.querySelector(selector);
+const studio = $("#studio"), tools = $("#tools"), cardsPanel = $("#cards-panel");
+const state = {
+  book: newBook(), history: [], cards: [], page: "sketch", index: 0, length: 4,
+  bind: -1, neck: false, lock: false, recipe: 0, degree: 0, progression: 1, picker: null,
+  labels: "intervals", upper: false, pins: null, match: null, exploreRoot: null,
+};
+const lane = () => state.book.sketches[state.book.active];
+const item = () => lane().slots[state.index];
+const chosen = () => state.picker?.chord ?? item();
+let toastTimer, library, pendingCard;
+
+function notify(message) {
+  clearTimeout(toastTimer);
+  $("#toast").textContent = message;
+  $("#toast").classList.add("visible");
+  toastTimer = setTimeout(() => $("#toast").classList.remove("visible"), 4200);
+}
+
+function parse(text) {
+  return readBook(text, state.engine, state.catalog.styles);
+}
+
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state.book));
+  } catch {
+    notify("Browser storage is full or disabled. Save JSON to keep your work.");
+  }
+}
+
+function resetPreview() {
+  state.picker = state.pins = state.match = state.exploreRoot = null;
+}
+
+function target(index, position = 0) {
+  resetPreview();
+  state.book.active = index;
+  state.index = position;
+  state.degree = Math.max(0, state.engine.palette(lane(), 0)
+    .findIndex(chord => chord.root % 12 === item()?.root % 12));
+}
+
+function edit(change) {
+  const before = structuredClone(state.book);
+  try {
+    change(lane());
+  } catch (error) {
+    state.book = before;
+    throw error;
+  }
+  if (state.history.length === 40) state.history.shift();
+  state.history.push(before);
+  resetPreview();
+  stop();
+  persist();
+  draw();
+}
+
+function undo() {
+  if (!state.history.length) return;
+  stop();
+  state.book = state.history.pop();
+  target(state.book.active);
+  persist();
+  draw();
+}
+
+function renderContent() {
+  if (state.page === "cards") return "";
+  if (state.page === "play") return guitarPage(state);
+  state.palette = state.engine.palette(lane(), state.recipe);
+  const content = state.picker ? pickerPage(state) : state.page === "sketch" ? sketchPage(state) : guitarPage(state);
+  const chord = chosen();
+  const instrument = state.neck ?
+    neck(state, chord?.root ?? lane().tonic, assigned(state.engine, chord)) : keyboard(chord?.pitches ?? []);
+  return `${scaleBar(state)}${content}${destination(state)}<div id="instrument">${instrument}</div>`;
+}
+
+function draw() {
+  const scroll = $(".rows")?.scrollLeft ?? 0;
+  const neckScroll = $(".neck-panel .neck-scroll")?.scrollLeft ?? 0;
+  studio.innerHTML = header(state) + renderContent();
+  if ($(".rows")) $(".rows").scrollLeft = scroll;
+  if ($(".neck-panel .neck-scroll")) $(".neck-panel .neck-scroll").scrollLeft = neckScroll;
+  cardsPanel.hidden = state.page !== "cards";
+  if (!cardsPanel.hidden) {
+    library?.show(pendingCard);
+    pendingCard = undefined;
+  }
+}
+
+function navigate() {
+  stop();
+  library?.stopAudio();
+  if (tools.open) tools.close();
+  if ($("#editor").open) $("#editor").close();
+  resetPreview();
+  const hash = location.hash.slice(1);
+  state.page = ["cards", "play", "guitar"].includes(hash) ? hash : "sketch";
+  if (state.page === "play" && !item()) {
+    const first = state.book.sketches.findIndex(s => s.slots.length);
+    if (first >= 0) target(lane().slots.length ? state.book.active : first);
+  }
+  draw();
+  window.scrollTo(0, 0);
+}
+
+function show(html) {
+  tools.innerHTML = html;
+  tools.scrollTop = 0;
+  if (!tools.open) tools.showModal();
+}
+
+function commit(chord) {
+  const value = slot(chord, item()?.quarterBars ?? state.length);
+  if (chord.grip) value.grip = chord.grip;
+  edit(row => putSlot(row, state.index, value));
+}
+
+function setChoice(chord) {
+  state.picker.chord = chord;
+  audition(chord.pitches);
+  $("#selected").innerHTML = selected(state);
+  if (!state.neck) $("#instrument").innerHTML = keyboard(chord.pitches);
+}
+
+function selectDegree(degree) {
+  state.degree = degree;
+  const chord = state.palette[degree];
+  state.exploreRoot = chord.root;
+  if (state.picker) startPicker(state, chord);
+  draw();
+  audition(chord.pitches);
+  if (!state.neck) $("#instrument").innerHTML = keyboard(chord.pitches);
+}
+
+function selectSlot(index, position) {
+  const degree = state.degree;
+  target(index, position);
+  persist();
+  if (state.page === "sketch") {
+    state.palette = state.engine.palette(lane(), state.recipe);
+    if (!item()?.pitches.length) state.degree = degree;
+    startPicker(state);
+    audition(state.picker.chord.pitches);
+  } else {
+    stop();
+    hearGrip(assigned(state.engine, item()), audition);
+  }
+  draw();
+}
+
+function openBuilder() {
+  const scale = SCALES[modes[lane().mode]];
+  stop();
+  openChordEditor(builderChord(state.picker.chord), tuning, chord => commit(fromBuilderChord(chord)), {
+    keyNotes: scaleNotes(lane().tonic % 12, scale), scaleName: scale.name,
+    partName: `${lane().name} · Slot ${state.index+1}`, isNew: !item(),
+    toggleTheme: () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+    },
+  });
+}
+
+function move(delta) {
+  const from = state.index, to = from + delta;
+  edit(row => {
+    const [chord] = row.slots.splice(from, 1);
+    row.slots.splice(to, 0, chord);
+    state.index = to;
+  });
+}
+
+function loadProgression(n) {
+  state.progression = n;
+  const slots = progression(state, n);
+  edit(row => { row.slots = slots; target(state.book.active); });
+}
+
+function copyTo(i) {
+  if (i < 0) throw new Error("No empty sketches. Choose a destination in the lane menu.");
+  const source = structuredClone(lane());
+  edit(() => {
+    source.name = laneName(i);
+    state.book.sketches[i] = source;
+    target(i);
+  });
+}
+
+function renderClip(row, midi = false) {
+  const clip = state.engine.renderLane(row, state.book.bpm, state.book.meter, midi);
+  if (clip.error) throw new Error(clip.error);
+  return clip;
+}
+
+function playLane(row, index) {
+  library?.stopAudio();
+  play(renderClip(row), state.book.bpm, index);
+}
+
+function previewStyle(button) {
+  tools.querySelectorAll("[data-id]").forEach(el => el.setAttribute("aria-pressed", el === button));
+  const slots = lane().slots.length ? lane().slots : progression(state, state.progression);
+  playLane({ ...lane(), slots, performance: button.dataset.id, perform: true }, state.book.active);
+}
+
+function downloadMidi(data, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(data, { type: "audio/midi" }));
+  a.download = `${name}.mid`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function saveClips() {
+  const rows = state.book.sketches.filter(row => row.slots.some(c => c.pitches.length));
+  const files = rows.map(row => renderClip(row, true).midi);
+  // All native SMFs share tempo, meter and PPQ. Keep the exact track chunks
+  // (including their trailing rests) and use one format-1 header.
+  const header = files[0].slice(0,14);
+  header[9] = 1;
+  header[11] = files.length;
+  downloadMidi([header, ...files.map(file => file.subarray(14))], state.book.title);
+}
+
+function instrumentKey(button) {
+  const pitch = +button.dataset.key;
+  const scale = SCALES[modes[lane().mode]];
+  if (state.lock && button.closest("#instrument") && !scale.intervals.includes((pitch - lane().tonic + 120) % 12)) return;
+  audition([pitch]);
+}
+
+function loadBook(book) {
+  edit(() => {
+    state.book = book;
+    state.bind = -1;
+    target(book.active);
+  });
+  location.hash = "sketch";
+}
+
+function loadFile(midi) {
+  const input = $("#load-file");
+  input.accept = midi ? ".mid,.midi,audio/midi" : ".json,application/json";
+  input.value = "";
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      if (file.size > (midi ? 131072 : 24*1024*1024)) throw new Error(midi ? "Use a MIDI template under 128 KB." : "Project exceeds 24 MB.");
+      if (!midi) return loadBook(parse(await file.text()));
+      const bytes = [...new Uint8Array(await file.arrayBuffer())];
+      const problem = state.engine.checkMidi(bytes);
+      if (problem) throw new Error(problem);
+      edit(row => Object.assign(row, { midi: bytes, midiName: file.name.slice(0,120), performance: "import", perform: true }));
+    } catch (error) {
+      notify(error.message);
+    }
+  };
+  input.click();
+}
+
+function fret(button) {
+  const string = Number(button.dataset.string), number = Number(button.dataset.fret);
+  state.pins ??= emptyGrip();
+  state.pins[string] = state.pins[string] === number ? -1 : number;
+  state.match = 0;
+  state.exploreRoot = null;
+  if (!state.pins.some(f => f >= 0) || !workshop(state).matches.length) state.match = null;
+  audition([tuning[string]+number]);
+  draw();
+  $(`[data-act="pin-fret"][data-string="${string}"][data-fret="${number}"]`)?.focus({ preventScroll: true });
+}
+
+function chooseGrip(i) {
+  const { matches } = workshop(state);
+  state.match = (i + matches.length) % matches.length;
+  const grip = matches[state.match];
+  state.upper = grip.some(f => f > 12) && !grip.some(f => f > 0 && f < 12);
+  draw();
+  hearGrip(grip, audition);
+}
+
+function step(delta) {
+  const positions = state.book.sketches.flatMap((s, lane) => s.slots.map((_, i) => [lane, i]));
+  if (!positions.length) return;
+  const current = positions.findIndex(([l, i]) => l === state.book.active && i === state.index);
+  selectSlot(...positions[(current + positions.length + delta) % positions.length]);
+  $('.chart[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
+}
+
+function guitarAction(action, button) {
+  switch (action) {
+    case "notes": case "intervals": state.labels = action; break;
+    case "previous": case "next": return step(action === "next" ? 1 : -1);
+    case "frets": state.upper = !state.upper; break;
+    case "pin-fret": return fret(button);
+    case "choose-grip": tools.close(); return chooseGrip(+button.dataset.match);
+    case "prev-grip": return chooseGrip((state.match ?? 0)-1);
+    case "next-grip": return chooseGrip((state.match ?? 0)+1);
+    case "grips": case "grip-page": return show(gallery(state, +button.dataset.offset || 0));
+    case "clear-grip": state.pins = emptyGrip(); state.match = null; break;
+    case "revert-grip": resetPreview(); break;
+    case "hear-grip": return hearGrip(workshop(state).grip, audition);
+    case "save-grip": case "drawn": {
+      const chord = saveGrip(state, action === "drawn");
+      return edit(row => putSlot(row, state.index, chord));
+    }
+    case "print": return window.print();
+  }
+  draw();
+}
+
+function toolAction(action, button) {
+  const name = tools.querySelector('[data-field="name"]')?.value.trim();
+  if (action === "preview-style") return previewStyle(button);
+  if (action === "hear-progression") return playLane({ ...lane(), slots: progression(state, +button.dataset.value) }, -1);
+  tools.close();
+  stop();
+  switch (action) {
+    case "load": return loadProgression(+button.dataset.value);
+    case "new": return loadBook(newBook());
+    case "open": case "import-midi": return loadFile(action === "import-midi");
+    case "save": return downloadJSON(state.book);
+    case "export-guitar": return downloadJSON(guitarProject(state.book));
+    case "opening": case "ending":
+      return edit(() => {
+        const i = state.book.active;
+        state.book.sketches[i] = { ...newBook().sketches[i], ...forest(action === "ending") };
+        target(i);
+      });
+    case "clear": return edit(() => {
+      const i = state.book.active;
+      state.book.sketches[i] = newBook().sketches[i];
+      target(i);
+    });
+    case "rename": return edit(row => { row.name = name || laneName(state.book.active); });
+    case "copy-to": return copyTo(+tools.querySelector('[data-field="target"]').value);
+    case "apply-style": return edit(row => {
+      row.performance = tools.querySelector('[aria-pressed="true"]').dataset.id;
+      row.perform = true;
+    });
+  }
+}
+
+function pickerAction(action, button) {
+  const p = state.picker;
+  switch (action) {
+    case "back": stop(); resetPreview(); return draw();
+    case "builder": return openBuilder();
+    case "commit": return commit(p.chord);
+    case "preview": return audition(p.chord.pitches);
+    case "transpose": return setChoice(transpose(p.chord, +button.dataset.shift));
+    case "choice":
+      if (button.dataset.choice === undefined) return;
+      setChoice(p.list[+button.dataset.choice]);
+      $("#picker-results").querySelectorAll("[data-choice]").forEach(el => el.setAttribute("aria-pressed", el === button));
+      return;
+    case "group":
+      p.group = button.dataset.group;
+      p.source = p.chord;
+      p.offset = 0;
+      p.query = $("#search-chord").value = "";
+      break;
+    case "choice-page": p.offset = (p.offset + pageSize) % (pageSize * +button.dataset.pages); break;
+  }
+  $("#picker-results").innerHTML = pickerResults(state);
+}
+
+function action(button) {
+  const { act, lane: id, slot: position } = button.dataset;
+  const index = id === undefined ? state.book.active : Number(id);
+  if (act === "stop") { stop(); library?.stopAudio(); return; }
+  if (tools.contains(button) && !["choose-grip", "grip-page"].includes(act)) return toolAction(act, button);
+  switch (act) {
+    case "undo": return undo();
+    case "play": return playLane(state.book.sketches[index], index);
+    case "more": return show(more(state.book));
+    case "save": return downloadJSON(state.book);
+    case "midi": return downloadMidi([renderClip(lane(), true).midi], lane().name);
+    case "clips": return saveClips();
+    case "load": return loadProgression(state.progression);
+    case "bank": return show(bank(state));
+    case "lane": target(index); persist(); return draw();
+    case "lane-settings": case "performance":
+      target(index, index === state.book.active ? state.index : 0);
+      draw();
+      return show(act === "performance" ? performances(state) : laneTools(state.book));
+    case "slot": case "sheet-slot": return selectSlot(index, +position);
+    case "degree": return selectDegree(+button.dataset.degree);
+    case "shift": return edit(() => {
+      const row = state.book.sketches[index];
+      row.slots = row.slots.map(c => c.pitches.length ? { ...c, ...transpose(c, +button.dataset.shift) } : c);
+    });
+    case "bind":
+      state.bind = state.bind === index ? -1 : index;
+      return draw();
+    case "key": return instrumentKey(button);
+    case "lock": state.lock = !state.lock; return draw();
+    case "keys": case "neck": state.neck = act === "neck"; return draw();
+    case "perform": case "groupVoices": return edit(row => { row[act] = !row[act]; });
+    case "rest": return commit(rest());
+    case "remove": return edit(row => row.slots.splice(state.index, 1));
+    case "move-left": case "move-right": return move(act === "move-left" ? -1 : 1);
+    case "copy": return copyTo(state.book.sketches.findIndex((s, i) => i < 7 && i !== index && !s.slots.length && !s.card));
+    case "unpin": return edit(row => { delete row.card; });
+    case "card": pendingCard = lane().card; location.hash = "cards"; return;
+    case "back": case "builder": case "commit": case "preview": case "transpose":
+    case "choice": case "group": case "choice-page": return pickerAction(act, button);
+    default: return guitarAction(act, button);
+  }
+}
+
+function change(input) {
+  const field = input.dataset.field, n = Number(input.value);
+  switch (field) {
+    case "bpm": case "meter":
+      if (!input.value || !input.validity.valid) return draw();
+      return edit(() => { state.book[field] = n; });
+    case "title": return edit(() => { state.book.title = input.value.trim() || "Crest sketchbook"; });
+    case "root": return edit(row => { row.tonic += n - row.tonic % 12; state.degree = 0; });
+    case "octave": return edit(row => { row.tonic = (n+1)*12 + row.tonic%12; });
+    case "lane": target(n); persist(); return draw();
+    case "length":
+      state.length = n;
+      if (item()) edit(() => { item().quarterBars = n; });
+      return;
+    case "recipe": case "progression": state[field] = n; return draw();
+    case "performance": return edit(row => { row.performance = input.value; row.perform = true; });
+    case "mode": case "speed": case "swing": return edit(row => { row[field] = n; });
+  }
+}
+
+function handleKey(event) {
+  if (event.target.matches("input,select") || event.altKey || $("dialog[open]") || state.page === "cards") return;
+  if (event.metaKey || event.ctrlKey) {
+    if (event.key === "z") { event.preventDefault(); undo(); }
+    return;
+  }
+  if (event.key === "Escape") { stop(); resetPreview(); draw(); }
+  if (state.page === "play" && ["ArrowLeft","ArrowRight"].includes(event.key)) {
+    event.preventDefault();
+    step(event.key === "ArrowLeft" ? -1 : 1);
+  }
+  if (state.bind >= 0 && /^[1-8]$/.test(event.key))
+    audition(state.book.sketches[state.bind].slots[+event.key - 1]?.pitches ?? []);
+}
+
+function listen() {
+  document.addEventListener("click", event => {
+    const button = event.target.closest("button[data-act]");
+    if (!button) return;
+    try { action(button); } catch (error) { notify(error.message || "Unable to apply this choice."); }
+  });
+  document.addEventListener("dblclick", event => {
+    if (state.picker && event.target.closest("[data-choice]")) commit(state.picker.chord);
+  });
+  document.addEventListener("change", event => {
+    if (event.target.dataset.field) change(event.target);
+  });
+  document.addEventListener("input", event => {
+    if (event.target.id === "search-chord") {
+      state.picker.query = event.target.value.trim();
+      state.picker.offset = 0;
+      $("#picker-results").innerHTML = pickerResults(state);
+    }
+    if (event.target.id === "find-style") {
+      const term = event.target.value.toLowerCase();
+      for (const el of tools.querySelectorAll("[data-id]")) el.hidden = !el.textContent.toLowerCase().includes(term);
+    }
+  });
+  tools.addEventListener("cancel", stop);
+  document.addEventListener("keydown", handleKey);
+  window.addEventListener("hashchange", navigate);
+}
+
+async function initLibrary() {
+  const response = await fetch("./songwriting-cards.json");
+  if (!response.ok) throw new Error("Could not load Songwriting Cards.");
+  const data = await response.json();
+  state.cards = data.cards;
+  const root = cardsPanel.attachShadow({ mode: "open" });
+  root.append($("#cards-template").content.cloneNode(true));
+  library = mountCards(root, data, {
+    destination: () => lane().name, stop,
+    pin(id) {
+      edit(row => { row.card = id; });
+      location.hash = "sketch";
+    },
+  });
+}
+
+async function init() {
+  state.engine = await createEngine();
+  state.catalog = state.engine.catalog();
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (stored) state.book = parse(stored);
+  } catch (error) {
+    notify(`Could not restore this sketchbook. ${error.message}`);
+  }
+  listen();
+  navigate();
+  try {
+    await initLibrary();
+    if (state.page === "cards" || lane().card) draw();
+  } catch (error) {
+    cardsPanel.textContent = "Could not load Songwriting Cards. Reload to retry.";
+    console.error(error);
+  }
+}
+
+init().catch(error => {
+  studio.textContent = "Crest Composer could not start. Reload to retry.";
+  console.error(error);
+});

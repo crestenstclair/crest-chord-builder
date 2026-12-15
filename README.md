@@ -8,6 +8,8 @@ The website has no backend, accounts, analytics, or external font/CDN requests. 
 
 **Ableton / VST3:** [Crest Chord Reference](plugin/README.md) is an offline macOS plug-in that displays your guitar parts and embeds pasted project JSON in each plug-in instance's saved host state.
 
+**[Open Crest Composer in your browser](https://crestenstclair.github.io/crest-chord-builder/composer/)** — write sketches, audition performances, and play from guitar sheets. The [Songwriting Cards tab](https://crestenstclair.github.io/crest-chord-builder/composer/#cards) includes playable melody studies, lesson notes and JSON downloads. [Web build instructions](composer/browser/README.md) · [Workbook import](songwriting-cards/README.md)
+
 ## License and source
 
 Crest Composer, Crest Chord Reference and Crest Chord Builder are free software under the [GNU Affero General Public License, version 3 only](LICENSE), without warranty. See [NOTICE](NOTICE) for scope and copyright. Both plug-ins use JUCE under AGPLv3.

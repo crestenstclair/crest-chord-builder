@@ -11,6 +11,6 @@ struct ColorRecipe {
 const std::vector<ColorRecipe> &colorRecipes();
 // Columns are 1..7. Returns the generated recipe (empty for a bank-only set).
 std::optional<harmony::Chord> recipeChord(harmony::Scale, int column, size_t recipe);
-// Ordered from the six large, familiar alternatives to the six small, complex ones.
-std::vector<harmony::Chord> rankedVariations(const harmony::Chord &source);
+// Entire palette, familiar first. An explicit symbol search can pin its exact voicing first.
+std::vector<harmony::Chord> rankedVariations(const harmony::Chord &source, bool searchMatchFirst = false);
 } // namespace crest

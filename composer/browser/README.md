@@ -1,0 +1,26 @@
+# Crest Composer for the web
+
+[Open Sketch](https://crestenstclair.github.io/crest-chord-builder/composer/) · [Songwriting Cards](https://crestenstclair.github.io/crest-chord-builder/composer/#cards) · [Public library JSON](https://crestenstclair.github.io/crest-chord-builder/composer/songwriting-cards.json)
+
+- **Sketch:** choose a scale, then **Load** a progression or click a slot. Choose a variation, voicing or substitution, or open **Chord builder**. Double-click a chord to commit it. Use **Performances** to audition and apply a motion. **Bind** maps number keys 1–8 to a lane.
+- **Guitar Chords:** choose or draw a fingering. Saving a grip on an existing chord changes the sheet without replacing the sketch's MIDI pitches. Use **Save sheet PDF…** and choose PDF in the print dialog.
+- **Play Guitar:** step through the used sketches and Main Track with the arrow keys or click a chart to hear its grip.
+- **Songwriting Cards:** search, draw a card or browse **Melody notes**. Click a note to hear it, play a study track, or download the original MIDI. **Pin to…** puts the prompt on your active sketch. Click its title to return to the card. Download JSON for one card or the entire library.
+
+The sketchbook saves locally in the browser. **Save JSON** backs up all lanes, grips, performance settings and card pins. Open a saved book or Chord Builder project through **More… → Open JSON**. **Save MIDI…** exports the active lane; **Save sketch clips** exports all sounding lanes as separate tracks in one MIDI file.
+
+The web app compiles Composer's C++ harmony, color, fingering and performance engines to WebAssembly. Playback uses Web Audio. The native plug-in handles Ableton host sync, controller routing, local Scaler banks and sending clips directly to Live. The browser includes the original performance catalog and accepts local MIDI templates through **More…**.
+
+## Build
+
+Use the repository's Node and Go setup plus Emscripten 4.0.23. With `em++` on PATH (or set `EMXX`), run from the repository root:
+
+```sh
+npm ci
+npm run build:composer
+npm start
+```
+
+Open `http://127.0.0.1:4173/crest-chord-builder/composer/`. After JS, CSS or library changes, `node scripts/build-composer.mjs --assets-only` refreshes the static files. Run `npm run test:browser -- composer.spec.js` with Chrome installed. GitHub Pages builds both the existing Chord Builder and Composer on pushes to `main`.
+
+The [workbook builder](../../songwriting-cards/README.md) generates the public JSON with `--pages`. Use a temporary output directory, copy only `songwriting-cards.json` into `songwriting-cards/`, and keep the corresponding original MIDI files under `songwriting-cards/study-midi/`. The browser uses the shared card browser markup and interactions with a Composer theme.

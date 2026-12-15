@@ -63,7 +63,7 @@ export function shell(project, state, content) {
     <a href="./" class="brand" aria-label="Crest Chord Builder"><img src="./favicon.svg" alt="" width="30" height="30"><strong>Crest<span> / Chord Builder</span></strong></a>
     <div class="project-title"><input aria-label="Project title" data-field="project-title" value="${esc(project.title)}" maxlength="120"><span class="save-state ${state.storageError ? "error" : ""}">${state.storageError ? "Not saved locally" : "Saved locally"}</span></div>
     <div class="top-actions">${button("theme", state.theme === "light" ? "Dark theme" : "Light theme", "", "outlined", 'aria-label="Toggle light or dark theme"')}${button("undo", "", "undo", "icon-button", `aria-label="Undo last change" ${state.canUndo ? "" : "disabled"}`)}${button("import", "Open JSON", "upload", "quiet")}${button("export", "Save JSON", "download", "outlined")}</div>
-  </header><div class="workspace"><aside class="sidebar"><nav aria-label="Workflow">${navigation}</nav>
+  </header><div class="workspace"><aside class="sidebar"><nav aria-label="Workflow">${navigation}<!-- composer-link --></nav>
     <div class="sidebar-section"><div class="sidebar-label">PARTS ${button("add-part", "", "plus", "icon-button", 'aria-label="Add Part"')}</div><nav aria-label="Parts">${project.parts.map((p, i) => partNavigation(p, i, p.id === part.id)).join("")}</nav>${button("add-part", "Add Part", "plus", "add-part")}</div>
     <div class="sidebar-foot"><span>Data stays in this browser.</span>
       <a href="https://github.com/crestenstclair/crest-chord-builder" target="_blank" rel="noreferrer">Documentation & source ↗</a>
