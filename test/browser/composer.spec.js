@@ -67,6 +67,41 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   expect(errors).toEqual([]);
 });
 
+test("the picker groups chords by the active scale before paging, including search", async ({ page }) => {
+  await page.goto("composer/");
+  const lanes = page.getByRole("region", { name: "Sketch lanes" });
+  const open = () => lanes.getByRole("button", { name: "Sketch 1, slot 1: Add chord" }).click();
+  await open();
+  const choices = page.locator(".choices");
+  const names = choices.locator("strong");
+  const first = await names.allTextContents();
+  expect(first.slice(0, 5)).toEqual(["Am", "Asus2", "Asus4", "Am7", "Am9"]);
+  expect(first.indexOf("Amaj")).toBeGreaterThan(first.indexOf("Am11"));
+  const major = choices.getByRole("button", { name: /^Amaj .*Outside scale/ });
+  await expect(major.locator(".foreign-note")).toHaveText("D♭4");
+  const color = el => el.evaluate(node => getComputedStyle(node).color);
+  expect(await color(major.locator("strong"))).not.toBe(await color(names.first()));
+  await major.click();
+  await expect(page.locator("#selected")).toContainText("Amaj");
+  await page.getByRole("button", { name: "Voicings" }).click();
+  await expect(choices.getByRole("button", { name: /Dynamic · Outside scale/ })).toBeVisible();
+  await page.getByRole("button", { name: "Substitutions" }).click();
+  await expect(choices.getByRole("button").last()).toContainText("Parallel mode · Outside scale");
+
+  await page.getByRole("searchbox", { name: "Find any chord" }).fill("m");
+  await expect(choices.getByRole("button", { name: /In scale/ })).toHaveCount(18);
+  await page.getByRole("button", { name: /^Page 1 \// }).click();
+  const labels = await choices.locator("small:last-child").allTextContents();
+  expect(labels).toContain("In scale");
+  expect(labels).toContain("Outside scale");
+  expect(labels).toEqual([...labels].sort());
+
+  await page.getByRole("combobox", { name: "Scale", exact: true }).selectOption({ label: "Major" });
+  await open();
+  await expect(choices.getByRole("button").first()).toHaveAccessibleName(/^A .*In scale/);
+  await expect(choices.getByRole("button", { name: /^Am .*Outside scale/ }).locator(".foreign-note")).toHaveText("C4");
+});
+
 test("lesson context is searchable and stays separate from the original excerpt", async ({ page }) => {
   await page.goto("composer/#cards/K070");
   const title = "Extend the last phrase from 4 bars to 5";

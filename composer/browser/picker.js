@@ -5,7 +5,16 @@ import { slot } from "./book.js";
 
 export const pageSize = 18;
 const normalize = s => s.replaceAll("♭", "b").replaceAll("♯", "#").replace(/[ ()]/g, "").toLowerCase();
-const notes = chord => chord.pitches.map(pitchName).join(" ");
+
+function inScale(chord, scale) {
+  // Saved slots, transpositions and Dynamic voicings don't carry the engine's inKey flag.
+  return chord.inKey ?? chord.pitches.every(n => scale[mod12(n)]);
+}
+
+function notes(chord, scale) {
+  return chord.pitches.map(n => scale[mod12(n)] ? pitchName(n) :
+    `<span class="foreign-note">${pitchName(n)}</span>`).join(" ");
+}
 
 export function transpose(chord, delta) {
   const root = chord.root + delta;
@@ -18,10 +27,12 @@ export function transpose(chord, delta) {
 }
 
 export function startPicker(state, source) {
-  const { palette, degree, book, index } = state;
-  const item = book.sketches[book.active].slots[index];
+  const { palette, degree, book, index, engine } = state;
+  const lane = book.sketches[book.active];
+  const item = lane.slots[index];
   const chord = source ?? (item?.pitches.length ? item : palette[degree]);
-  state.picker = { chord, source: chord, group: "Variations", query: "", offset: 0 };
+  const scale = engine.modeView(lane, lane.tonic).inScale;
+  state.picker = { chord, source: chord, scale, group: "Variations", query: "", offset: 0 };
 }
 
 function search(state) {
@@ -50,29 +61,35 @@ function choices(state) {
   return list;
 }
 
-function option(chord, i) {
-  const title = chord.group && chord.group !== "Variations" ? chord.label : chord.inKey ? "In scale" : "Outside scale";
-  return btn("choice", `<strong>${esc(chord.name)}</strong><small>${notes(chord)}</small><small>${esc(title)}</small>`,
-    `data-choice="${i}" class="cell used"`);
+function option(chord, i, scale) {
+  const fits = inScale(chord, scale);
+  const label = chord.group && chord.group !== "Variations" ? `${esc(chord.label)} · ` : "";
+  return btn("choice", `<strong>${esc(chord.name)}</strong><small>${notes(chord, scale)}</small>
+    <small>${label}<span>${fits ? "In scale" : "Outside scale"}</span></small>`,
+    `data-choice="${i}" class="cell used${fits ? "" : " outside"}"`);
 }
 
 export function pickerResults(state) {
   const { picker } = state;
-  const all = choices(state);
+  // Group the full list before paging, preserving the existing rank within each group.
+  const all = choices(state).sort((a, b) => Number(inScale(b, picker.scale)) - Number(inScale(a, picker.scale)));
   picker.list = all.slice(picker.offset, picker.offset + pageSize);
   const pages = Math.ceil(all.length/pageSize);
+  const buttons = picker.list.map((chord, i) => option(chord, i, picker.scale)).join("");
   return `<div class="row">
       ${["Discover", "Variations", "Voicings", "Substitutions"].map(group =>
         btn("group", group, `data-group="${group}" aria-pressed="${!picker.query && group === picker.group}"`)).join("")}
       ${pages > 1 ? btn("choice-page", `Page ${1 + picker.offset/pageSize} / ${pages} &nbsp; ›`, `class="end" data-pages="${pages}"`) : ""}
     </div>
-    <div class="choices">${picker.list.map(option).join("") || "<p>No matches. Try a chord symbol like Am9.</p>"}</div>`;
+    <div class="choices">${buttons || "<p>No matches. Try a chord symbol like Am9.</p>"}</div>`;
 }
 
 export function selected(state) {
   const { book, picker, index } = state;
+  const { chord, scale } = picker;
   const exists = book.sketches[book.active].slots[index];
-  return `<small>Selected</small><b>${esc(picker.chord.name)} &nbsp; / &nbsp; ${notes(picker.chord)}</b>
+  return `<small>Selected</small><b>${esc(chord.name)} &nbsp; / &nbsp; ${notes(chord, scale)}</b>
+    ${inScale(chord, scale) ? "" : '<small class="outside">Outside scale</small>'}
     ${btn("preview", "Hear", 'class="end"')}
     ${btn("transpose", "Oct −", 'data-shift="-12"')}${btn("transpose", "Oct +", 'data-shift="12"')}
     ${btn("transpose", "Semi −", 'data-shift="-1"')}${btn("transpose", "Semi +", 'data-shift="1"')}

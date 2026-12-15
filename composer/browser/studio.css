@@ -92,8 +92,15 @@ body { padding: clamp(12px, 2vh, 20px) var(--pad); }
 #studio .piano :is(button:hover,button.playing,button:active) { background: var(--accent); }
 .choices, .styles { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
 #studio .choices .cell { height: 96px; padding: 11px; }
-#studio .choices .cell small:last-child, #selected b, code { color: var(--accent); }
+#studio .choices .cell small { font-size: clamp(10px,.76vw,12px); letter-spacing: normal; }
+#studio .choices .cell small:last-child { color: var(--accent); white-space: normal; }
+#studio .choices .cell small span { white-space: nowrap; }
+#studio .choices .outside { background-color: color-mix(in srgb, var(--outside) 7%, var(--cell)); }
+#studio .choices .cell.outside::before { background: var(--outside); }
+#studio .choices .outside :is(strong,small:last-child), #selected .outside, .foreign-note { color: var(--outside); }
+.foreign-note { text-decoration: underline; text-underline-offset: 2px; }
 #selected { gap: 8px; }
+#selected b, code { color: var(--accent); }
 #selected b { margin-left: 14px; }
 #studio #search-chord { width: min(310px,100%); }
 #tools { width: min(850px,94vw); padding: 22px; }
