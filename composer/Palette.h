@@ -14,6 +14,7 @@ class Palette : public juce::Component {
     void setContext(harmony::Scale, int degree, std::vector<int> previous = {});
     void setContext(harmony::Scale, int degree, std::vector<int> previous, const harmony::Chord &selectedSlot);
     void openSlotPicker();
+    void openDiscover();
     std::optional<harmony::Chord> selectedChord() const;
     std::optional<harmony::Chord> hoveredChord() const;
     std::function<void(const harmony::Chord &)> onChoose;

@@ -55,7 +55,8 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   expect(lane.slots[0].grip).toHaveLength(6);
   expect(lane.slots[0].pitches).toEqual([57,60,64,67,71]);
   await press("More…");
-  await press("New sketchbook");
+  await page.getByRole("dialog").getByRole("button", { name: "New song" }).click();
+  await press("Create song");
   await expect(lanes.getByRole("button", { name: "Sketch 1, slot 1: Add chord" })).toBeVisible();
   await press("More…");
   const chooser = page.waitForEvent("filechooser");
@@ -65,6 +66,70 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   await page.reload();
   expect((await download(page, "Save MIDI…")).equals(midi)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test("New song previews are reversible and MIDI matches the saved time signature", async ({ page }) => {
+  await page.goto("composer/");
+  const press = name => page.getByRole("button", { name, exact:true }).click();
+  const dialog = page.getByRole("dialog", { name:"New song" });
+  const create = async () => {
+    await press("Views");
+    await page.getByRole("dialog").getByRole("button", {name:"New song"}).click();
+    await dialog.getByRole("textbox", {name:"Song name"}).fill("Low tide");
+    await dialog.getByRole("combobox", {name:"Theme"}).selectOption({label:"Nord"});
+    await dialog.getByRole("button", {name:"Light"}).click();
+    await dialog.getByRole("radio", {name:"D", exact:true}).check();
+    await dialog.getByRole("radio", {name:"Dorian"}).check();
+    await dialog.getByRole("radio", {name:"6/8"}).check();
+    await dialog.getByRole("spinbutton").fill("106");
+  };
+  await press("Load");
+  const original = await download(page, "Save JSON");
+  await create();
+  await press("Cancel");
+  expect(await download(page, "Save JSON")).toEqual(original);
+  await create();
+  await press("Create song");
+  const book = JSON.parse(await download(page, "Save JSON"));
+  expect(book).toMatchObject({ title:"Low tide", bpm:106, meter:6, appearance:{ light:true, theme:4 } });
+  for (const lane of book.sketches) expect(lane).toMatchObject({ tonic:50, mode:1, slots:[] });
+  await press("Undo edit");
+  expect(await download(page, "Save JSON")).toEqual(original);
+  await create();
+  await press("Create song");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+  await expect(page.getByRole("combobox",{name:"Meter"})).toHaveValue("6");
+  await press("Load");
+  const compound = await download(page, "Save MIDI…");
+  expect([...compound.subarray(33,37)]).toEqual([6,3,36,8]);
+  await page.getByRole("combobox",{name:"Meter"}).selectOption("5");
+  const odd = await download(page, "Save MIDI…");
+  expect([...odd.subarray(33,37)]).toEqual([5,2,24,8]);
+  await page.reload();
+  expect(await download(page, "Save MIDI…")).toEqual(odd);
+});
+
+test("theme and artwork previews preserve the current chord draft and exported music", async ({ page }) => {
+  await page.goto("composer/");
+  const press = name => page.getByRole("button", { name, exact: true }).click();
+  await press("Load");
+  const midi = await download(page, "Save MIDI…");
+  await press("Sketch 1, slot 1: Am");
+  await page.getByRole("button", { name: /^Am7 / }).click();
+  await press("Inv +");
+  await press("Themes");
+  await press("Nord");
+  await press("Apply");
+  await expect(page.locator("#selection b")).toContainText("Am7/C");
+  await expect(page.getByRole("img", { name: "Fjord Light" })).toBeVisible();
+  await press("Title and banner");
+  await press("Whiteout");
+  await press("Apply");
+  await expect(page.locator("#selection b")).toContainText("Am7/C");
+  expect(await download(page, "Save MIDI…")).toEqual(midi);
+  await page.reload();
+  await expect(page.getByRole("img", { name: "Whiteout" })).toBeVisible();
 });
 
 test("the picker groups chords by the active scale before paging, including search", async ({ page }) => {

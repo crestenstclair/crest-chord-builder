@@ -30,8 +30,9 @@ class Chip : public TextButton {
     void paintButton(Graphics &g, bool hot, bool down) override {
         auto area = getLocalBounds().toFloat().reduced(.5f);
         bool item = style == menu;
-        float radius = 5.f;
-        auto fill = active ? studio::lime : studio::cell;
+        const auto &ui = studio::theme(*this);
+        float radius = 3.f;
+        auto fill = active ? ui.tint : ui.cell;
         if (hot || down)
             fill = fill.brighter(down ? .2f : .12f);
         if (style != plain || hot || down) {
@@ -39,16 +40,16 @@ class Chip : public TextButton {
             g.fillRoundedRectangle(area, radius);
         }
         if (style != plain || hasKeyboardFocus(false)) {
-            g.setColour(hasKeyboardFocus(false) ? studio::text : (active ? studio::aqua : studio::line));
+            g.setColour(hasKeyboardFocus(false) ? ui.text : (active ? ui.accent : ui.line));
             g.drawRoundedRectangle(area, radius, 1.f);
         }
-        g.setColour(!isEnabled() ? studio::dim.withAlpha(.48f)
-                    : active ? studio::dark : studio::text);
+        g.setColour(!isEnabled() ? ui.dim.withAlpha(.48f)
+                    : active ? ui.accent : ui.text);
         if (icon != none) {
             drawIcon(g, area.getCentre());
             return;
         }
-        g.setFont(juce::FontOptions(style == tab ? 15.f : 12.5f, active ? juce::Font::bold : juce::Font::plain));
+        g.setFont(studio::sans(style == tab ? 15.f : 14.f, active));
         g.drawFittedText(getButtonText(), getLocalBounds().reduced(item ? 9 : 2, 1),
                          item ? Justification::centredLeft : Justification::centred, 1, .78f);
     }
@@ -181,11 +182,12 @@ class Card : public TextButton {
     }
     void paintButton(Graphics &g, bool hot, bool down) override {
         bool chosen = state && state->selected == this;
+        const auto &ui = studio::theme(*this);
         auto bounds = getLocalBounds().toFloat().reduced(1.f);
         if (!isEnabled()) {
-            g.setColour(studio::line.withAlpha(.65f));
+            g.setColour(ui.line.withAlpha(.65f));
             g.drawRoundedRectangle(bounds, 4, 1);
-            g.setColour(studio::dim.withAlpha(.7f));
+            g.setColour(ui.dim.withAlpha(.7f));
             g.setFont(juce::FontOptions(12.f));
             auto area = getLocalBounds().reduced(3);
             g.drawText(getButtonText(), area.removeFromTop(area.getHeight() * 6 / 10),
@@ -194,12 +196,14 @@ class Card : public TextButton {
             g.drawText("No shape", area, Justification::centredTop, true);
             return;
         }
-        studio::surface(g,getLocalBounds(),hot || down ? studio::panel : studio::cell,chosen || hasKeyboardFocus(false) ? studio::lime : studio::line);
-        g.setColour(studio::lavender);g.fillRoundedRectangle(1,6,3,getHeight()-12,1.5f);
-        auto r=getLocalBounds().reduced(11,7);g.setFont(studio::sans(23,true));g.setColour(studio::text);
+        auto accent = outside ? ui.peach : ui.accent;
+        ui.surface(g, getLocalBounds(), chosen ? ui.tint : outside ? ui.warm : ui.cell,
+                   chosen || hot || down || hasKeyboardFocus(false) ? accent : ui.line);
+        g.setColour(accent);g.fillRect(1,4,3,getHeight()-8);
+        auto r=getLocalBounds().reduced(11,7);g.setFont(studio::sans(21,true));g.setColour(outside ? accent : ui.text);
         g.drawFittedText(getButtonText(),r.removeFromTop(r.getHeight()*42/100),Justification::centredLeft,1);
-        studio::caption(g,pitchList(sound->pitches),r.removeFromTop(r.getHeight()/2));
-        studio::caption(g,style==bubble?String("SUGGESTION"):outside?"OUTSIDE SCALE · "+String(outside):String("IN SCALE"),r,studio::lime);
+        ui.caption(g,pitchList(sound->pitches),r.removeFromTop(r.getHeight()/2));
+        ui.caption(g,style==bubble?String("SUGGESTION"):outside?String::fromUTF8("OUTSIDE SCALE · ")+String(outside):String("IN SCALE"),r,accent);
     }
 
   private:

@@ -2,6 +2,7 @@
 #include "Sketch.h"
 #include <juce_graphics/juce_graphics.h>
 
+namespace crest::studio { struct Theme; }
 namespace crest::guitar {
 enum class LabelMode { notes, intervals };
 struct SheetChord {
@@ -24,7 +25,7 @@ struct NeckMap {
     int fretCount = 13;
     juce::Rectangle<float> cell(int string, int fret) const;
     std::optional<std::pair<int, int>> positionAt(juce::Point<float>) const;
-    void draw(juce::Graphics &, const harmony::ModalView &, const Grip &, LabelMode, bool paper) const;
+    void draw(juce::Graphics &, const harmony::ModalView &, const Grip &, LabelMode, const studio::Theme *screen) const;
 };
 juce::MemoryBlock sheetPdf(const Sketch &, int firstFret, LabelMode);
 }

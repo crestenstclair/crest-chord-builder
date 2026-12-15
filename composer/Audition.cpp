@@ -78,6 +78,8 @@ void Audition::process(int numSamples, juce::MidiBuffer &midi) {
         trigger(playing.notes[next++], sample, midi);
     }
     elapsed += numSamples;
+    if (nextBoundary < playing.boundaries.size())
+        position.store(float(elapsed / rate), std::memory_order_relaxed);
     while (nextBoundary < playing.boundaries.size() && std::llround(playing.boundaries[nextBoundary] * rate) < elapsed) {
         const int index = int(nextBoundary++);
         published.store(nextBoundary == playing.boundaries.size() ? Cursor{} : Cursor{playing.id, index},

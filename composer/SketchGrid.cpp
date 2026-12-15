@@ -6,8 +6,10 @@ SketchGrid::SketchGrid() {
         setup(rows[i], i);
 }
 void SketchGrid::setup(Row &r, int i) {
-    r.name.type = studio::sans(19, true);
-    r.performance.type = studio::mono();
+    r.name.type = studio::sans(18, true);
+    r.performance.type = studio::mono(13);
+    r.play.type = studio::icons(22);
+    r.play.align = Justification::centred;
     for (auto *b :
          std::initializer_list<TextButton *>{&r.name, &r.performance, &r.down, &r.up, &r.play, &r.bind, &r.more})
         addAndMakeVisible(*b);
@@ -26,6 +28,7 @@ void SketchGrid::setup(Row &r, int i) {
     r.play.setTooltip("Audition this sketch with its performance");
     for (int j = 0; j < slotLimit; ++j) {
         auto &pad = r.pads[j];
+        pad.alternate = i % 2;
         addAndMakeVisible(pad);
         pad.setComponentID("sketch-" + String(i + 1) + "-slot-" + String(j + 1));
         pad.onClick = [this, i, j] { onCell(i, j); };
@@ -53,21 +56,27 @@ void SketchGrid::menu(int row) {
                     });
 }
 void SketchGrid::update(const Book &book, int selected) {
+    const auto &ui = studio::theme(*this);
+    active = book.active;
+    meter = book.meter;
+    repaint();
     for (int i = 0; i < sketchCount; ++i) {
         auto &r = rows[i];
         const auto &lane = book.sketches[i];
         const auto count = int(lane.slots.size());
         r.name.setButtonText(studio::index(i + 1) + "   " + lane.name);
-        const bool styled = lane.perform && lane.performance != "block";
         const auto style = performanceName(lane);
-        r.performance.setButtonText(styled || i == book.active ? style : String::fromUTF8("Performance…"));
+        r.performance.setButtonText(style);
         r.performance.setTooltip(lane.name + " performance: " + style + ". Click to change.");
-        r.performance.setColour(TextButton::textColourOffId, studio::lavender);
-        r.name.setColour(TextButton::textColourOffId, i == book.active ? studio::text : studio::dim);
+        for (auto *button : {&r.performance, &r.play})
+            button->setColour(TextButton::textColourOffId, i % 2 ? ui.peach : ui.accent);
+        r.name.setColour(TextButton::textColourOffId, i == book.active || count ? ui.text : ui.dim);
         r.bind.setToggleState(book.bound == i, dontSendNotification);
         r.play.setEnabled(count > 0);
         r.down.setEnabled(count > 0);
         r.up.setEnabled(count > 0);
+        r.down.setVisible(count > 0);
+        r.up.setVisible(count > 0);
         for (int j = 0; j < slotLimit; ++j) {
             auto &pad = r.pads[j];
             bool focus = book.active == i && selected == j;
@@ -81,7 +90,7 @@ void SketchGrid::update(const Book &book, int selected) {
             auto &s = lane.slots[j];
             const bool rest = s.chord.pitches.empty();
             pad.display(rest ? StudioPad::Kind::Rest : StudioPad::Kind::Chord, rest ? "Rest" : String(s.chord.name),
-                        studio::index(j + 1) + "  /  " + String(s.quarterBars * .25) + " bar", focus,
+                        String(s.quarterBars * .25) + (s.quarterBars == 4 ? " bar" : " bars"), focus,
                         rest ? nullptr : &s.chord);
             pad.setTooltip("Edit this chord or drag it to another slot");
         }
@@ -98,30 +107,40 @@ void SketchGrid::showPlayingSlot(int lane, int slot) {
         rows[lane].pads[slot].setPlaying(true);
 }
 void SketchGrid::resized() {
-    auto area = getLocalBounds().reduced(15, 10);
+    auto area = getLocalBounds().withTrimmedTop(28);
     for (int i = 0; i < sketchCount; ++i) {
         auto &r = rows[i];
-        auto line = area.removeFromTop(area.getHeight() / (sketchCount - i)).reduced(0, 3);
-        auto name = line.removeFromLeft(160);
-        name = name.withSizeKeepingCentre(160, jmin(46, line.getHeight()));
-        r.name.setBounds(name.removeFromTop(25));
-        r.performance.setBounds(name);
-        auto actions = line.removeFromLeft(71);
-        actions = actions.withSizeKeepingCentre(69, 46);
-        auto octave = actions.removeFromTop(21);
-        r.down.setBounds(octave.removeFromLeft(32));
-        r.up.setBounds(octave.removeFromLeft(32));
+        auto line = area.removeFromTop(area.getHeight() / (sketchCount - i)).reduced(0, 2);
+        auto name = line.removeFromLeft(210).reduced(8, 3);
+        auto actions = name.removeFromRight(46);
+        auto octave = actions.removeFromTop(actions.getHeight()/2);
+        r.down.setBounds(octave.removeFromLeft(23));
+        r.up.setBounds(octave);
         r.play.setBounds(actions);
-        line.removeFromLeft(16);
-        auto end = line.removeFromRight(177);
-        end = end.withSizeKeepingCentre(177, 34);
+        r.name.setBounds(name.removeFromTop(name.getHeight()*55/100));
+        r.performance.setBounds(name.withTrimmedLeft(31));
+        line.removeFromLeft(2);
+        auto end = line.removeFromRight(100).withSizeKeepingCentre(92, 30);
+        r.bind.setBounds(end.removeFromLeft(56));
         end.removeFromLeft(5);
-        r.bind.setBounds(end.removeFromLeft(52));
-        end.removeFromLeft(6);
-        r.more.setBounds(end.removeFromLeft(38));
+        r.more.setBounds(end);
         for (int j = 0; j < slotLimit; ++j)
             r.pads[j].setBounds(line.removeFromLeft(line.getWidth() / (slotLimit - j)).reduced(2, 0));
     }
 }
-void SketchGrid::paint(Graphics &g) { studio::surface(g, getLocalBounds()); }
+void SketchGrid::paint(Graphics &g) {
+    const auto &ui = studio::theme(*this);
+    ui.caption(g, "LANE", {12,0,100,28});
+    ui.caption(g, "MIDI", {getWidth()-90,0,80,28});
+    for (int i = 0; i < slotLimit; ++i) {
+        auto r = rows.front().pads[i].getBounds().withY(0).withHeight(28).reduced(4,0);
+        ui.caption(g, studio::index(i + 1), r);
+        g.setColour(ui.dim.withAlpha(.5f));
+        for (int j = 0; j < meter; ++j) g.fillRect(r.getRight() - 9*j - 4, 12, 4, 4);
+    }
+    for (int i = 0; i < sketchCount; ++i) {
+        g.setColour(i == active ? (i % 2 ? ui.warm : ui.tint) : ui.panel);
+        g.fillRoundedRectangle(rows[i].pads.front().getBounds().withX(0).withWidth(210).toFloat(), 3);
+    }
+}
 } // namespace crest

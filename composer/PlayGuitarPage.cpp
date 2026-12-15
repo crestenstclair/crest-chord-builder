@@ -23,10 +23,11 @@ void PlayGuitarPage::Row::resized() {
     }
 }
 void PlayGuitarPage::Row::paint(Graphics &g) {
+    const auto &ui = studio::theme(*this);
     auto heading = getLocalBounds().removeFromTop(31);
-    studio::caption(g, String(cards.size()) + " SLOTS   /   " + scaleTitle(scale).toUpperCase(), heading, studio::dim,
+    ui.caption(g, String(cards.size()) + " SLOTS   /   " + scaleTitle(scale).toUpperCase(), heading, ui.dim,
                     Justification::centredRight);
-    g.setColour(studio::text);
+    g.setColour(ui.text);
     g.setFont(studio::sans(26, true));
     g.drawText(name, heading, Justification::centredLeft, true);
 }
@@ -39,11 +40,9 @@ PlayGuitarPage::PlayGuitarPage() {
     addAndMakeVisible(context);
     context.setComponentID("practice-context");
     context.setFont(studio::sans(17));
-    context.setColour(Label::textColourId, studio::dim);
     for (auto *b : {&previous, &next, &notes, &intervals})
         addAndMakeVisible(*b);
-    next.setColour(TextButton::buttonColourId, studio::lime);
-    next.setColour(TextButton::textColourOffId, studio::dark);
+    studio::primary(next);
     previous.onClick = [this] { select(selected - 1, true); };
     next.onClick = [this] { select(selected + 1, true); };
     notes.onClick = [this] { useLabels(LabelMode::notes); };
@@ -174,27 +173,28 @@ void PlayGuitarPage::resized() {
         row->setBounds(content.removeFromTop(rowHeight));
 }
 void PlayGuitarPage::paint(Graphics &g) {
-    g.fillAll(studio::bg);
-    studio::heading(g, getLocalBounds().removeFromTop(59), "PRACTICE   /   CHORD SHEETS", "Play Guitar");
-    studio::surface(g, board);
+    const auto &ui = studio::theme(*this);
+    g.fillAll(ui.bg);
+    ui.heading(g, getLocalBounds().removeFromTop(59), "PRACTICE   /   CHORD SHEETS", "Play Guitar");
+    ui.surface(g, board);
     auto neck = board.reduced(15);
     auto top = neck.removeFromTop(23);
     neck.removeFromTop(7);
-    g.setColour(studio::text);
+    g.setColour(ui.text);
     g.setFont(studio::sans(19, true));
     g.drawText(scaleTitle(scale) + "   ·   " + mode.notes[mode.rootPC] + " " +
                    (mode.modeName.empty() ? "(outside key)" : mode.modeName),
                top, Justification::centredLeft);
-    studio::caption(g, String::fromUTF8("FRETS 00–24   /   STANDARD E A D G B E"), top, studio::dim,
+    ui.caption(g, String::fromUTF8("FRETS 00–24   /   STANDARD E A D G B E"), top, ui.dim,
                     Justification::centredRight);
-    g.setColour(studio::bg);
+    g.setColour(ui.bg);
     g.fillRect(neck);
-    NeckMap{neck.toFloat(), 0, lastFret + 1}.draw(g, mode, grip, labels, false);
-    studio::caption(g, "CLICK A CHART TO SELECT ITS GRIP     /     PREVIOUS & NEXT FOLLOW THE SHEETS ACROSS SKETCHES",
+    NeckMap{neck.toFloat(), 0, lastFret + 1}.draw(g, mode, grip, labels, &ui);
+    ui.caption(g, "CLICK A CHART TO SELECT ITS GRIP     /     PREVIOUS & NEXT FOLLOW THE SHEETS ACROSS SKETCHES",
                     getLocalBounds().removeFromBottom(20));
     if (order.empty()) {
-        g.setColour(studio::text);
-        g.setFont(FontOptions(16.f));
+        g.setColour(ui.text);
+        g.setFont(studio::mono(16));
         g.drawText("Add a chord in Sketch or Guitar Chords to start your first sheet.", scroll.getBounds(),
                    Justification::centred);
     }

@@ -410,6 +410,77 @@ void testPracticeSheets(const String &gallery) {
     press(*editor,"Sketch");
     require(visibleId(*editor,"sketch-1-slot-1") && encode(p.snapshot().first) == initial, "practice navigation changed the sketchbook");
 }
+void testSongSetup(const String &gallery) {
+    Processor p(composerExample());
+    std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
+    const auto original = encode(p.snapshot().first);
+    editor->setSize(1440, 900);
+    press(*editor, "New song");
+    auto *name = dynamic_cast<TextEditor *>(visibleId(*editor, "song-name"));
+    require(name != nullptr, "missing name input");
+    auto &dialog = *name->getParentComponent();
+    capturePage(*editor, gallery, "new-song");
+    press(dialog, "Light");
+    press(dialog, "Random title");
+    press(dialog, "Cancel");
+    require(encode(p.snapshot().first) == original, "draft song leaked on cancel");
+    press(*editor, "New song");
+    name->setText("Sea Glass");
+    press(dialog, "Light");
+    press(dialog, ">");
+    for (auto label : {"D", "Dorian", "6/8"}) {
+        auto *b = findButton(dialog, label);
+        require(b, "missing song choice");
+        b->setToggleState(true, dontSendNotification);
+    }
+    capturePage(*editor, gallery, "new-song-daybreak");
+    press(dialog, "Create song");
+    auto recalled = decode(encode(p.snapshot().first));
+    require(recalled.title == "Sea Glass" && recalled.appearance.light && recalled.appearance.scene == 32 &&
+            recalled.meter == 6 && recalled.bound == -1, "song setup or XML roundtrip lost metadata");
+    for (const auto &lane : recalled.sketches)
+        require(lane.slots.empty() && lane.scale.tonic == 50 && lane.scale.mode == harmony::Mode::Dorian,
+                "new song must seed every empty lane");
+    capturePage(*editor, gallery, "empty-song-daybreak");
+    press(*editor, "Undo edit");
+    require(encode(p.snapshot().first) == original, "undo new song failed");
+    press(*editor, "Views");
+    capturePage(*editor, gallery, "all-views");
+    press(*editor, "Color themes");
+    press(dialog, "Nord");
+    capturePage(*editor, gallery, "color-themes");
+    press(dialog, "Apply");
+    const auto themed = p.snapshot().first;
+    auto expected = decode(original);
+    expected.appearance = {4, 63, false};
+    require(encode(themed) == encode(expected), "changing theme edited a sketch or lost the banner");
+    Processor second;
+    std::unique_ptr<AudioProcessorEditor> other(second.createEditor());
+    const auto accent = studio::theme(*editor).accent;
+    require(studio::theme(*other).accent != accent, "new instance inherited another editor's theme");
+    press(*other, "Light");
+    require(studio::theme(*editor).accent == accent, "switching mode in a second editor changed the first");
+    press(*editor, "Gallery");
+    press(dialog, "Whiteout");
+    capturePage(*editor, gallery, "banner-gallery");
+    press(dialog, "Cancel");
+    require(encode(p.snapshot().first) == encode(themed), "scene preview changed the project");
+    press(*editor, "New song");
+    findButton(dialog, "5/4")->setToggleState(true, dontSendNotification);
+    press(dialog, "Create song");
+    MemoryBlock state;
+    p.getStateInformation(state);
+    second.setStateInformation(state.getData(), int(state.getSize()));
+    require(second.snapshot().first.meter == 5 && second.snapshot().first.appearance == themed.appearance,
+            "host recall lost 5/4 or appearance");
+    auto &lane = recalled.sketches[0];
+    lane.slots = {{{"Dm",50,{50,53,57}},4},{{"Rest",0,{}},2}};
+    for (const auto [id, ticks] : std::array<std::pair<int,int>,4>{{{3,1440},{4,1920},{5,2400},{6,1440}}}) {
+        const auto clip = render(lane, 120, id);
+        require(clip.totalTicks == ticks * 3 / 2 && clip.slotStarts[1] == ticks && clip.notes.front().endTick == ticks,
+                "invalid bar or trailing rest duration");
+    }
+}
 void testComposerDesignFlow(const String &gallery) {
     std::unique_ptr<AudioProcessor> instance(createPluginFilter());
     auto &p = dynamic_cast<Processor &>(*instance);
@@ -694,6 +765,7 @@ int main(int argc, char **argv) {
         testColors();
         testBindingAndMigration();
         const auto gallery = args.contains("--gallery") ? args[args.indexOf("--gallery") + 1] : String{};
+        testSongSetup(gallery);
         testComposerDesignFlow(gallery);
         testPreviewIndicator(gallery);
         testGuitarPage(gallery);

@@ -8,8 +8,10 @@
 #include "Palette.h"
 #include "Processor.h"
 #include "SketchGrid.h"
+#include "SongDialog.h"
 #include "StudioChrome.h"
 #include "TimelineSend.h"
+#include "ViewIndex.h"
 
 namespace crest {
 class MidiDragButton final : public juce::TextButton {
@@ -37,6 +39,7 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     ~Editor() override;
     void resized() override;
     void paint(juce::Graphics &) override;
+    bool keyPressed(const juce::KeyPress &) override;
 
   private:
     Sketch &sketch() {
@@ -49,7 +52,8 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void refreshSlots();
     void refreshBank();
     void sync();
-    bool save(bool undoable = true);
+    enum class Change { composition, appearance };
+    bool save(Change = Change::composition, bool undoable = true);
     void refreshPalette();
     void transposeCandidate(int semitones);
     void timerCallback() override;
@@ -82,6 +86,10 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void closeBank();
     void applyMotion(const juce::File &, const juce::String &, bool preview);
     void pageControls();
+    void workspaceControls();
+    void refreshTheme();
+    void openSong(SongDialog::Mode);
+    void setupViews();
     void showPage(Page);
     void updatePage();
     void layoutTransport(juce::Rectangle<int>);
@@ -107,12 +115,21 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     harmony::Chord candidate;
     composer::PerformanceRender clip;
     uint32_t previewId = 0;
+    double previewBpm = 90;
+    int previewMeter = 4;
     juce::StringArray previewNames;
     int previewLane = -1, previewFirstSlot = 0;
     StudioLook look;
+    std::optional<Appearance> currentLook;
+    SongDialog song;
+    ViewIndex viewIndex;
+    juce::TextButton views{"Views"}, themes{"Themes"}, light{"Light"}, newSong{"New song"},
+        randomTitle{"Title"}, randomBanner{"Banner"}, gallery{"Gallery"}, openBuilder{"Chord builder"};
+    juce::Label position;
+    juce::Rectangle<int> session, artwork, footer;
     juce::TooltipWindow tips{this, 500};
     float workspaceZoom = 1.f;
-    juce::Rectangle<int> mainArea, sectionB, sectionC, pageHeading, selectionBar, slotModes;
+    juce::Rectangle<int> sectionB, sectionC, pageHeading, selectionBar, slotModes;
     Palette palette;
     ChordWorkshop builder;
     juce::TextButton pickerTab{"Chord picker"}, builderTab{"Chord builder"};
@@ -128,11 +145,11 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     std::array<StudioPad, slotLimit> slots;
     juce::ComboBox destination, stack, scaleOct, speed, swing;
     juce::TextButton pickerClose{"Back"}, menu{"More..."}, common{"Progression bank"}, bind{"Bind"},
-        keysView{"Keys"}, guitarView{"Guitar"}, dockPlay{juce::String::fromUTF8("▶")};
+        keysView{"Keys"}, guitarView{"Guitar"};
     juce::ToggleButton perform{"Perform"}, keyLock{"Keys lock"}, voiceGroup{"Voice grouping"};
     bool picker = false;
     juce::ComboBox root, mode, progression, motion, meter, length;
-    juce::Label title, workspace, summary, tempoReadout, status, detail, nowPlaying;
+    juce::Label title, summary, status, detail, nowPlaying;
     juce::Slider bpm;
     juce::ToggleButton host{"Host BPM"};
     juce::TextButton play{"Play sketch"}, stop{"Stop"}, load{"Load"}, clone{"Copy to empty"}, undo{"Undo edit"},

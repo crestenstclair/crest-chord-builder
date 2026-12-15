@@ -34,10 +34,10 @@ auto midiBytes = performanceMidi(clip);
 ```
 
 * `Performance.h` has no JUCE dependency. Rendering, import and export allocate and belong outside the audio callback. File I/O belongs to the caller. Invalid or unsupported input throws `std::invalid_argument`.
-* Supply absolute MIDI pitches 0–127 and positive durations in quarter-note **beats**, including for empty/rest slots. To specify bars use `bars * beatsPerBar`. Slot ends are cumulatively rounded at 480 ticks per quarter. A slot must occupy at least one tick.
+* Supply absolute MIDI pitches 0–127 and positive durations in quarter-note **beats**, including for empty/rest slots. To specify bars use `bars * timeSignature(meter).quarters()`. A 6/8 bar lasts three quarter notes (1,440 ticks), and a 5/4 bar lasts five (2,400 ticks). Slot ends are cumulatively rounded at 480 ticks per quarter. A slot must occupy at least one tick.
 * The original styles sort voicings and remove duplicate pitches. Their bass is the lowest **sounding** pitch, even in an inversion. Every original-style note belongs to the current slot's voicing. The timing motif begins afresh at a chord change; call/reply depends on the parity of the elapsed sketch bar. Final-beat figures move with the meter. Gates are clipped at the change, so rests really are silent.
 * `PerformanceRender::notes` is ordered by onset, then pitch. Ranges are `[startTick, endTick)`. Simultaneous attacks mapped to one key merge using the stronger velocity and later release. Reattacking a held key terminates it before the new attack. In an audition scheduler dispatch note-offs before note-ons at the same tick.
-* `performanceMidi()` returns a Standard MIDI File (type 0, channel 1) with tempo and 3/4 or 4/4 at tick zero. End of Track is at `totalTicks`, not at the last note-off. A sketch of only rests still exports its full duration. No instrument/program is forced on the recipient.
+* `performanceMidi()` returns a Standard MIDI File (type 0, channel 1) with tempo and 3/4, 4/4, 6/8 or 5/4 at tick zero. End of Track is at `totalTicks`, not at the last note-off. A sketch of only rests still exports its full duration. No instrument/program is forced on the recipient.
 
 ## Use your own MIDI performance
 

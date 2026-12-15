@@ -42,32 +42,33 @@ void InstrumentStrip::paint(Graphics &g) {
         paintStrings(g);
         return;
     }
+    const auto &ui = studio::theme(*this);
     for (const auto &k : keys) {
         auto r = k.box.reduced(.55f, .5f);
         bool held = sounding[k.note] || pressed == k.note;
-        Colour body = held             ? studio::aqua
-                      : chosen[k.note] ? studio::lavender
-                      : k.black        ? studio::dark : studio::paper;
+        Colour body = held ? ui.peach : chosen[k.note] ? ui.fill
+                      : k.black ? ui.ebony : ui.ivory;
         g.setColour(body);
         g.fillRoundedRectangle(r,2);
-        if (!k.black && k.note % 12 == 0) {
-            g.setColour(studio::dark);
-            g.setFont(studio::mono(11));
-            g.drawText(String(harmony::noteName(k.note)) + (k.note % 12 == 0 ? String(k.note / 12 - 1) : ""),
-                       r.reduced(3,0).removeFromBottom(15), Justification::centredLeft);
+        if (held || chosen[k.note] || k.note % 12 == 0) {
+            g.setColour(held || chosen[k.note] ? ui.onFill : ui.keyLabel);
+            g.setFont(studio::mono(12));
+            g.drawText(String(harmony::noteName(k.note)) + String(k.note / 12 - 1),
+                       r.removeFromBottom(18), Justification::centred);
         }
     }
 }
 void InstrumentStrip::paintStrings(Graphics &g) {
-    g.fillAll(studio::panel);
+    const auto &ui = studio::theme(*this);
+    g.fillAll(ui.panel);
     float w = getWidth() / 13.f, h = getHeight() / 6.f;
     for (int f = 0; f <= 12; ++f) {
-        g.setColour(studio::line);
+        g.setColour(ui.line);
         g.drawVerticalLine(int(f * w), 0, float(getHeight()));
     }
     for (int s = 0; s < 6; ++s) {
         float y = (s + .5f) * h;
-        g.setColour(studio::dim.withAlpha(.5f));
+        g.setColour(ui.dim.withAlpha(.5f));
         g.drawHorizontalLine(int(y), 0, float(getWidth()));
         for (int f = 0; f <= 12; ++f) {
             int n = opens[s] + f;
@@ -75,10 +76,10 @@ void InstrumentStrip::paintStrings(Graphics &g) {
             if (!lit && !scale[n % 12])
                 continue;
             float x = (f + .5f) * w;
-            g.setColour(lit ? studio::aqua : studio::blue);
+            g.setColour(lit ? ui.fill : ui.tint);
             g.fillRoundedRectangle(x - 12, y - h * .43f, 24, h * .86f, 3);
-            g.setColour(lit ? studio::bg : studio::text);
-            g.setFont(FontOptions(jlimit(8.f, 12.f, h * .85f)));
+            g.setColour(lit ? ui.onFill : ui.text);
+            g.setFont(studio::mono(jlimit(8.f, 12.f, h * .85f)));
             g.drawText(String(harmony::noteName(n)), int(x - 13), int(y - h / 2), 26, int(h),
                        Justification::centred);
         }

@@ -152,6 +152,13 @@ class SessionPlacementTests(unittest.TestCase):
         self.assertFalse(self.slots[2].has_clip)
         self.assertEqual((len(self.song.scenes), self.song.undo), (4, []))
 
+    def test_compound_and_odd_bars_use_quarter_note_clip_lengths(self):
+        for record, meter, denominator, ticks in zip(self.batch['clips'], (6, 5, 3), (8, 4, 4), (1440, 2400, 1440)):
+            record.update(meter=meter, denominator=denominator, ticks=ticks)
+        self.place()
+        self.assertEqual([(s.clip.signature_numerator, s.clip.signature_denominator, s.clip.length)
+                          for s in self.slots[2:]], [(6, 8, 3), (5, 4, 5), (3, 4, 3)])
+
     def test_invalid_last_record_or_target_causes_no_edits(self):
         self.pause['meter'] = 7
         with self.assertRaisesRegex(ValueError, 'meter'):

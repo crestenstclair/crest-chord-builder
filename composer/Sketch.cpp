@@ -144,7 +144,7 @@ composer::PerformanceRender render(const Sketch &sketch, double bpm, int meter) 
             notes = harmony::dynamicVoicing(slot.chord, previous).pitches;
             previous = notes;
         }
-        slots.push_back({std::move(notes), speed * meter * slot.quarterBars / 4.0});
+        slots.push_back({std::move(notes), speed * composer::timeSignature(meter).quarters() * slot.quarterBars / 4.0});
     }
     auto clip =
         sketch.perform && sketch.performance == "import"
@@ -174,6 +174,10 @@ String encode(const Book &book) {
     xml.setAttribute("bound", book.bound);
     xml.setAttribute("page", 4); // v2 readers expect the legacy Sketch page ID.
     xml.setAttribute("colors", book.colorSettings);
+    xml.setAttribute("title", book.title);
+    xml.setAttribute("theme", book.appearance.theme);
+    xml.setAttribute("scene", book.appearance.scene);
+    xml.setAttribute("light", int(book.appearance.light));
     xml.setAttribute("active", book.active);
     xml.setAttribute("bpm", book.bpm);
     xml.setAttribute("meter", book.meter);
@@ -189,13 +193,16 @@ Book decode(const String &text) {
     const int version = number(*xml, "version", 1, 2), rows = version == 1 ? sketchCount : laneCount;
     require(xml->getNumChildElements() == rows, "Invalid sketchbook lanes");
     Book book;
+    const auto title = xml->getStringAttribute("title").trim().substring(0, 120);
+    if (title.isNotEmpty()) book.title = title;
+    book.appearance = {xml->getIntAttribute("theme"), xml->getIntAttribute("scene"), xml->getBoolAttribute("light")};
     if (version >= 2) {
         book.bound = number(*xml, "bound", -1, mainLane);
         book.colorSettings = xml->getStringAttribute("colors").substring(0, 2048);
     }
     book.active = number(*xml, "active", 0, rows - 1);
     book.bpm = number(*xml, "bpm", 30, 300);
-    book.meter = number(*xml, "meter", 3, 4);
+    book.meter = composer::timeSignature(number(*xml, "meter", 3, 6)).id;
     book.hostTempo = number(*xml, "host", 0, 1) != 0;
     int i = 0;
     for (auto *row : xml->getChildIterator())

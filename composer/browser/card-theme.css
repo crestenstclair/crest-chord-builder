@@ -1,12 +1,13 @@
 :host {
-  --paper: var(--surface); --green: var(--accent); --mint: var(--accent-dim); --serif: "DM Sans", sans-serif;
-  font: 14px/1.45 "DM Sans", sans-serif;
+  --paper: var(--surface); --green: var(--accent); --mint: var(--accent-dim); --serif: var(--pixel);
+  font: 14px/1.45 var(--mono);
   display: grid !important; grid-template-rows: auto minmax(0,1fr); flex: 1; min-height: 0;
   color: var(--ink); background: var(--bg);
 }
 :host([hidden]) { display: none !important; }
 header { background: none; padding: 0; min-height: 76px; border: 0; gap: clamp(16px,4vw,64px); }
-h1 { font-size: 30px; letter-spacing: -.6px; }
+h1 { font: 600 30px var(--pixel); }
+button, input, select { font-family: var(--mono); }
 h1 svg { display: none; }
 nav { gap: 6px; }
 nav button, #export, .toolbar button, #pin, .solid, .related, select, input {

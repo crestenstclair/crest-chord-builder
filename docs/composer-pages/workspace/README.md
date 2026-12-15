@@ -1,6 +1,8 @@
 # Crest Composer 0.3 · native editor
 
-These are captures of the built JUCE editor. The [Composer frames in Figma](https://www.figma.com/design/g6HagNGqGMzCB7zsDxxsE7/Parts-Zoo?node-id=59-9719) are the design reference.
+These are captures of the built JUCE editor. The [terminal workspace in Figma](https://www.figma.com/design/E5NKIADXhokkjiM1rmT1tq/?node-id=3-2) is the design reference.
+
+[All views](all-views.png) · [New song](new-song.png) · [Light mode](empty-song-daybreak.png) · [Color themes](color-themes.png) · [Banner gallery](banner-gallery.png)
 
 | Write | Voice | Play |
 | --- | --- | --- |

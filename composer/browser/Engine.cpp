@@ -123,7 +123,7 @@ std::vector<PerformanceSlot> slots(val lane, int meter, double speed) {
             chord = dynamicVoicing(chord, previous);
             previous = chord.pitches;
         }
-        result.push_back({chord.pitches, speed * meter * items[i]["quarterBars"].as<int>() / 4.0});
+        result.push_back({chord.pitches, speed * timeSignature(meter).quarters() * items[i]["quarterBars"].as<int>() / 4.0});
     }
     return result;
 }

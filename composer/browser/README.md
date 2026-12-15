@@ -2,7 +2,8 @@
 
 [Open Sketch](https://crestenstclair.github.io/crest-chord-builder/composer/) · [Songwriting Cards](https://crestenstclair.github.io/crest-chord-builder/composer/#cards) · [Public library JSON](https://crestenstclair.github.io/crest-chord-builder/composer/songwriting-cards.json)
 
-- **Sketch:** choose a scale, then **Load** a progression or click a slot. Choose a variation, voicing or substitution, or open **Chord builder**. Double-click a chord to commit it. Use **Performances** to audition and apply a motion. **Bind** maps number keys 1–8 to a lane.
+- **Views → New song:** preview the title, banner, theme, key, scale, tempo and meter. **Cancel** keeps your work; **Create song** starts empty and can be undone. Use **Themes** or **Gallery** to change only the current song’s appearance. The title and appearance travel with your JSON file.
+- **Sketch:** choose a scale, then **Load** a progression or click a slot. Choose a variation, voicing or substitution, or open **Chord builder**. Double-click a chord to commit it. Use **Performances** to audition and apply a motion. **Bind** maps number keys 1–8 to a lane. **Meter** selects 4/4, 3/4, 6/8 or 5/4 for playback and MIDI export.
 - **Chord picker:** in-scale chords come first, including in search results. Outside-scale chords are peach, with the notes outside the current scale underlined. You can audition and insert either kind.
 - **Inversions:** beside **Oct** and **Semi**, **Inv +** moves the bass above the highest note and **Inv −** moves the top note below the bass. **Add to slot** or **Replace slot** saves the pitches and the original chord symbol with its new bass, e.g. **Am7/C**.
 - **Guitar Chords:** choose or draw a fingering. Saving a grip on an existing chord changes the sheet without replacing the sketch's MIDI pitches. Use **Save sheet PDF…** and choose PDF in the print dialog.

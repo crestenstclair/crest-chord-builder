@@ -24,9 +24,16 @@ struct Sketch {
     bool perform = true, groupVoices = false;
     int speed = 1, swing = 50; // 0=half, 1=normal, 2=double; swing midpoint %
 };
+struct Appearance {
+    int theme = 0, scene = 0;
+    bool light = false;
+    bool operator==(const Appearance &) const = default;
+};
 struct Book {
     Book();
     std::array<Sketch, laneCount> sketches;
+    juce::String title = "Untitled";
+    Appearance appearance;
     int active = 0, bpm = 90, meter = 4;
     bool hostTempo = true;
     int bound = -1;

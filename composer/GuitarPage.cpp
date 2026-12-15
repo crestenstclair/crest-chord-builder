@@ -5,11 +5,6 @@ namespace crest {
 using namespace juce;
 using namespace guitar;
 namespace {
-void caption(Graphics &g, String text, Rectangle<int> area, Colour ink = studio::dim) {
-    g.setColour(ink);
-    g.setFont(FontOptions(11.f, Font::bold));
-    g.drawText(text, area, Justification::centredLeft, true);
-}
 bool sameChord(const harmony::Chord &a, const harmony::Chord &b) {
     return a.pitches == b.pitches && a.name == b.name && a.root == b.root;
 }
@@ -30,26 +25,27 @@ void GuitarCard::update(const Slot *item, bool active) {
     repaint();
 }
 void GuitarCard::paintButton(Graphics &g, bool hot, bool) {
+    const auto &ui = studio::theme(*this);
     auto b = getLocalBounds();
-    studio::surface(g, b, selected || hot ? studio::cell : studio::panel, selected ? studio::lime : studio::line);
+    ui.surface(g, b, selected ? ui.tint : hot ? ui.cell : ui.panel, selected ? ui.accent : ui.line);
     b.reduce(11, 10);
     auto meta = b.removeFromTop(16);
-    studio::caption(g, studio::index(number), meta);
-    studio::caption(g,
+    ui.caption(g, studio::index(number), meta);
+    ui.caption(g,
                     saved        ? "SAVED"
                     : sheet.grip ? "AUTO"
                     : sheet.rest ? "REST"
                     : occupied   ? "NO GRIP"
                                  : "EMPTY",
-                    meta, saved ? studio::lime : studio::dim, Justification::centredRight);
+                    meta, saved ? ui.accent : ui.dim, Justification::centredRight);
     g.setFont(studio::sans(23, true));
-    g.setColour(studio::text);
+    g.setColour(ui.text);
     g.drawFittedText(sheet.name.replace("b", String::fromUTF8("♭")).replace("#", String::fromUTF8("♯")),
                      b.removeFromTop(34), Justification::centredLeft, 1);
     if (sheet.grip)
-        drawGrip(g, b, *sheet.grip, sheet.root, labels, studio::lime);
+        drawGrip(g, b, *sheet.grip, sheet.root, labels, ui.accent);
     else {
-        g.setColour(studio::dim);
+        g.setColour(ui.dim);
         g.setFont(studio::sans(occupied ? 20.f : 25.f, true));
         auto duration = quarterBars == 2 ? String::fromUTF8("½ bar")
                                          : String(quarterBars * .25) + (quarterBars == 4 ? " bar" : " bars");
@@ -58,10 +54,11 @@ void GuitarCard::paintButton(Graphics &g, bool hot, bool) {
 }
 NeckMap GuitarPage::Neck::map() const { return {getLocalBounds().toFloat(), firstFret}; }
 void GuitarPage::Neck::paint(Graphics &g) {
-    g.fillAll(studio::bg);
-    map().draw(g, view, preview.value_or(draft), labels, false);
+    const auto &ui = studio::theme(*this);
+    g.fillAll(ui.bg);
+    map().draw(g, view, preview.value_or(draft), labels, &ui);
     if (preview) {
-        g.setColour(studio::aqua);
+        g.setColour(ui.accent);
         for (int s = 0; s < int(preview->size()); ++s) {
             const int f = (*preview)[s];
             if (f < firstFret || f > firstFret + 12 || pins[s] == f)
@@ -72,7 +69,7 @@ void GuitarPage::Neck::paint(Graphics &g) {
         }
     }
     if (hasKeyboardFocus(false)) {
-        g.setColour(studio::aqua);
+        g.setColour(ui.accent);
         g.drawRoundedRectangle(map().cell(string, fret).reduced(2), 3, 1);
     }
 }
@@ -99,8 +96,9 @@ bool GuitarPage::Neck::keyPressed(const KeyPress &key) {
     return true;
 }
 void GuitarPage::GripMenu::paint(Graphics &g) {
-    studio::surface(g, getLocalBounds(), isEnabled() ? studio::lime : studio::cell);
-    g.setColour(isEnabled() ? studio::dark : studio::dim);
+    const auto &ui = studio::theme(*this);
+    ui.surface(g, getLocalBounds(), isEnabled() ? ui.fill : ui.cell);
+    g.setColour(isEnabled() ? ui.onFill : ui.dim);
     g.setFont(studio::sans(16, true));
     g.drawText(isEnabled() ? "Choose from " + String(getNumItems()) + String::fromUTF8("…") : String("No matches"),
                getLocalBounds(), Justification::centred);
@@ -128,7 +126,6 @@ GuitarPage::GuitarPage() {
     addAndMakeVisible(modeHint);
     modeHint.setComponentID("guitar-mode-hint");
     modeHint.setFont(studio::sans(19, true));
-    modeHint.setColour(Label::textColourId, studio::text);
     modeHint.setTooltip("The parent key supplies the scale notes; the shown root is interval 1. Click a fret to pin "
                         "it. Outlines show the suggested grip.");
     neck.onFret = [this](int string, int fret) { editFret(string, fret); };
@@ -152,8 +149,7 @@ GuitarPage::GuitarPage() {
     saveGrip.onClick = [this] { saveDisplayed(displayedGrip()); };
     saveDrawn.onClick = [this] { saveDisplayed(neck.draft); };
     saveDrawn.setTooltip("Keep only the notes you drew instead of the suggested voicing");
-    saveGrip.setColour(TextButton::buttonColourId, studio::lime);
-    saveGrip.setColour(TextButton::textColourOffId, studio::dark);
+    studio::primary(saveGrip);
     range.setTooltip("Switch between frets 0-12 and 12-24");
     range.onClick = [this] {
         neck.firstFret = neck.firstFret ? 0 : 12;
@@ -164,7 +160,6 @@ GuitarPage::GuitarPage() {
         addAndMakeVisible(*button);
         button->setRadioGroupId(1);
         button->setClickingTogglesState(true);
-        button->setColour(TextButton::textColourOnId, studio::dark);
     }
     noteNames.setTooltip("Label strings and frets with note names");
     intervals.setTooltip("Show intervals from the displayed fretboard root and each chord box's own root");
@@ -386,33 +381,34 @@ void GuitarPage::resized() {
     next.setBounds(browseRow.removeFromLeft(30));
 }
 void GuitarPage::paint(Graphics &g) {
+    const auto &ui = studio::theme(*this);
     auto title = getLocalBounds().removeFromTop(59);
-    studio::heading(g, title, "FINGERING WORKSHOP   /   " + sketchName, "Guitar Chords");
+    ui.heading(g, title, "FINGERING WORKSHOP   /   " + sketchName, "Guitar Chords");
     g.setFont(studio::sans(17));
-    g.setColour(studio::dim);
+    g.setColour(ui.dim);
     g.drawText("Slot " + studio::index(slot + 1) + " · " + cards[slot].sheet.name, title.withTrimmedLeft(247),
                Justification::centredLeft);
-    studio::surface(g, boardPanel);
-    studio::surface(g, detailPanel);
-    studio::caption(g, "LIME   /   SOUNDING NOTES      CLICK A FRET TO PIN",
+    ui.surface(g, boardPanel);
+    ui.surface(g, detailPanel);
+    ui.caption(g, "FILLED   /   SOUNDING NOTES      CLICK A FRET TO PIN",
                     boardPanel.reduced(15, 4).removeFromBottom(21));
     auto detail = detailPanel.reduced(15, 12);
     detail.setBottom(suggestions.getY() - 6);
-    studio::caption(g, "SLOT " + studio::index(slot + 1) + "   /   " + gripStatus, detail.removeFromTop(17));
+    ui.caption(g, "SLOT " + studio::index(slot + 1) + "   /   " + gripStatus, detail.removeFromTop(17));
     const Grip displayed = displayedGrip();
     if (detail.getHeight() >= 57 && displayed != silentGrip) {
         auto diagram = detail.removeFromRight(detail.getWidth() / 2);
-        drawGrip(g, diagram, displayed, displayedChord.root, neck.labels, studio::aqua);
+        drawGrip(g, diagram, displayed, displayedChord.root, neck.labels, ui.accent);
     }
-    g.setColour(studio::text);
+    g.setColour(ui.text);
     detail = detail.withSizeKeepingCentre(detail.getWidth(), jmin(78, detail.getHeight()));
     g.setFont(studio::sans(28, true));
     g.drawFittedText(displayedChord.pitches.empty() ? "Draw a grip" : String(displayedChord.name),
                      detail.removeFromTop(std::min(32, detail.getHeight())), Justification::centredLeft, 1);
-    studio::caption(g, fretText(displayed), detail.removeFromTop(22), studio::lime);
-    g.setColour(studio::text);
+    ui.caption(g, fretText(displayed), detail.removeFromTop(22), ui.accent);
+    g.setColour(ui.text);
     g.setFont(studio::sans(24, true));
     g.drawText(sketchName + " · Chord sheet", sheetHeading, Justification::centredLeft);
-    studio::caption(g, "08 SLOTS   /   SELECT A BOX TO EDIT", sheetHeading, studio::dim, Justification::centredRight);
+    ui.caption(g, "08 SLOTS   /   SELECT A BOX TO EDIT", sheetHeading, ui.dim, Justification::centredRight);
 }
 } // namespace crest

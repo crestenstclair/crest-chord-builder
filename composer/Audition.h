@@ -11,6 +11,7 @@ class Audition {
     struct Cursor { uint32_t preview = 0; int slot = -1; };
     uint32_t submit(const composer::PerformanceRender &);
     Cursor cursor() const { return published.load(std::memory_order_relaxed); }
+    double seconds() const { return position.load(std::memory_order_relaxed); }
     void stop();
     void prepare(double sampleRate);
     void process(int numSamples, juce::MidiBuffer &);
@@ -35,6 +36,8 @@ class Audition {
     Sequence queued, playing;
     uint32_t serial = 0;
     std::atomic<Cursor> published{Cursor{}};
+    std::atomic<float> position{0};
+    static_assert(std::atomic<float>::is_always_lock_free);
     static_assert(std::atomic<Cursor>::is_always_lock_free);
     bool pending = false;
     std::array<std::atomic<bool>, 128> lit{};

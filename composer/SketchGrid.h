@@ -20,19 +20,20 @@ class SketchGrid final : public juce::Component {
         juce::Font type = studio::sans(16);
         juce::Justification align = juce::Justification::centredLeft;
         void paintButton(juce::Graphics &g,bool hot,bool) override {
-            if(hot || hasKeyboardFocus(false)) studio::surface(g,getLocalBounds(),studio::cell);
+            if(hot || hasKeyboardFocus(false)) studio::theme(*this).surface(g,getLocalBounds());
             g.setColour(findColour(textColourOffId).withMultipliedAlpha(isEnabled()?1.f:.5f));g.setFont(type);
             g.drawFittedText(getButtonText(),getLocalBounds().reduced(2,0),align,1);
         }
     };
     struct Row {
-        LaneAction name, performance, down{juce::String::fromUTF8("−")}, up{"+"}, play{juce::String::fromUTF8("▷  Play")};
+        LaneAction name, performance, down{juce::String::fromUTF8("−")}, up{"+"}, play{juce::String::charToString(0xe037)};
         juce::TextButton bind{"Bind"}, more{"..."};
         std::array<StudioPad, slotLimit> pads;
     };
     void setup(Row &, int);
     void menu(int);
     std::array<Row, sketchCount> rows;
+    int active = 0, meter = 4;
     int playingLane = -1, playingSlot = -1;
 };
 } // namespace crest

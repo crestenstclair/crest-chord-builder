@@ -25,7 +25,7 @@ void require(bool condition, const char* message) {
 
 void checkClock(double bpm, int beatsPerBar) {
     require(std::isfinite(bpm) && bpm >= 4 && bpm <= 1000, "Tempo must be 4 to 1000 BPM");
-    require(beatsPerBar == 3 || beatsPerBar == 4, "Choose 3/4 or 4/4");
+    timeSignature(beatsPerBar);
 }
 
 enum class VoicingOrder { LowToHigh, AsPlayed };
@@ -125,8 +125,9 @@ Score switchback(int meter, bool answer) {
     constexpr Voice path[] = {bass, lower, top, middle, lower, penultimate, top, middle};
     constexpr int accents[] = {91, 62, 76, 67, 84, 65, 79, 57};
     for (int i = 0; i < meter * 2; ++i) {
-        const int step = answer && i > 0 ? 8 - i : i;
-        s.push_back({i * 0.5 + (i % 2 ? 0.035 : 0.0), i % 2 ? 0.34 : 0.46, path[step], accents[i]});
+        const int step = i % std::size(path);
+        const int voice = answer && step > 0 ? int(std::size(path)) - step : step;
+        s.push_back({i * 0.5 + (i % 2 ? 0.035 : 0.0), i % 2 ? 0.34 : 0.46, path[voice], accents[step]});
     }
     return s;
 }
@@ -228,8 +229,9 @@ void playPreset(const SlotWindow& slot, ScoreForBar score, int meter) {
         for (int pitch : slot.voices) slot.play(slot.start, slot.end, pitch, 88);
         return;
     }
-    const int barTicks = meter * performancePPQ;
-    const Score call = score(meter, false), reply = score(meter, true);
+    const int quarters = timeSignature(meter).quarters();
+    const int barTicks = quarters * performancePPQ;
+    const Score call = score(quarters, false), reply = score(quarters, true);
     auto playBar = [&](int tick, const Score& bar) {
         for (const auto& gesture : bar) playGesture(slot, tick, tick + barTicks, gesture);
     };
@@ -495,7 +497,11 @@ std::vector<MidiEdge> keyEdges(const PerformanceRender& render) {
 Bytes encodeTrack(const PerformanceRender& render) {
     Bytes data{0, 0xff, 0x51, 3};
     putBigEndian(data, static_cast<std::uint32_t>(std::lround(60000000.0 / render.bpm)), 3);
-    data.insert(data.end(), {0, 0xff, 0x58, 4, static_cast<std::uint8_t>(render.beatsPerBar), 2, 24, 8});
+    const auto signature = timeSignature(render.beatsPerBar);
+    const bool compound = signature.denominator == 8;
+    data.insert(data.end(), {0, 0xff, 0x58, 4, static_cast<std::uint8_t>(signature.numerator),
+                             static_cast<std::uint8_t>(compound ? 3 : 2),
+                             static_cast<std::uint8_t>(compound ? 36 : 24), 8});
     int cursor = 0;
     std::array<bool, 128> active{};
     for (const auto& e : keyEdges(render)) {

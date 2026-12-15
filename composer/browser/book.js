@@ -1,12 +1,14 @@
 import { chordName, mod12, previewPitches, soundingNotes, unique } from "../music.js";
 import { getPlayableFingering, parseProject, createProject, makePart, id, setFingering } from "../project.js";
 import { playingTuning } from "../fingering-settings.js";
+import { appearance } from "./appearance.js";
 
 export const tuning = [40, 45, 50, 55, 59, 64];
 export const modes = ["major", "dorian", "phrygian", "lydian", "mixolydian", "minor", "locrian", "harmonic"];
 export const storageKey = "crest-composer.book.v1";
 export const slotCount = 8;
 export const mainTrack = 7;
+export const meters = [[4, "4/4"], [3, "3/4"], [6, "6/8"], [5, "5/4"]];
 export const rest = () => ({ name: "Rest", root: 0, pitches: [], quarterBars: 4 });
 export const emptyGrip = () => tuning.map(() => -1);
 export const laneName = i => i === mainTrack ? "Main Track" : `Sketch ${i + 1}`;
@@ -72,10 +74,12 @@ export function readBook(input, engine, styles) {
   if (data.format === "crest-chord-builder") return fromGuitarProject(parseProject(input));
   const { title, bpm, meter, active, sketches } = data;
   if (data.format !== "crest-composer" || data.version !== 1 || !text(title) ||
-      !range(bpm, 20, 400) || ![3, 4].includes(meter) || !range(active, 0, mainTrack) ||
+      !range(bpm, 20, 400) || !meters.some(([id]) => id === meter) || !range(active, 0, mainTrack) ||
       !Array.isArray(sketches) || sketches.length !== mainTrack + 1)
     throw new Error("Expected a Crest Composer sketchbook or a Chord Builder project.");
-  return { ...newBook(), title, bpm, meter, active, sketches: sketches.map(lane => readLane(lane, engine, styles)) };
+  const book = { ...newBook(), title, bpm, meter, active, sketches: sketches.map(lane => readLane(lane, engine, styles)) };
+  if (data.appearance) book.appearance = appearance(data.appearance);
+  return book;
 }
 
 export function builderChord(item) {

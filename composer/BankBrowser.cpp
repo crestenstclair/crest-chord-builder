@@ -16,7 +16,8 @@ class Heart final : public Button {
         p.cubicTo(15.5f, 8, 11, 11.5f, 8, 14);
         p.closeSubPath();
         p.applyTransform(AffineTransform::translation(getWidth() / 2.f - 8, getHeight() / 2.f - 7));
-        g.setColour(getToggleState() || over ? motion::teal : motion::dim);
+        const auto &ui = studio::theme(*this);
+        g.setColour(getToggleState() || over ? ui.accent : ui.dim);
         if (getToggleState()) g.fillPath(p);
         else g.strokePath(p, PathStrokeType(over ? 1.7f : 1.15f));
     }
@@ -35,9 +36,8 @@ String referencePitches(const BankSet &set) {
     }
     return slots.joinIntoString("   /   ");
 }
-void styleLabel(Label &label, float height, Colour colour, bool bold = false) {
-    label.setFont(FontOptions(height, bold ? Font::bold : Font::plain));
-    label.setColour(Label::textColourId, colour);
+void styleLabel(Label &label, float height, bool bold = false) {
+    label.setFont(studio::sans(height, bold));
     label.setInterceptsMouseClicks(false, false);
 }
 } // namespace
@@ -84,40 +84,41 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
     }
     void resized() override { heart.setBounds(getLocalBounds().removeFromRight(32)); }
     void paint(Graphics &g) override {
-        g.setColour(selected ? motion::selectedRow : motion::surface);
+        const auto &ui = studio::theme(*this);
+        g.setColour(selected ? ui.tint : ui.cell);
         g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(0,1),4);
         auto box = getLocalBounds().reduced(9, 2);
         if (browser.progressions) {
             auto title = box.removeFromLeft(jmin(150, box.getWidth() / 3));
-            g.setFont(FontOptions(14.f, Font::bold));
-            g.setColour(motion::text);
+            g.setFont(studio::sans(15, true));
+            g.setColour(ui.text);
             g.drawText(name, title, Justification::centredLeft);
             auto diagram = box.removeFromLeft(jmin(120, box.getWidth() / 4)).reduced(2, 1);
-            roll.draw(g, diagram.toFloat(), selected ? motion::teal : motion::dim);
+            roll.draw(g, diagram.toFloat(), selected ? ui.accent : ui.dim);
             box.removeFromLeft(12);
-            g.setColour(motion::dim);
-            g.setFont(12.5f);
+            g.setColour(ui.dim);
+            g.setFont(studio::mono(13));
             g.drawFittedText(detail, box, Justification::centredLeft, 1);
             return;
         }
         box.removeFromRight(26);
         auto thumbnail = box.removeFromLeft(jmin(104, box.getWidth() / 4)).reduced(1, 3);
-        g.setColour(studio::bg);g.fillRect(thumbnail);
+        g.setColour(ui.bg);g.fillRect(thumbnail);
         if (roll.available())
-            roll.draw(g, thumbnail.reduced(6).toFloat(), studio::mint);
+            roll.draw(g, thumbnail.reduced(6).toFloat(), ui.accent);
         else {
-            g.setColour(motion::dim);
+            g.setColour(ui.dim);
             g.setFont(11.f);
             g.drawText("No MIDI preview", thumbnail, Justification::centredLeft);
         }
         box.removeFromLeft(13);
         const bool showPath = browser.filter.byTag() || browser.filter.branch == "All families"
                            || browser.filter.group == "All subgroups";
-        g.setColour(motion::text);
+        g.setColour(ui.text);
         g.setFont(studio::sans(18,true));
         g.drawText(name, box.removeFromLeft(box.getWidth()*6/10), Justification::centredLeft);
         if (showPath) {
-            g.setColour(motion::dim);
+            g.setColour(ui.dim);
             g.setFont(studio::mono());
             g.drawText(detail, box, Justification::centredLeft);
         }
@@ -157,27 +158,23 @@ BankBrowser::BankBrowser(const LocalBank &source) : bank(source), catalogue(sour
     for (auto *c : std::initializer_list<Component*>{&categories, &branches, &groups, &results, &query, &heading,
                                                        &count, &hint, &empty, &close, &preview, &apply})
         addAndMakeVisible(*c);
-    for (auto &h : headers) { addAndMakeVisible(h); styleLabel(h, 11.f, motion::dim, true); }
-    styleLabel(heading, 38.f, motion::text, true);
+    for (auto &h : headers) { addAndMakeVisible(h); styleLabel(h, 13.f, true); }
+    heading.setFont(studio::pixel(36));
     heading.setBorderSize({});heading.setJustificationType(Justification::centredLeft);
-    styleLabel(count, 17.f, motion::dim);
-    styleLabel(hint, 12.f, motion::dim);
-    styleLabel(empty, 14.f, motion::dim);
+    styleLabel(count, 17.f);
+    styleLabel(hint, 12.f);
+    styleLabel(empty, 14.f);
     empty.setJustificationType(Justification::centred);
     query.setComponentID("bank.search");
     query.setName("Search library");
-    query.setColour(TextEditor::backgroundColourId, motion::surface);
-    query.setColour(TextEditor::outlineColourId, motion::line);
-    query.setColour(TextEditor::focusedOutlineColourId, motion::teal);
-    query.setColour(TextEditor::textColourId, motion::text);
+    query.setFont(studio::mono(15));
     query.onTextChange = [this] { searchChanged(); };
     query.onEscapeKey = [this] { if (query.isEmpty()) { if (onClose) onClose(); } else query.clear(); };
     motion::styleList(results, "bank.items");
     results.setRowHeight(43);
     results.setModel(this);
     close.onClick = [this] { if (onClose) onClose(); };
-    apply.setColour(TextButton::buttonColourId, motion::teal);
-    apply.setColour(TextButton::textColourOffId, motion::darkText);
+    studio::primary(apply);
     apply.onClick = [this] { use(results.getSelectedRow(), false); };
     addChildComponent(block);
     addChildComponent(favourite); favourite.onClick=[this]{toggleHeart(results.getSelectedRow());};
@@ -211,7 +208,7 @@ void BankBrowser::showMotions(const String &destination, const String &currentMo
     favourite.setVisible(true);
     filter = {};
     query.setText({}, false);
-    query.setTextToShowWhenEmpty("Search this collection...", motion::dim);
+    query.setTextToShowWhenEmpty("Search this collection...", studio::theme(*this).dim);
     catalogue.reloadFavourites();
     categories.setChoices(motion::categories, filter.category);
     groups.setComponentID("bank.groups");
@@ -228,7 +225,7 @@ void BankBrowser::showProgressions() {
     block.setVisible(false);
     favourite.setVisible(false);
     query.setText({}, false);
-    query.setTextToShowWhenEmpty("Search patterns or variants...", motion::dim);
+    query.setTextToShowWhenEmpty("Search patterns or variants...", studio::theme(*this).dim);
     pattern = "i-VI-III-VII";
     groups.setComponentID("bank.patterns");
     groups.setName("bank.patterns");
@@ -369,10 +366,11 @@ void BankBrowser::resized() {
     empty.setBounds(results.getBounds().reduced(12));
 }
 void BankBrowser::paint(Graphics &g) {
-    g.fillAll(motion::chrome);
-    studio::caption(g,progressions?String("SKETCH   /   PROGRESSION BANK"):"PERFORMANCE BROWSER   /   TARGET: "+targetName.toUpperCase(),getLocalBounds().removeFromTop(16),studio::lavender);
-    for(auto well:wells) if(!well.isEmpty()) studio::surface(g,well);
-    auto foot=getLocalBounds().removeFromBottom(34);studio::caption(g,"SELECTION",foot.removeFromLeft(89));
-    g.setFont(studio::sans(24,true));g.setColour(studio::lavender);g.drawText(getNameForRow(results.getSelectedRow()),foot.withWidth(foot.getWidth()/2),Justification::centredLeft);
+    const auto &ui = studio::theme(*this);
+    g.fillAll(ui.bg);
+    ui.caption(g,progressions?String("SKETCH   /   PROGRESSION BANK"):"PERFORMANCE BROWSER   /   TARGET: "+targetName.toUpperCase(),getLocalBounds().removeFromTop(16),ui.accent);
+    for(auto well:wells) if(!well.isEmpty()) ui.surface(g,well);
+    auto foot=getLocalBounds().removeFromBottom(34);ui.caption(g,"SELECTION",foot.removeFromLeft(89));
+    g.setFont(studio::sans(24,true));g.setColour(ui.accent);g.drawText(getNameForRow(results.getSelectedRow()),foot.withWidth(foot.getWidth()/2),Justification::centredLeft);
 }
 } // namespace crest

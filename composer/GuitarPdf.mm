@@ -32,7 +32,7 @@ void printSheet(Graphics &g, const Sketch &sketch, int firstFret, LabelMode labe
     g.drawFittedText(sketch.name, 28, 37, 430, 34, Justification::centredLeft, 1);
     g.setFont(FontOptions(16.f));
     g.drawText(scaleTitle(sketch.scale), 458, 37, 306, 34, Justification::centredRight);
-    NeckMap{{28, 80, 736, 145}, firstFret}.draw(g, harmony::relativeMode(sketch.scale, sketch.scale.tonic), silentGrip, labels, true);
+    NeckMap{{28, 80, 736, 145}, firstFret}.draw(g, harmony::relativeMode(sketch.scale, sketch.scale.tonic), silentGrip, labels, nullptr);
     for (int i = 0; i < int(sketch.slots.size()); ++i)
         printChord(g, {28 + (i % 4) * 186, 243 + (i / 4) * 166, 178, 156}, sketch.slots[i], i, labels);
     g.setColour(Colour(0xff485b62));

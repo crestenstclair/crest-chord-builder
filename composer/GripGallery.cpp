@@ -2,16 +2,17 @@
 namespace crest {
 using namespace juce;
 void GripGallery::Match::paintButton(Graphics &g, bool hot, bool) {
-    studio::surface(g, getLocalBounds(), hot ? studio::cell : studio::panel, selected ? studio::lime : studio::line);
+    const auto &ui = studio::theme(*this);
+    ui.surface(g, getLocalBounds(), hot ? ui.cell : ui.panel, selected ? ui.accent : ui.line);
     auto r = getLocalBounds().reduced(12);
     auto head = r.removeFromTop(18);
-    studio::caption(g, studio::index(index + 1), head);
-    studio::caption(g, "MATCH", head, studio::dim, Justification::centredRight);
+    ui.caption(g, studio::index(index + 1), head);
+    ui.caption(g, "MATCH", head, ui.dim, Justification::centredRight);
     g.setFont(studio::sans(22, true));
-    g.setColour(studio::text);
+    g.setColour(ui.text);
     g.drawText(title, r.removeFromTop(34), Justification::centredLeft);
-    studio::caption(g, guitar::fretText(grip), r.removeFromBottom(18), studio::lime);
-    guitar::drawGrip(g, r, grip, root, labels, studio::lime);
+    ui.caption(g, guitar::fretText(grip), r.removeFromBottom(18), ui.accent);
+    guitar::drawGrip(g, r, grip, root, labels, ui.accent);
 }
 GripGallery::GripGallery() {
     setOpaque(true);
@@ -80,11 +81,12 @@ void GripGallery::resized() {
     }
 }
 void GripGallery::paint(Graphics &g) {
-    g.fillAll(studio::bg);
+    const auto &ui = studio::theme(*this);
+    g.fillAll(ui.bg);
     auto r = getLocalBounds();
-    studio::heading(g, r.removeFromTop(59), "GUITAR CHORDS   /   VOICINGS", "Choose a grip");
+    ui.heading(g, r.removeFromTop(59), "GUITAR CHORDS   /   VOICINGS", "Choose a grip");
     r.removeFromTop(12);
-    g.setColour(studio::text);
+    g.setColour(ui.text);
     g.setFont(studio::sans(20, true));
     g.drawText(String(int(matches.size())) + " matching grips", r.removeFromTop(34), Justification::centredLeft);
 }

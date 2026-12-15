@@ -14,7 +14,10 @@ def decode_clip(data, note_class, allow_rests=False):
         raise ValueError('Expected a sketch clip record')
     ppq = integer(data.get('ppq'), 480, 480, 'tick resolution')
     length = integer(data.get('ticks'), 1, 480 * 16384, 'clip length')
-    meter = integer(data.get('meter'), 3, 4, 'meter')
+    meter = (integer(data.get('meter'), 3, 6, 'meter'),
+             integer(data.get('denominator', 4), 4, 8, 'meter denominator'))
+    if meter not in ((4, 4), (3, 4), (6, 8), (5, 4)):
+        raise ValueError('Invalid meter')
     name = data.get('name')
     if not isinstance(name, str) or not name.strip() or len(name) > 128:
         raise ValueError('Invalid clip name')
@@ -52,8 +55,8 @@ def fill_session_slot(slot, record):
     slot.create_clip(length)
     clip = slot.clip
     clip.name = name
-    clip.signature_denominator = 4
-    clip.signature_numerator = meter
+    clip.signature_denominator = meter[1]
+    clip.signature_numerator = meter[0]
     if notes:
         clip.add_new_notes(notes)
 
@@ -119,8 +122,8 @@ def place_clip(song, data, note_class):
         track.create_midi_clip(start, length)
         created = next(c for c in track.arrangement_clips if c not in before and abs(c.start_time - start) < 1e-5)
         created.name = name
-        created.signature_denominator = 4
-        created.signature_numerator = meter
+        created.signature_denominator = meter[1]
+        created.signature_numerator = meter[0]
         created.add_new_notes(notes)
     except Exception:
         if created is not None:

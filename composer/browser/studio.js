@@ -8,10 +8,12 @@ import {
   putSlot, readBook, rest, slot, storageKey, tuning,
 } from "./book.js";
 import { audition, play, stop } from "./player.js";
-import { destination, header, keyboard, scaleBar, sketchPage } from "./views.js";
+import { destination, header, keyboard, scaleBar, sketchPage, statusBar } from "./views.js";
+import { appearance, cycleScene, paintTheme, randomTitle } from "./appearance.js";
+import { songDialog } from "./song.js";
 import { invert, pageSize, pickerPage, pickerResults, selected, startPicker, transpose, withBass } from "./picker.js";
 import { assigned, gallery, guitarPage, hearGrip, neck, saveGrip, workshop } from "./guitar.js";
-import { bank, forest, laneTools, more, performances, progression } from "./tools.js";
+import { allViews, bank, exportMenu, forest, laneTools, more, performances, progression } from "./tools.js";
 
 const $ = selector => document.querySelector(selector);
 const studio = $("#studio"), tools = $("#tools"), cardsPanel = $("#cards-panel");
@@ -56,16 +58,21 @@ function target(index, position = 0) {
     .findIndex(chord => chord.root % 12 === item()?.root % 12));
 }
 
+function remember(book, bind) {
+  if (state.history.length === 40) state.history.shift();
+  state.history.push({ book, bind });
+}
+
 function edit(change) {
   const before = structuredClone(state.book);
+  const beforeBind = state.bind;
   try {
     change(lane());
   } catch (error) {
     state.book = before;
     throw error;
   }
-  if (state.history.length === 40) state.history.shift();
-  state.history.push(before);
+  remember(before, state.bind === beforeBind ? undefined : beforeBind);
   resetPreview();
   stop();
   persist();
@@ -75,7 +82,9 @@ function edit(change) {
 function undo() {
   if (!state.history.length) return;
   stop();
-  state.book = state.history.pop();
+  const previous = state.history.pop();
+  state.book = previous.book;
+  if (previous.bind !== undefined) state.bind = previous.bind;
   target(state.book.active);
   persist();
   draw();
@@ -95,7 +104,8 @@ function renderContent() {
 function draw() {
   const scroll = $(".rows")?.scrollLeft ?? 0;
   const neckScroll = $(".neck-panel .neck-scroll")?.scrollLeft ?? 0;
-  studio.innerHTML = header(state) + renderContent();
+  paintTheme(document.documentElement, appearance(state.book.appearance));
+  studio.innerHTML = `<div id="chrome">${header(state)}</div>` + renderContent() + (state.page === "cards" ? "" : statusBar(state));
   if ($(".rows")) $(".rows").scrollLeft = scroll;
   if ($(".neck-panel .neck-scroll")) $(".neck-panel .neck-scroll").scrollLeft = neckScroll;
   cardsPanel.hidden = state.page !== "cards";
@@ -109,6 +119,7 @@ function navigate() {
   stop();
   library?.stopAudio();
   if (tools.open) tools.close();
+  if ($("#song").open) $("#song").close();
   if ($("#editor").open) $("#editor").close();
   resetPreview();
   const [hash, cardId] = location.hash.slice(1).split("/");
@@ -174,10 +185,7 @@ function openBuilder() {
   openChordEditor(builderChord(state.picker.chord), tuning, chord => commit(fromBuilderChord(chord)), {
     keyNotes: scaleNotes(lane().tonic % 12, scale), scaleName: scale.name,
     partName: `${lane().name} · Slot ${state.index+1}`, isNew: !item(),
-    toggleTheme: () => {
-      const root = document.documentElement;
-      root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
-    },
+    toggleTheme: switchMode,
   });
 }
 
@@ -214,7 +222,7 @@ function renderClip(row, midi = false) {
 
 function playLane(row, index) {
   library?.stopAudio();
-  play(renderClip(row), state.book.bpm, index);
+  play(renderClip(row), state.book.bpm, index, state.book.meter);
 }
 
 function previewStyle(button) {
@@ -256,6 +264,14 @@ function loadBook(book) {
     target(book.active);
   });
   location.hash = "sketch";
+}
+
+function newSong() {
+  songDialog("new", state.book, book => {
+    state.recipe = 0;
+    state.length = 4;
+    loadBook(book);
+  });
 }
 
 function loadFile(midi) {
@@ -338,7 +354,10 @@ function toolAction(action, button) {
   stop();
   switch (action) {
     case "load": return loadProgression(+button.dataset.value);
-    case "new": return loadBook(newBook());
+    case "new": return newSong();
+    case "gallery": return customize(action);
+    case "midi": return downloadMidi([renderClip(lane(), true).midi], lane().name);
+    case "clips": return saveClips();
     case "open": case "import-midi": return loadFile(action === "import-midi");
     case "save": return downloadJSON(state.book);
     case "export-guitar": return downloadJSON(guitarProject(state.book));
@@ -360,6 +379,44 @@ function toolAction(action, button) {
       row.perform = true;
     });
   }
+}
+
+// Replacing the whole workspace here would discard picker searches, drawn grips and live playback highlights.
+function applyAppearance(changes, undoable = true) {
+  if (undoable) remember(structuredClone(state.book));
+  Object.assign(state.book, changes);
+  persist();
+  paintTheme(document.documentElement, appearance(state.book.appearance));
+  $("#chrome").innerHTML = header(state);
+}
+
+function switchMode() {
+  const view = appearance(state.book.appearance);
+  view.light = !view.light;
+  applyAppearance({ appearance:view }, false);
+}
+
+function customize(mode) {
+  songDialog(mode, state.book, applyAppearance);
+}
+
+function goTo(page) {
+  window.history.pushState(null, "", `#${page}`);
+  navigate();
+}
+
+function route(act, button) {
+  tools.close();
+  if (["sketch", "guitar", "cards", "play-guitar"].includes(act)) return goTo(act === "play-guitar" ? "play" : act);
+  if (["new", "open", "import-midi", "export-guitar"].includes(act)) return toolAction(act, button);
+  if (["picker", "Discover", "Voicings", "Substitutions", "open-builder", "bank", "performance", "lane-settings"].includes(act))
+    goTo("sketch");
+  if (["picker", "Discover", "Voicings", "Substitutions"].includes(act)) {
+    selectSlot(state.book.active, state.index);
+    if (act !== "picker") pickerAction("group", { dataset:{ group:act } });
+    return;
+  }
+  action(button);
 }
 
 function pickerAction(action, button) {
@@ -391,11 +448,26 @@ function action(button) {
   const { act, lane: id, slot: position } = button.dataset;
   const index = id === undefined ? state.book.active : Number(id);
   if (act === "stop") { stop(); library?.stopAudio(); return; }
-  if (tools.contains(button) && !["choose-grip", "grip-page"].includes(act)) return toolAction(act, button);
+  if (tools.open && tools.contains(button)) {
+    if (button.hasAttribute("data-route")) return route(act, button);
+    if (!["choose-grip", "grip-page"].includes(act)) return toolAction(act, button);
+  }
   switch (act) {
     case "undo": return undo();
     case "play": return playLane(state.book.sketches[index], index);
     case "more": return show(more(state.book));
+    case "new": return newSong();
+    case "views": return show(allViews());
+    case "export": return show(exportMenu(state.book));
+    case "themes": case "gallery": return customize(act);
+    case "light": return switchMode();
+    case "random-title": return applyAppearance({ title:randomTitle(state.book.title) });
+    case "random-banner": {
+      const view = appearance(state.book.appearance);
+      view.scene = cycleScene(view.scene, 1 + Math.floor(Math.random() * (view.scene < 31 ? 30 : 7)));
+      return applyAppearance({ appearance:view });
+    }
+    case "open-builder": startPicker(state); draw(); return openBuilder();
     case "save": return downloadJSON(state.book);
     case "midi": return downloadMidi([renderClip(lane(), true).midi], lane().name);
     case "clips": return saveClips();
@@ -458,6 +530,10 @@ function handleKey(event) {
     return;
   }
   if (event.key === "Escape") { stop(); resetPreview(); draw(); }
+  if (event.code === "Space" && !event.target.closest("button,a")) {
+    event.preventDefault();
+    if (!event.repeat) document.body.classList.contains("running") ? stop() : $(".transport [data-act=play]").click();
+  }
   if (state.page === "play" && ["ArrowLeft","ArrowRight"].includes(event.key)) {
     event.preventDefault();
     step(event.key === "ArrowLeft" ? -1 : 1);
@@ -468,6 +544,10 @@ function handleKey(event) {
 
 function listen() {
   document.addEventListener("click", event => {
+    if (event.target.closest('.global a[aria-current]')) {
+      event.preventDefault();
+      return navigate();
+    }
     const button = event.target.closest("button[data-act]");
     if (!button) return;
     try { action(button); } catch (error) { notify(error.message || "Unable to apply this choice."); }

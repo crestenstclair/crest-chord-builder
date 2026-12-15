@@ -213,12 +213,13 @@ void roundTrip(const PerformanceRender& original) {
     check(bytes == performanceMidi(played), "File encoding is not stable across round trip");
 }
 
-void exerciseEachStyle(int meter) {
+void exerciseEachStyle(int signature) {
+    const int meter = signature == 6 ? 3 : signature;
     const std::vector<int> low{36, 40, 43, 47}, high{64, 67, 70};
     Slots slots{{low, double(meter)}, {{}, 0.5}, {high, meter - 0.5}, {{}, double(meter)}};
     std::set<Bytes> identities;
     for (const auto& style : performanceCatalog()) {
-        const auto played = renderPerformance(slots, style.id, 132, meter);
+        const auto played = renderPerformance(slots, style.id, 132, signature);
         check(played.totalTicks == 3 * meter * 480 && !played.notes.empty(), "Gesture changed duration or made no sound");
         int lastTick = -1;
         std::array<int, 128> released{};
@@ -234,7 +235,8 @@ void exerciseEachStyle(int meter) {
         }
         const auto bytes = performanceMidi(played);
         check(identities.insert(bytes).second, "Two presets produced identical playback");
-        check(bytes == performanceMidi(renderPerformance(slots, style.id, 132, meter)), "Style varies between audition and export");
+        check(bytes[33] == signature && bytes[34] == (signature == 6 ? 3 : 2), "Wrong MIDI time signature");
+        check(bytes == performanceMidi(renderPerformance(slots, style.id, 132, signature)), "Style varies between audition and export");
         roundTrip(played);
     }
 }
@@ -310,10 +312,12 @@ int main(int argc, char** argv) {
         if (argc == 2) checkIndexedBank(argv[1]);
         exerciseEachStyle(3);
         exerciseEachStyle(4);
+        exerciseEachStyle(5);
+        exerciseEachStyle(6);
         articulationIsAudible();
         repeatedKeysAndRounding();
         invalidInput();
-        std::cout << "Passed performance tests for " << performanceCatalog().size() << " styles in 3/4 and 4/4\n";
+        std::cout << "Passed performance tests for " << performanceCatalog().size() << " styles in all meters\n";
         return 0;
     } catch (const std::exception& e) {
         std::cerr << "Performance test failed: " << e.what() << '\n';

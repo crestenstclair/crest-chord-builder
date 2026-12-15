@@ -24,12 +24,13 @@ Editor::Editor(Processor &p) : AudioProcessorEditor(p), proc(p) {
     sketchControls();
     transportControls();
     pageControls();
+    workspaceControls();
     sync();
     if (LocalBank::defaultFolder().getChildFile("index.json").existsAsFile())
         loadBank();
     setResizable(true, true);
     setResizeLimits(1040, 690, 1900, 1250);
-    setSize(1232, 782);
+    setSize(1280, 800);
     startTimerHz(18);
 }
 Editor::~Editor() {
@@ -38,21 +39,18 @@ Editor::~Editor() {
     setLookAndFeel(nullptr);
 }
 void Editor::controls() {
-    for (auto *l : {&title, &workspace, &summary, &status, &detail, &tempoReadout})
+    for (auto *l : {&title, &summary, &status, &detail})
         addAndMakeVisible(*l);
-    title.setText("Parts Zoo", dontSendNotification);
-    workspace.setText("Sketch", dontSendNotification);
+    title.setText("crest", dontSendNotification);
     title.setBorderSize({});
-    labelStyle(title, 27, studio::text, true);
-    labelStyle(workspace, 18, ink::bright, true);
-    labelStyle(summary, 14, ink::accent, true);
-    labelStyle(status, 14, studio::dim);
-    labelStyle(detail, 19, studio::lime, true);
-    labelStyle(tempoReadout, 13, ink::accent);
+    title.setFont(studio::pixel(32));
+    labelStyle(summary, 13, look.dim);
+    labelStyle(status, 14, look.dim);
+    labelStyle(detail, 19, look.accent, true);
     addChildComponent(nowPlaying);
     nowPlaying.setComponentID("preview-chord");
     nowPlaying.setName("Now playing");
-    labelStyle(nowPlaying, 19, studio::aqua, true);
+    labelStyle(nowPlaying, 19, look.accent, true);
     for (auto *box : {&root, &mode, &progression, &motion, &meter, &length})
         addAndMakeVisible(*box);
     for (auto *b : {&play, &stop, &load, &clone, &undo, &add, &rest, &remove, &earlier, &later, &openGuitar,
@@ -78,8 +76,7 @@ void Editor::controls() {
     mode.setTooltip("Scale for degree pads and new chords");
     progression.setTooltip("Degree recipe, harmonized in the current scale");
     load.setTooltip("Replace this sketch with the selected progression; Undo restores it");
-    add.setColour(TextButton::buttonColourId, studio::lime);
-    add.setColour(TextButton::textColourOffId, studio::dark);
+    studio::primary(add);
     drag.setTooltip("Drag this button into Live. Save MIDI is the file-based equivalent.");
     clone.onClick = [this] { duplicateSketch(); };
     undo.onClick = [this] {
@@ -90,7 +87,7 @@ void Editor::controls() {
             book = std::move(*undoBook);
             undoBook.reset();
             slot = 0;
-            save(false);
+            save(Change::composition, false);
             selectSlot(0);
             updatePage();
             message("Edit undone.");
@@ -163,8 +160,8 @@ void Editor::transportControls() {
         book.bpm = int(bpm.getValue());
         save();
     };
-    meter.addItem("3/4", 3);
-    meter.addItem("4/4", 4);
+    for (auto m : composer::meters)
+        meter.addItem(m.label(), m.id);
     meter.onChange = [this] {
         book.meter = meter.getSelectedId();
         save();
@@ -192,6 +189,8 @@ void Editor::transportControls() {
     };
 }
 void Editor::sync() {
+    song.setVisible(false);
+    viewIndex.setVisible(false);
     activePage = Page::sketch;
     closeBank(); // Host recall can replace both the lane and its name mid-browse.
     auto state = proc.snapshot();
@@ -206,7 +205,7 @@ void Editor::sync() {
     picker = false;
     updatePage();
 }
-bool Editor::save(bool undoable) {
+bool Editor::save(Change change, bool undoable) {
     if (!proc.commit(book, generation)) {
         sync();
         message("The host restored a different sketchbook.");
@@ -216,7 +215,12 @@ bool Editor::save(bool undoable) {
         undoBook = std::move(saved);
     saved = book;
     ++generation;
-    refresh();
+    if (change == Change::appearance) {
+        refreshTheme();
+        undo.setEnabled(undoBook.has_value());
+        grid.update(book, slot);
+        repaint();
+    } else refresh();
     return true;
 }
 void Editor::timerCallback() {
@@ -236,6 +240,8 @@ void Editor::timerCallback() {
 void Editor::startPreview(const composer::PerformanceRender &played, StringArray names, int lane, int firstSlot) {
     jassert(played.slotStarts.size() == size_t(names.size()));
     previewId = proc.audition.submit(played);
+    previewBpm = played.bpm;
+    previewMeter = played.beatsPerBar;
     previewNames = std::move(names);
     previewLane = lane;
     previewFirstSlot = firstSlot;
@@ -249,6 +255,11 @@ void Editor::updatePreviewDisplay() {
     const auto cursor = proc.audition.cursor();
     const bool showing = cursor.preview == previewId && isPositiveAndBelow(cursor.slot, previewNames.size());
     const String name = showing ? previewNames[cursor.slot] : String{};
+    const auto meterInfo = composer::timeSignature(previewMeter);
+    const double beat = showing ? proc.audition.seconds() * previewBpm * meterInfo.denominator / 240. : 0.;
+    position.setText(String(1 + int(beat) / meterInfo.numerator).paddedLeft('0', 3) + ":" +
+                     studio::index(1 + int(beat) % meterInfo.numerator) + ":" + studio::index(int(beat * 100) % 100),
+                     dontSendNotification);
     // The snapshot names describe the audio even if the user edits the lane during playback.
     int column = -1;
     if (showing && isPositiveAndBelow(previewLane, laneCount)) {
@@ -328,6 +339,7 @@ void Editor::refreshSlots() {
     }
 }
 void Editor::refresh() {
+    refreshTheme();
     refreshSlots();
     refreshBank();
     root.setSelectedId(sketch().scale.tonic % 12 + 1, dontSendNotification);
@@ -338,6 +350,7 @@ void Editor::refresh() {
     meter.setSelectedId(book.meter, dontSendNotification);
     refreshPalette();
     updateFooter();
+    updatePage();
     try {
         clip = render(sketch(), proc.tempo(book), book.meter);
     } catch (const std::exception &e) {
@@ -349,8 +362,8 @@ void Editor::refresh() {
     drag.setEnabled(audible);
     updateSendButton();
     writeMidi.setEnabled(audible);
-    summary.setText("PERFORMANCE    /    " + String(clip.notes.size()) + " NOTES    /    " +
-                        String(double(clip.totalTicks) / composer::performancePPQ / book.meter, 2) + " BARS",
+    summary.setText(String(clip.notes.size()) + " NOTES   /   " +
+                        String(double(clip.totalTicks) / composer::performancePPQ / composer::timeSignature(book.meter).quarters(), 2) + " BARS",
                     dontSendNotification);
     repaint();
 }

@@ -18,31 +18,27 @@ void place(TextButton &b, Rectangle<int> &row, int w) { b.setBounds(row.removeFr
 void ChordWorkshop::Variant::paintButton(Graphics &g, bool hot, bool) {
     auto r = getLocalBounds();
     bool selected = getToggleState();
-    Colour accent = inKey ? studio::mint : studio::peach;
-    studio::surface(g, r,
-                    selected ? studio::lime
-                    : hot    ? studio::panel
-                             : studio::cell,
-                    selected ? studio::lime : accent);
+    const auto &ui = studio::theme(*this);
+    Colour accent = inKey ? ui.accent : ui.peach;
+    ui.surface(g, r, selected ? ui.fill : hot ? ui.panel : ui.cell, selected ? ui.fill : accent);
     if (!inKey && !selected) {
         Path outline, dashes;
         outline.addRoundedRectangle(r.toFloat().reduced(.5f), 6);
         float lengths[]{4, 4};
         PathStrokeType(1.6f).createDashedStroke(dashes, outline, lengths, 2);
-        g.setColour(studio::panel);
+        g.setColour(ui.panel);
         g.fillPath(dashes);
     }
-    auto txt = selected ? studio::dark : accent;
+    auto txt = selected ? ui.onFill : accent;
     g.setColour(txt);
     g.setFont(studio::sans(18, true));
     g.drawText(getButtonText(), r.removeFromTop(r.getHeight() * 6 / 10), Justification::centredBottom);
-    studio::caption(g, inKey ? "In key" : "Out of key", r, txt, Justification::centred);
+    ui.caption(g, inKey ? "In key" : "Out of key", r, txt, Justification::centred);
 }
 ChordWorkshop::ChordWorkshop() {
     for (auto *b : {&scaleTab, &neckTab, &clear, &back, &apply})
         addAndMakeVisible(*b);
-    apply.setColour(TextButton::buttonColourId, studio::lime);
-    apply.setColour(TextButton::textColourOffId, studio::dark);
+    studio::primary(apply);
     back.onClick = [this] {
         if (onBack)
             onBack();
@@ -242,12 +238,13 @@ void ChordWorkshop::resized() {
         v->setBounds(variantCell(v->degree, v->row).reduced(3));
 }
 void ChordWorkshop::paint(Graphics &g) {
+    const auto &ui = studio::theme(*this);
     for (auto r : {identity, controls, edit, footer})
-        studio::surface(g, r);
+        ui.surface(g, r);
     auto id = identity.reduced(15);
-    studio::caption(g, context, id.removeFromTop(17), studio::lavender);
-    g.setFont(studio::sans(38, true));
-    g.setColour(studio::text);
+    ui.caption(g, context, id.removeFromTop(17), ui.accent);
+    g.setFont(studio::pixel(38));
+    g.setColour(ui.text);
     String name = chord.pitches.empty() ? String("No notes") : String(chord.name);
     int width = GlyphArrangement::getStringWidthInt(g.getCurrentFont(), name) + 22;
     g.drawText(name, id.removeFromLeft(width), Justification::centredLeft);
@@ -256,10 +253,10 @@ void ChordWorkshop::paint(Graphics &g) {
         if (pc >= 0)
             formula.add(interval(pc));
     g.setFont(studio::mono(20));
-    g.setColour(studio::mint);
+    g.setColour(ui.accent);
     g.drawText(formula.joinIntoString(" · "), id, Justification::centredLeft);
     g.setFont(studio::sans(16));
-    g.setColour(studio::dim);
+    g.setColour(ui.dim);
     g.drawText(guitar::scaleTitle(scale) + "   ·   intervals from " + harmony::noteName(root),
                clear.getBounds().withX(240).withRight(clear.getX()), Justification::centred);
     auto labels = controls.reduced(15, 9);
@@ -267,29 +264,29 @@ void ChordWorkshop::paint(Graphics &g) {
         g.drawText(label, labels.removeFromTop(44), Justification::centredLeft);
     auto e = edit.reduced(15);
     g.setFont(studio::sans(24, true));
-    g.setColour(studio::text);
+    g.setColour(ui.text);
     g.drawText(fretboard ? "Fretboard" : "Intervals", e.removeFromTop(31), Justification::centredLeft);
     if (fretboard) {
-        g.setColour(studio::bg);
+        g.setColour(ui.bg);
         g.fillRect(neckBounds);
         guitar::NeckMap{neckBounds.toFloat(), 0}.draw(g, harmony::relativeMode(scale, root),
                                                       grip.value_or(guitar::silentGrip), guitar::LabelMode::intervals,
-                                                      false);
+                                                      &ui);
     } else {
         constexpr const char *groups[]{"Raised", "Natural", "Lowered", "Alternate"};
         for (int i = 0; i < 4; ++i)
-            studio::caption(g, groups[i], variantCell(0, i).withX(e.getX()).withWidth(110));
+            ui.caption(g, groups[i], variantCell(0, i).withX(e.getX()).withWidth(110));
         for (int i = 0; i < 7; ++i)
-            studio::caption(g, String(i + 1), variantCell(i, 0).translated(0, -24).withHeight(24), studio::text,
+            ui.caption(g, String(i + 1), variantCell(i, 0).translated(0, -24).withHeight(24), ui.text,
                             Justification::centred);
-        studio::caption(g, "SOLID  /  IN KEY      DASHED  /  OUT OF KEY      FILLED  /  SELECTED",
+        ui.caption(g, "SOLID  /  IN KEY      DASHED  /  OUT OF KEY      FILLED  /  SELECTED",
                         edit.reduced(15, 0).removeFromBottom(24));
     }
     auto foot = footer.reduced(15, 8);
-    studio::caption(g, String::fromUTF8("CURRENT GRIP   /   BASS → TREBLE"), foot.removeFromTop(20));
+    ui.caption(g, String::fromUTF8("CURRENT GRIP   /   BASS → TREBLE"), foot.removeFromTop(20));
     g.setFont(studio::mono(20));
-    g.setColour(studio::text);
+    g.setColour(ui.text);
     g.drawText(grip ? guitar::fretText(*grip) : "No grip", foot.removeFromTop(28), Justification::centredLeft);
-    studio::caption(g, String::fromUTF8("Open strings allowed · standard six-string tuning"), foot);
+    ui.caption(g, String::fromUTF8("Open strings allowed · standard six-string tuning"), foot);
 }
 } // namespace crest

@@ -1,10 +1,12 @@
 # Crest Composer
 
-A MIDI composition tool for writing chord progressions, trying guitar fingerings and playing from chord sheets. New instances open on an empty **Sketch**. Existing sets recall their own lanes. The [Parts Zoo frames](https://www.figma.com/design/g6HagNGqGMzCB7zsDxxsE7/Parts-Zoo?node-id=59-9719) guide the layout; example notes in those frames are not startup content.
+A MIDI composition tool for writing chord progressions, trying guitar fingerings and playing from chord sheets. New instances open on an empty **Sketch**. Existing sets recall their own lanes. The [terminal workspace](https://www.figma.com/design/E5NKIADXhokkjiM1rmT1tq/?node-id=3-2) shares its theme palettes and banner artwork with [Composer for the web](browser/README.md).
 
 [Sketch](../docs/composer-pages/workspace/example-sketch.png) · [Chord builder](../docs/composer-pages/workspace/example-builder.png) · [Guitar Chords](../docs/composer-pages/workspace/example-guitar-chords.png) · [Play Guitar](../docs/composer-pages/workspace/example-play-guitar.png) · [All screens](../docs/composer-pages/workspace/README.md)
 
 ## Use in Live
+
+**New song:** choose a title, key, scale, tempo and meter (4/4, 3/4, 6/8 or 5/4). **Host BPM** follows Live’s tempo; entering a local tempo turns sync off. **Cancel** discards the preview. **Create song** starts empty and can be undone. Use **Themes** or **Gallery** to change the current song’s appearance. Live saves the title, scene and colors with the project.
 
 **Start a sketch:** choose a key and click **Load** for a progression, or click the first `+` to choose a chord. **Chord builder** edits its root, quality, bass or individual intervals. **Fretboard** lets you draw the grip directly. **Back to Sketch** discards the draft; applying commits it as one undoable edit.
 
@@ -32,11 +34,11 @@ Open **Play Guitar** in the top navigation to see one aligned row for each used 
 
 ### Set a performance on a Sketch row
 
-Open **Sketch** inside Crest Composer. Next to each row name is a **Performance…** button. On **Sketch 2**, for example, click that button, audition a performance, then click **Apply to Sketch 2**. The row now shows the assigned name. Click its **▶** to play its progression. A selection made on an empty row is remembered for the chords you add later. To remove the performance, click its name and choose **Block chords**.
+Click the performance name under a row name (initially **Block chords**). On **Sketch 2**, for example, audition a performance, then click **Apply to Sketch 2**. Click its **▶** to play its progression. A selection made on an empty row is remembered for the chords you add later. To remove the performance, click its name and choose **Block chords**.
 
 Each row saves its own choice. Scaler Performance phrases advance through chord changes and rests. Row playback, MIDI export, and **Send Sketch Clips** use that row's performed notes.
 
-During preview, the header beside **Stop** shows the current chord name (or **Rest**). A lime highlight follows its slot in the Sketch row and the destination strip, independently of which slot you are editing.
+During preview, **Position** tracks playback and the status bar shows the current chord name (or **Rest**). A highlight follows its slot independently of which slot you are editing.
 
 ### Preview through an Ableton instrument preset
 
@@ -67,7 +69,7 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 5. The row's performance button and the footer **Performances** button open **Expressions → Performances → All subgroups**. On this Mac that opens all **233 Scaler 3 Performances across 13 groups**. Type a name, or narrow the list by subgroup. Click a result to audition, then the **Apply to** button naming your sketch. The adjacent footer dropdown selects Crest’s built-ins or the template already applied to the lane. [Browse and tag coverage](Motions.md).
 6. Drag **Drag MIDI to DAW** onto a Live MIDI track or click **Save MIDI…**. The Main Track is optional; every sketch renders directly.
 
-**Try it:** A / Natural minor → Minor loop → Load → click slot 1 and double-click Am9 → Sketch 1's **Performance…** button → search **Accento** → **Apply to Sketch 1** → click the row's **▶**.
+**Try it:** A / Natural minor → Minor loop → Load → click slot 1 and double-click Am9 → **Performances** → search **Accento** → **Apply to Sketch 1** → click the row's **▶**.
 
 ## Banks and guitar parts
 

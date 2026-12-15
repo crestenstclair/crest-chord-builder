@@ -33,7 +33,9 @@ var clipRecord(const Sketch &sketch, int index, double bpm, int meter) {
     auto obj = std::make_unique<DynamicObject>();
     obj->setProperty("ppq", composer::performancePPQ);
     obj->setProperty("ticks", clip.totalTicks);
-    obj->setProperty("meter", clip.beatsPerBar);
+    const auto signature = composer::timeSignature(clip.beatsPerBar);
+    obj->setProperty("meter", signature.numerator);
+    obj->setProperty("denominator", signature.denominator);
     obj->setProperty("name", clipLabel(sketch, index));
     obj->setProperty("notes", var(std::move(rows)));
     return var(obj.release());

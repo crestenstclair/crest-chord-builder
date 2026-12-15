@@ -77,7 +77,7 @@ void drawGrip(Graphics &g, Rectangle<int> box, const Grip &grip, int root, Label
         return;
     const float x = body.getCentreX() + gutter / 2 - 2.5f * gap;
     const float h = std::min(gap * 1.12f, gridHeight / rows), top = body.getCentreY() - h * rows * .5f;
-    const auto guide = ink == studio::lime ? studio::dim : ink;
+    const auto guide = ink.withMultipliedAlpha(.8f);
     g.setColour(guide);
     g.setFont(studio::mono(jlimit(10.f, 16.f, labelHeight * .85f)));
     // A wide freestyle stretch may span 24 rows. Use exact frets per string rather than overlap the guides.
@@ -161,10 +161,11 @@ void drawString(Graphics &g, const NeckMap &map, int string, const std::array<bo
     }
 }
 } // namespace
-void NeckMap::draw(Graphics &g, const harmony::ModalView &view, const Grip &grip, LabelMode mode, bool paper) const {
+void NeckMap::draw(Graphics &g, const harmony::ModalView &view, const Grip &grip, LabelMode mode, const studio::Theme *screen) const {
+    const bool paper = screen == nullptr;
     const NeckInk ink =
         paper ? NeckInk{Colours::black, Colour(0xffaab5b9), Colour(0xffe8eff1), Colour(0xffa0d5d1), {}, {}}
-              : NeckInk{studio::text, studio::line, studio::cell, studio::plum, studio::lime, studio::dark};
+              : NeckInk{screen->text, screen->line, screen->cell, screen->tint, screen->fill, screen->onFill};
     std::array<String, 12> labels;
     for (int pc = 0; pc < 12; ++pc)
         labels[pc] = String(mode == LabelMode::notes ? view.notes[pc] : view.intervals[pc])

@@ -164,7 +164,7 @@ export function guitarPage(state) {
       ${practice ? '<small class="end">Frets 00–24 &nbsp; / &nbsp; Standard E A D G B E</small>' :
         btn("frets", upper ? "Frets 12–24" : "Frets 0–12", 'class="end"')}</div>
       ${neck(state, root, grip, !practice)}
-      ${practice ? "" : "<small>Lime &nbsp; / &nbsp; sounding notes &nbsp; &nbsp; · &nbsp; Click a fret to pin</small>"}
+      ${practice ? "" : "<small>Filled &nbsp; / &nbsp; sounding notes &nbsp; &nbsp; · &nbsp; Click a fret to pin</small>"}
       </div>${practice ? "" : gripPanel(state, work)}
     </div>
     ${content || `<div class="panel empty"><h2>No chords yet</h2><p>Load a progression or add a chord in Sketch to start a sheet.</p><a href="#sketch">Open Sketch →</a></div>`}`;

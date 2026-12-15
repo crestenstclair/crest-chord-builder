@@ -21,6 +21,9 @@ void Palette::setContext(harmony::Scale scale, int degree, std::vector<int> prev
 void Palette::openSlotPicker() {
     content->picker.open();
 }
+void Palette::openDiscover() {
+    content->picker.open(false);
+}
 std::optional<harmony::Chord> Palette::selectedChord() const {
     return content->state.selected ? content->state.selected->sound : std::nullopt;
 }

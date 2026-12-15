@@ -152,11 +152,7 @@ class SlotSuggestions : public juce::Component {
         pageButton.onClick = [this] { ++page; refresh(); };
         search.setComponentID("find-chord");
         search.setName("Find any Chord");
-        search.setTextToShowWhenEmpty("Find any Chord", studio::dim);
-        search.setColour(juce::TextEditor::backgroundColourId, studio::bg);
-        search.setColour(juce::TextEditor::outlineColourId, studio::line);
-        search.setColour(juce::TextEditor::focusedOutlineColourId, studio::aqua);
-        search.setFont(juce::FontOptions(13.f));
+        search.setFont(studio::mono(15));
         search.setIndents(8, 3);
         search.setInputRestrictions(48);
         search.onTextChange = [this] { page=0; refresh(); };
@@ -203,9 +199,9 @@ class SlotSuggestions : public juce::Component {
         search.setText({}, false);
         refresh();
     }
-    void open() {
+    void open(bool variationsTab = true) {
         search.setText({}, false);
-        showTab(true);
+        showTab(variationsTab);
     }
     void resized() override {
         auto area = getLocalBounds();
@@ -224,11 +220,15 @@ class SlotSuggestions : public juce::Component {
         for(int i=0;i<int(cards.size());++i) cards[i].setBounds(grid(i));
         for(int i=0;i<int(bubbles.size());++i) bubbles[i].setBounds(grid(i));
     }
+    void lookAndFeelChanged() override {
+        const auto &ui = studio::theme(*this);
+        search.setTextToShowWhenEmpty("Find any chord", ui.dim);
+        search.applyColourToAllText(ui.text);
+    }
     void paint(Graphics &g) override {
-        g.fillAll(studio::bg);
-        g.setColour(studio::dim);
-        g.setFont(juce::FontOptions(12.f));
-        studio::caption(g,isVariations ? "VOICING" : "DISCOVER",voicingLabel);
+        const auto &ui = studio::theme(*this);
+        g.fillAll(ui.bg);
+        ui.caption(g,isVariations ? "VOICING" : "DISCOVER",voicingLabel);
         if (noResults)
             g.drawText("No chord found. Try a symbol such as F#m7 or Bbmaj9.", getLocalBounds(),
                        Justification::centred);

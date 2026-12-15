@@ -30,8 +30,9 @@ juce_add_plugin(CrestComposer COMPANY_NAME "Crest" ${composer_identity}
     FORMATS VST3 IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT TRUE
     VST3_CATEGORIES Instrument Tools EDITOR_WANTS_KEYBOARD_FOCUS TRUE COPY_PLUGIN_AFTER_BUILD FALSE)
 juce_add_binary_data(ComposerFonts NAMESPACE ComposerFonts SOURCES
-    fonts/DMSans-Regular.ttf fonts/DMSans-Bold.ttf fonts/IBMPlexMono-Medium.ttf)
-target_sources(CrestComposer PRIVATE WorkspaceStyle.cpp)
+    fonts/PixelifySans-SemiBold.ttf fonts/IBMPlexMono-Medium.ttf fonts/IBMPlexMono-SemiBold.ttf
+    fonts/MaterialIcons-Regular.ttf browser/workspace.json browser/banners.json)
+target_sources(CrestComposer PRIVATE WorkspaceStyle.cpp SongDialog.cpp)
 target_link_libraries(CrestComposer PRIVATE ComposerFonts)
 target_sources(CrestComposer PRIVATE Processor.cpp Editor.cpp EditorPages.cpp EditorLayout.cpp EditorFiles.cpp SketchGrid.cpp InstrumentStrip.cpp BoundKeys.cpp Palette.cpp ColorRecipes.cpp BankBrowser.cpp LocalBank.cpp Sketch.cpp Audition.cpp GuitarBridge.cpp Performance.cpp Harmony.cpp)
 target_include_directories(CrestComposer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -42,7 +43,8 @@ target_link_libraries(CrestComposer PRIVATE juce::juce_audio_processors PUBLIC j
 if(APPLE)
     include(../cmake/CrestLicenses.cmake)
     crest_juce_notices(CrestComposer_VST3 "${juce_root}")
-    crest_notice(CrestComposer_VST3 "fonts/DMSans-OFL.txt" "DMSans-OFL.txt")
+    crest_notice(CrestComposer_VST3 "fonts/PixelifySans-OFL.txt" "PixelifySans-OFL.txt")
+    crest_notice(CrestComposer_VST3 "fonts/MaterialIcons-LICENSE.txt" "MaterialIcons-LICENSE.txt")
     crest_notice(CrestComposer_VST3 "fonts/IBMPlexMono-OFL.txt" "IBMPlexMono-OFL.txt")
     add_custom_command(TARGET CrestComposer_VST3 POST_BUILD
         COMMAND /usr/bin/codesign --force --sign - "$<TARGET_BUNDLE_DIR:CrestComposer_VST3>" VERBATIM)
