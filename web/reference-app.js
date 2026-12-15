@@ -66,7 +66,7 @@ function applyJSON(source) {
 function render() {
   const { project, ui } = current;
   document.documentElement.dataset.theme = ui.theme;
-  root.innerHTML = `<header class="reference-header"><h1>${esc(project?.title ?? "Crest Chord Reference")}</h1><output class="reference-status ${saveError ? "error" : ""}" role="status">${esc(hostStatus)}</output><button data-reference="configure" class="outlined">Project JSON</button></header>`;
+  root.innerHTML = `<header class="reference-header"><h1>${esc(project?.title ?? "Crest Chord Reference")}</h1><output class="reference-status ${saveError ? "error" : ""}" role="status">${esc(hostStatus)}</output><button data-reference="license" class="quiet">License & source</button><button data-reference="configure" class="outlined">Project JSON</button></header>`;
   if (!project) {
     root.insertAdjacentHTML("beforeend", '<section class="reference-empty"><h2>Your guitar parts, inside your Live set</h2><p>Paste your project JSON once. Every instance keeps its own copy.</p><button class="primary" data-reference="configure">Paste project JSON</button></section>');
     return;
@@ -86,6 +86,7 @@ function render() {
 root.addEventListener("click", (event) => {
   const target = event.target.closest("[data-reference]");
   if (!target) return;
+  if (target.dataset.reference === "license") return document.querySelector("#reference-license").showModal();
   if (target.dataset.reference === "configure") return configure();
   if (target.dataset.reference === "labels") current.ui.labels = target.dataset.value;
   else if (target.dataset.reference === "theme") current.ui.theme = current.ui.theme === "dark" ? "light" : "dark";

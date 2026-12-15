@@ -17,8 +17,6 @@ else()
     FetchContent_MakeAvailable(JUCE)
     FetchContent_GetProperties(JUCE SOURCE_DIR CREST_JUCE_ROOT)
 endif()
-include(cmake/Licenses.cmake)
-
 if(NOT EXISTS "${CMAKE_CURRENT_BINARY_DIR}/web.zip")
     message(FATAL_ERROR "Package the web assets first: npm run build:plugin")
 endif()
@@ -46,6 +44,22 @@ target_compile_definitions(CrestChordReference PUBLIC
     JUCE_REPORT_APP_USAGE=0)
 target_link_libraries(CrestChordReference PRIVATE ReferenceWebAssets juce::juce_audio_utils juce::juce_gui_extra
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+if(APPLE)
+    include(../cmake/CrestLicenses.cmake)
+    set(target CrestChordReference_VST3)
+    crest_juce_notices(${target} "${CREST_JUCE_ROOT}")
+    set(codecs "${CREST_JUCE_ROOT}/modules/juce_audio_formats/codecs")
+    crest_notice(${target} "${codecs}/flac/Flac Licence.txt" "FLAC.txt")
+    crest_notice(${target} "${codecs}/oggvorbis/Ogg Vorbis Licence.txt" "OggVorbis.txt")
+    set(web "${CMAKE_CURRENT_SOURCE_DIR}/../dist")
+    crest_notice(${target} "${web}/vendor/marked.LICENSE.md" "Marked.md")
+    crest_notice(${target} "${web}/vendor/vexflow.LICENSE" "VexFlow.txt")
+    crest_notice(${target} "${web}/vendor/Go.LICENSE.txt" "Go.txt")
+    crest_notice(${target} "${web}/Bravura-OFL.txt" "Bravura-OFL.txt")
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND /usr/bin/codesign --force --sign - "$<TARGET_BUNDLE_DIR:${target}>" VERBATIM)
+endif()
 
 enable_testing()
 juce_add_console_app(reference_state_tests PRODUCT_NAME "Chord Reference State Tests")

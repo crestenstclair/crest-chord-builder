@@ -8,6 +8,12 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const dist = path.join(root, "dist");
 await rm(dist, { recursive: true, force: true });
 await cp(path.join(root, "web"), dist, { recursive: true });
+await cp(path.join(root, "LICENSE"), path.join(dist, "LICENSE.txt"));
+let notice = await readFile(path.join(root, "NOTICE"), "utf8");
+if (process.env.GITHUB_REPOSITORY && process.env.GITHUB_SHA) {
+  notice += `\nSource for this build: https://github.com/${process.env.GITHUB_REPOSITORY}/tree/${process.env.GITHUB_SHA}\n`;
+}
+await writeFile(path.join(dist, "NOTICE.txt"), notice);
 await mkdir(path.join(dist, "engine"), { recursive: true });
 await mkdir(path.join(dist, "vendor"), { recursive: true });
 await cp(path.join(root, "node_modules/marked/lib/marked.esm.js"), path.join(dist, "vendor/marked.js"));
@@ -33,6 +39,12 @@ execFileSync(
 const goRoot = execFileSync("go", ["env", "GOROOT"], {
   encoding: "utf8",
 }).trim();
+// Homebrew installs the Go notice next to libexec rather than inside it.
+const goLicense = await readFile(path.join(goRoot, "LICENSE")).catch((error) => {
+  if (error.code !== "ENOENT") throw error;
+  return readFile(path.join(goRoot, "../LICENSE"));
+});
+await writeFile(path.join(dist, "vendor/Go.LICENSE.txt"), goLicense);
 await cp(
   path.join(goRoot, "lib/wasm/wasm_exec.js"),
   path.join(dist, "engine/wasm_exec.js"),

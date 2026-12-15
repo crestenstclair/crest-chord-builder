@@ -37,7 +37,8 @@ from the nut, including with a capo. The window is resizable.
 
 Requires Node.js 20+, Go 1.26, Python 3, CMake 3.22+, and Apple's Command Line Tools.
 The build fetches pinned JUCE 8.0.12 unless `CREST_JUCE_SOURCE` points to an existing
-checkout. Review [third-party licensing](THIRD_PARTY.md) before redistribution.
+checkout. Crest Chord Reference is [AGPL-3.0-only](../LICENSE). See
+[third-party notices and corresponding source](THIRD_PARTY.md).
 
 ```sh
 npm ci
@@ -46,7 +47,7 @@ ctest --test-dir plugin/build --output-on-failure
 npm run install:plugin
 ```
 
-An existing installation is backed up under `output/plugin-backups/` first.
+An existing installation is backed up under `~/Library/Application Support/Crest Chord Reference/Backups/` first.
 The built bundle is at
 `plugin/build/CrestChordReference_artefacts/Release/VST3/Crest Chord Reference.vst3`.
 `CREST_BUILD_JOBS` optionally controls build parallelism (default 4).

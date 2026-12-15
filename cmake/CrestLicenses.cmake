@@ -1,0 +1,25 @@
+# Stage each notice as a bundle resource before signing, including direct CMake builds.
+function(crest_notice target source name)
+    set(copy "${CMAKE_CURRENT_BINARY_DIR}/licenses/${name}")
+    configure_file("${source}" "${copy}" COPYONLY)
+    set_source_files_properties("${copy}" PROPERTIES
+        HEADER_FILE_ONLY TRUE MACOSX_PACKAGE_LOCATION "Resources/Licenses")
+    target_sources(${target} PRIVATE "${copy}")
+    # A notice-only change must also trigger the post-link signature.
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${copy}")
+endfunction()
+
+function(crest_juce_notices target juce_root)
+    set(root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/..")
+    set(modules "${juce_root}/modules")
+    crest_notice(${target} "${root}/LICENSE" "LICENSE.txt")
+    crest_notice(${target} "${root}/NOTICE" "NOTICE.txt")
+    crest_notice(${target} "${root}/plugin/THIRD_PARTY.md" "README.md")
+    crest_notice(${target} "${juce_root}/LICENSE.md" "JUCE.md")
+    crest_notice(${target} "${modules}/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt" "VST3.txt")
+    crest_notice(${target} "${modules}/juce_core/zip/zlib/LICENSE" "zlib.txt")
+    crest_notice(${target} "${modules}/juce_graphics/fonts/harfbuzz/COPYING" "HarfBuzz.txt")
+    crest_notice(${target} "${modules}/juce_graphics/unicode/sheenbidi/LICENSE" "SheenBidi.txt")
+    crest_notice(${target} "${modules}/juce_graphics/image_formats/pnglib/LICENSE" "libpng.txt")
+    crest_notice(${target} "${modules}/juce_graphics/image_formats/jpglib/README" "libjpeg.txt")
+endfunction()

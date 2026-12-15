@@ -18,5 +18,7 @@
 #reference-config footer { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 #reference-config footer span { flex: 1; }
 #reference-config-error { color: var(--outside); }
+#reference-license { width: min(520px, 90vw); padding: 24px; overflow-wrap: anywhere; }
+#reference-license p { margin: 14px 0; }
 @media (max-width: 700px) { .reference-controls .segmented { margin-left: 0; } }
 @media print { .reference-header, .reference-controls { display: none; } .reference-app #reference-root { padding: 0; } }

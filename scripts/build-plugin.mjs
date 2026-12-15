@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,10 +13,5 @@ if (process.env.CREST_JUCE_SOURCE) args.push(`-DCREST_JUCE_SOURCE=${process.env.
 run("cmake", args);
 run("cmake", ["--build", build, "--parallel", process.env.CREST_BUILD_JOBS || "4"]);
 const bundle = path.join(build, "CrestChordReference_artefacts/Release/VST3/Crest Chord Reference.vst3");
-if (process.platform === "darwin" && existsSync(bundle)) {
-  const licenses = path.join(bundle, "Contents/Resources/Licenses");
-  mkdirSync(licenses, { recursive: true });
-  cpSync(path.join(build, "licenses"), licenses, { recursive: true });
-  run("codesign", ["--force", "--deep", "--sign", "-", bundle]);
-}
+if (process.platform === "darwin") run("codesign", ["--verify", "--deep", "--strict", bundle]);
 console.log(`Built: ${bundle}`);

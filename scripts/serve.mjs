@@ -11,6 +11,7 @@ const types = {
   ".wasm": "application/wasm",
   ".json": "application/json",
   ".svg": "image/svg+xml",
+  ".txt": "text/plain; charset=utf-8",
 };
 const port = Number(process.env.PORT || 4173);
 http

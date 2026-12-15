@@ -1,0 +1,26 @@
+Crest Composer, Crest Chord Reference and Crest Chord Builder
+Copyright (C) 2026 cresten and contributors
+SPDX-License-Identifier: AGPL-3.0-only
+
+You may redistribute and modify these programs under version 3 of the
+GNU Affero General Public License, as published by the Free Software
+Foundation. They come WITHOUT ANY WARRANTY, including the implied
+warranties of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+See LICENSE in the source tree, LICENSE.txt in the web build or
+Contents/Resources/Licenses/LICENSE.txt inside either VST3 bundle.
+https://www.gnu.org/licenses/agpl-3.0.html
+
+Source, build scripts and installation instructions:
+https://github.com/crestenstclair/crest-chord-builder
+
+This grant covers the Crest software in composer/, plugin/, web/, cmd/,
+engine/, scripts/, cmake/ and test/, and its build and dependency files.
+It includes the Crest Chord Reference 1.0.0 code and embedded web app
+from commit 2e38da55cd3c10f453d5cea481e5275cf0a13ec8.
+It does not license personal projects, recordings, browser captures or
+other unrelated material in the repository.
+
+Third-party components retain their own copyrights and licenses. The
+plug-ins use JUCE under AGPLv3. JUCE is copyright Raw Material Software
+Limited. See plugin/THIRD_PARTY.md and the bundled third-party notices.

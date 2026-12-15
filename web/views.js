@@ -65,7 +65,11 @@ export function shell(project, state, content) {
     <div class="top-actions">${button("theme", state.theme === "light" ? "Dark theme" : "Light theme", "", "outlined", 'aria-label="Toggle light or dark theme"')}${button("undo", "", "undo", "icon-button", `aria-label="Undo last change" ${state.canUndo ? "" : "disabled"}`)}${button("import", "Open JSON", "upload", "quiet")}${button("export", "Save JSON", "download", "outlined")}</div>
   </header><div class="workspace"><aside class="sidebar"><nav aria-label="Workflow">${navigation}</nav>
     <div class="sidebar-section"><div class="sidebar-label">PARTS ${button("add-part", "", "plus", "icon-button", 'aria-label="Add Part"')}</div><nav aria-label="Parts">${project.parts.map((p, i) => partNavigation(p, i, p.id === part.id)).join("")}</nav>${button("add-part", "Add Part", "plus", "add-part")}</div>
-    <div class="sidebar-foot">Data stays in this browser.<a href="https://github.com/crestenstclair/crest-chord-builder" target="_blank" rel="noreferrer">Documentation & source ↗</a></div>
+    <div class="sidebar-foot"><span>Data stays in this browser.</span>
+      <a href="https://github.com/crestenstclair/crest-chord-builder" target="_blank" rel="noreferrer">Documentation & source ↗</a>
+      <a href="./NOTICE.txt" target="_blank" rel="noreferrer">Notices</a>
+      <a href="./LICENSE.txt" target="_blank" rel="noreferrer">AGPLv3 · No warranty</a>
+    </div>
   </aside><main id="main" tabindex="-1">${content}</main></div>`;
 }
 

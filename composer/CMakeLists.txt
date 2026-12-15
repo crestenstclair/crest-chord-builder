@@ -27,12 +27,10 @@ target_compile_definitions(CrestComposer PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL
 target_link_libraries(CrestComposer PRIVATE juce::juce_audio_processors PUBLIC juce::juce_recommended_config_flags)
 
 if(APPLE)
-    set(bundle "$<TARGET_BUNDLE_DIR:CrestComposer_VST3>")
+    include(../cmake/CrestLicenses.cmake)
+    crest_juce_notices(CrestComposer_VST3 "${juce_root}")
     add_custom_command(TARGET CrestComposer_VST3 POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory "${bundle}/Contents/Resources/Licenses"
-        COMMAND ${CMAKE_COMMAND} -E copy "${juce_root}/LICENSE.md" "${bundle}/Contents/Resources/Licenses/JUCE.md"
-        COMMAND ${CMAKE_COMMAND} -E copy "${juce_root}/modules/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt" "${bundle}/Contents/Resources/Licenses/VST3.txt"
-        COMMAND /usr/bin/codesign --force --sign - "${bundle}" VERBATIM)
+        COMMAND /usr/bin/codesign --force --sign - "$<TARGET_BUNDLE_DIR:CrestComposer_VST3>" VERBATIM)
 endif()
 
 enable_testing()

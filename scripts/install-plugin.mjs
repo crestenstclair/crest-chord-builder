@@ -12,7 +12,7 @@ const destination = path.join(directory, path.basename(source));
 if (!existsSync(source)) throw new Error("Build the plug-in first with npm run build:plugin.");
 mkdirSync(directory, { recursive: true });
 if (existsSync(destination)) {
-  const backup = path.join(root, "output/plugin-backups", `${Date.now()}-Crest Chord Reference.vst3`);
+  const backup = path.join(os.homedir(), "Library/Application Support/Crest Chord Reference/Backups", `${Date.now()}-Crest Chord Reference.vst3`);
   mkdirSync(path.dirname(backup), { recursive: true });
   execFileSync("ditto", [destination, backup], { stdio: "inherit" });
   console.log(`Previous installation backed up: ${backup}`);

@@ -280,6 +280,16 @@ void Editor::actionsMenu() {
     m.addItem(4, "Save performed MIDI...", !clip.notes.empty());
     m.addItem(5, "Copy to an empty sketch");
     m.addItem(6, "Copy to Main Track", book.active != mainLane);
+    m.addSeparator();
+    m.addItem("License and source...", [] {
+        AlertWindow::showMessageBoxAsync(
+            MessageBoxIconType::InfoIcon, "Crest Composer",
+            "Copyright (C) 2026 cresten and contributors.\n"
+            "You may modify and redistribute this software under GNU AGPL version 3 only. "
+            "It comes without warranty.\n\n"
+            "License: Contents/Resources/Licenses/LICENSE.txt in the VST3 bundle.\n"
+            "Source: https://github.com/crestenstclair/crest-chord-builder");
+    });
     m.showMenuAsync(PopupMenu::Options().withTargetComponent(&menu),
                     [self = Component::SafePointer<Editor>(this)](int id) {
                         if (!self)
