@@ -1,10 +1,11 @@
-import { NOTES, mod12, pitchName } from "../music.js";
+import { NOTES, chordInterval, diatonicName, mod12, pitchName } from "../music.js";
 import { esc } from "../ui.js";
 import { btn, two } from "./views.js";
 import { slot } from "./book.js";
 
 export const pageSize = 18;
 const normalize = s => s.replaceAll("♭", "b").replaceAll("♯", "#").replace(/[ ()]/g, "").toLowerCase();
+const slashBass = /\/([A-G][#b♭♯]*)$/;
 
 function inScale(chord, scale) {
   // Saved slots, transpositions and Dynamic voicings don't carry the engine's inKey flag.
@@ -12,8 +13,38 @@ function inScale(chord, scale) {
 }
 
 function notes(chord, scale) {
-  return chord.pitches.map(n => scale[mod12(n)] ? pitchName(n) :
-    `<span class="foreign-note">${pitchName(n)}</span>`).join(" ");
+  const bass = chord.name.match(slashBass)?.[1];
+  return chord.pitches.map((n, i) => {
+    const pitch = i === 0 && bass ? bass + (Math.floor(n / 12) - 1) : pitchName(n);
+    return scale[mod12(n)] ? pitch : `<span class="foreign-note">${pitch}</span>`;
+  }).join(" ");
+}
+
+// Keep the written symbol (including qualities like 6/9). Only the slash bass changes.
+export function withBass(chord) {
+  const { name, root, pitches } = chord;
+  const bass = pitches[0];
+  if (mod12(bass) === mod12(root) || slashBass.test(name)) return chord;
+  const intervals = pitches.map(n => mod12(n - root));
+  const degree = Number(chordInterval({ root, intervals }, bass).at(-1)) - 1;
+  const letter = /^[A-G]/.test(name) ? name[0] : NOTES[mod12(root)][0];
+  // Composer's native voicing engine recognizes ASCII accidentals in slash basses.
+  const spelling = diatonicName(letter, degree, bass).replaceAll("♯", "#").replaceAll("♭", "b");
+  return { ...chord, name: `${name}/${spelling}` };
+}
+
+export function invert(chord, direction) {
+  const { pitches, name } = chord;
+  const low = pitches[0], high = pitches.at(-1);
+  if (pitches.every(n => mod12(n) === mod12(low))) throw new Error("An inversion needs two distinct notes.");
+  // Keep the original span while auditioning so opposite steps undo even a wide bass gap.
+  const span = chord.inversionSpan ?? 12 * (1 + Math.floor((high - low) / 12));
+  const rotated = direction > 0
+    ? [...pitches.slice(1), low + span]
+    : [high - span, ...pitches.slice(0, -1)];
+  if (rotated[0] < 0 || rotated.at(-1) > 127) throw new Error("Outside the MIDI note range.");
+  return withBass({ ...slot(chord, chord.quarterBars), name: name.replace(slashBass, ""),
+    pitches: rotated, inversionSpan: span });
 }
 
 export function transpose(chord, delta) {
@@ -21,16 +52,17 @@ export function transpose(chord, delta) {
   const pitches = chord.pitches.map(n => n + delta);
   if ([root, ...pitches].some(n => n < 0 || n > 127)) throw new Error("Outside the MIDI note range.");
   const name = delta % 12 === 0 ? chord.name : chord.name
-    .replace(/^[A-G][#b♭♯]*/, NOTES[root%12])
-    .replace(/\/[A-G][#b♭♯]*$/, `/${NOTES[pitches[0]%12]}`);
-  return { ...slot(chord, chord.quarterBars), name, root, pitches };
+    .replace(/^[A-G][#b♭♯]*/, NOTES[root%12]).replace(slashBass, "");
+  const shifted = { ...slot(chord, chord.quarterBars), name, root, pitches };
+  if (chord.inversionSpan) shifted.inversionSpan = chord.inversionSpan;
+  return withBass(shifted);
 }
 
 export function startPicker(state, source) {
   const { palette, degree, book, index, engine } = state;
   const lane = book.sketches[book.active];
   const item = lane.slots[index];
-  const chord = source ?? (item?.pitches.length ? item : palette[degree]);
+  const chord = withBass(source ?? (item?.pitches.length ? item : palette[degree]));
   const scale = engine.modeView(lane, lane.tonic).inScale;
   state.picker = { chord, source: chord, scale, group: "Variations", query: "", offset: 0 };
 }
@@ -73,7 +105,7 @@ export function pickerResults(state) {
   const { picker } = state;
   // Group the full list before paging, preserving the existing rank within each group.
   const all = choices(state).sort((a, b) => Number(inScale(b, picker.scale)) - Number(inScale(a, picker.scale)));
-  picker.list = all.slice(picker.offset, picker.offset + pageSize);
+  picker.list = all.slice(picker.offset, picker.offset + pageSize).map(withBass);
   const pages = Math.ceil(all.length/pageSize);
   const buttons = picker.list.map((chord, i) => option(chord, i, picker.scale)).join("");
   return `<div class="row">
@@ -84,15 +116,23 @@ export function pickerResults(state) {
     <div class="choices">${buttons || "<p>No matches. Try a chord symbol like Am9.</p>"}</div>`;
 }
 
-export function selected(state) {
-  const { book, picker, index } = state;
-  const { chord, scale } = picker;
+export function selected({ picker: { chord, scale } }) {
+  return `<small>Selected</small><b>${esc(chord.name)} &nbsp; · &nbsp; ${notes(chord, scale)}</b>
+    ${inScale(chord, scale) ? "" : '<small class="outside">Outside scale</small>'}`;
+}
+
+function pickerControls(state) {
+  const { book, index } = state;
   const exists = book.sketches[book.active].slots[index];
-  return `<small>Selected</small><b>${esc(chord.name)} &nbsp; / &nbsp; ${notes(chord, scale)}</b>
-    ${inScale(chord, scale) ? "" : '<small class="outside">Outside scale</small>'}
+  return `<div id="selection" class="row" aria-live="polite">${selected(state)}</div>
     ${btn("preview", "Hear", 'class="end"')}
-    ${btn("transpose", "Oct −", 'data-shift="-12"')}${btn("transpose", "Oct +", 'data-shift="12"')}
-    ${btn("transpose", "Semi −", 'data-shift="-1"')}${btn("transpose", "Semi +", 'data-shift="1"')}
+    <div class="row" role="group" aria-label="Octave">
+      ${btn("transpose", "Oct −", 'data-shift="-12"')}${btn("transpose", "Oct +", 'data-shift="12"')}</div>
+    <div class="row" role="group" aria-label="Semitone">
+      ${btn("transpose", "Semi −", 'data-shift="-1"')}${btn("transpose", "Semi +", 'data-shift="1"')}</div>
+    <div class="row" role="group" aria-label="Inversion">
+      ${btn("invert", "Inv −", 'data-direction="-1" title="Inversion down: move the highest note below the bass"')}
+      ${btn("invert", "Inv +", 'data-direction="1" title="Inversion up: move the bass above the highest note"')}</div>
     ${btn("commit", `${exists ? "Replace" : "Add to"} slot ${index+1}`, 'class="primary"')}`;
 }
 
@@ -103,5 +143,5 @@ export function pickerPage(state) {
     <input id="search-chord" class="end" type="search" aria-label="Find any chord" placeholder="Find any chord" value="${esc(picker.query)}">
     ${btn("back", "Back")}</div>
     <div id="picker-results">${pickerResults(state)}</div>
-    <div id="selected" class="row panel">${selected(state)}</div>`;
+    <div id="selected" class="row panel">${pickerControls(state)}</div>`;
 }

@@ -219,7 +219,7 @@ export function scaleNotes(root, scale) {
   return intervals.map((interval, index) => ({
     pc: mod12(root + interval),
     name: diatonic
-      ? diatonicName(root, interval, index)
+      ? diatonicName(NOTES[root][0], index, root + interval)
       : NOTES[mod12(root + interval)],
     interval: diatonic
       ? diatonicInterval(interval, index)
@@ -234,11 +234,12 @@ function diatonicInterval(interval, degree) {
   return accidental + (degree + 1);
 }
 
-function diatonicName(root, interval, degree) {
+// Spell a pitch on the requested letter, with degree zero denoting the root.
+export function diatonicName(rootLetter, degree, pitch) {
   const letters = ["C", "D", "E", "F", "G", "A", "B"];
   const natural = [0, 2, 4, 5, 7, 9, 11];
-  const index = (letters.indexOf(NOTES[root][0]) + degree) % 7;
-  let delta = mod12(root + interval - natural[index]);
+  const index = (letters.indexOf(rootLetter) + degree) % 7;
+  let delta = mod12(pitch - natural[index]);
   if (delta > 6) delta -= 12;
   return letters[index] + (delta < 0 ? "♭".repeat(-delta) : "♯".repeat(delta));
 }

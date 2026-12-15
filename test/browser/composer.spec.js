@@ -102,6 +102,34 @@ test("the picker groups chords by the active scale before paging, including sear
   await expect(choices.getByRole("button", { name: /^Am .*Outside scale/ }).locator(".foreign-note")).toHaveText("C4");
 });
 
+test("inversion controls preserve the chosen chord and save the sounding bass", async ({ page }) => {
+  const press = name => page.getByRole("button", { name, exact: true }).click();
+  const lanes = page.getByRole("region", { name: "Sketch lanes" });
+  const selection = page.locator("#selection b");
+  await page.goto("composer/");
+  await lanes.getByRole("button", { name: "Sketch 1, slot 1: Add chord" }).click();
+  await page.getByRole("button", { name: /^Am7 / }).click();
+  await press("Inv +");
+  // The same four pitches could be named C6, but the chosen harmony is Am7.
+  await expect(selection).toHaveText("Am7/C · C4 E4 G4 A4");
+  await press("Inv +");
+  await expect(selection).toHaveText("Am7/E · E4 G4 A4 C5");
+  await press("Inv −");
+  await press("Oct −");
+  await expect(selection).toHaveText("Am7/C · C3 E3 G3 A3");
+  await press("Add to slot 1");
+  const saved = JSON.parse(await download(page, "Save JSON")).sketches[0].slots[0];
+  expect(saved).toEqual({ name: "Am7/C", root: 45, pitches: [48,52,55,57], quarterBars: 4 });
+  await page.reload();
+  await lanes.getByRole("button", { name: "Sketch 1, slot 1: Am7/C" }).click();
+  await expect(selection).toHaveText("Am7/C · C3 E3 G3 A3");
+  await press("Inv −");
+  await expect(selection).toHaveText("Am7 · A2 C3 E3 G3");
+  await press("Voicings");
+  await page.getByRole("button", { name: /^Am7\/E .*Inversion 2/ }).dblclick();
+  await expect(lanes.getByRole("button", { name: "Sketch 1, slot 1: Am7/E" })).toBeVisible();
+});
+
 test("lesson context is searchable and stays separate from the original excerpt", async ({ page }) => {
   await page.goto("composer/#cards/K070");
   const title = "Extend the last phrase from 4 bars to 5";

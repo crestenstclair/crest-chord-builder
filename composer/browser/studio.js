@@ -9,7 +9,7 @@ import {
 } from "./book.js";
 import { audition, play, stop } from "./player.js";
 import { destination, header, keyboard, scaleBar, sketchPage } from "./views.js";
-import { pageSize, pickerPage, pickerResults, selected, startPicker, transpose } from "./picker.js";
+import { invert, pageSize, pickerPage, pickerResults, selected, startPicker, transpose, withBass } from "./picker.js";
 import { assigned, gallery, guitarPage, hearGrip, neck, saveGrip, workshop } from "./guitar.js";
 import { bank, forest, laneTools, more, performances, progression } from "./tools.js";
 
@@ -84,7 +84,7 @@ function undo() {
 function renderContent() {
   if (state.page === "cards") return "";
   if (state.page === "play") return guitarPage(state);
-  state.palette = state.engine.palette(lane(), state.recipe);
+  state.palette = state.engine.palette(lane(), state.recipe).map(withBass);
   const content = state.picker ? pickerPage(state) : state.page === "sketch" ? sketchPage(state) : guitarPage(state);
   const chord = chosen();
   const instrument = state.neck ?
@@ -137,8 +137,9 @@ function commit(chord) {
 function setChoice(chord) {
   state.picker.chord = chord;
   audition(chord.pitches);
-  $("#selected").innerHTML = selected(state);
-  if (!state.neck) $("#instrument").innerHTML = keyboard(chord.pitches);
+  $("#selection").innerHTML = selected(state);
+  $("#instrument").innerHTML = state.neck
+    ? neck(state, chord.root, assigned(state.engine, chord)) : keyboard(chord.pitches);
 }
 
 function selectDegree(degree) {
@@ -156,7 +157,7 @@ function selectSlot(index, position) {
   target(index, position);
   persist();
   if (state.page === "sketch") {
-    state.palette = state.engine.palette(lane(), state.recipe);
+    state.palette = state.engine.palette(lane(), state.recipe).map(withBass);
     if (!item()?.pitches.length) state.degree = degree;
     startPicker(state);
     audition(state.picker.chord.pitches);
@@ -369,6 +370,7 @@ function pickerAction(action, button) {
     case "commit": return commit(p.chord);
     case "preview": return audition(p.chord.pitches);
     case "transpose": return setChoice(transpose(p.chord, +button.dataset.shift));
+    case "invert": return setChoice(invert(p.chord, +button.dataset.direction));
     case "choice":
       if (button.dataset.choice === undefined) return;
       setChoice(p.list[+button.dataset.choice]);
@@ -423,7 +425,7 @@ function action(button) {
     case "copy": return copyTo(state.book.sketches.findIndex((s, i) => i < 7 && i !== index && !s.slots.length && !s.card));
     case "unpin": return edit(row => { delete row.card; });
     case "card": location.hash = `cards/${lane().card}`; return;
-    case "back": case "builder": case "commit": case "preview": case "transpose":
+    case "back": case "builder": case "commit": case "preview": case "transpose": case "invert":
     case "choice": case "group": case "choice-page": return pickerAction(act, button);
     default: return guitarAction(act, button);
   }
