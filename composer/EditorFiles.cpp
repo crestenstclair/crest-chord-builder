@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include "GuitarProjectImport.h"
 using namespace juce;
 namespace crest {
 namespace {
@@ -56,6 +57,15 @@ void Editor::saveMidi() {
         message("Saved " + file.getFullPathName());
     });
 }
+void Editor::exportGuitarSheet(int firstFret, guitar::LabelMode labels) {
+    chooseFile("Save printable guitar sheet", "*.pdf", true, sketch().name + " - guitar.pdf",
+               [this, firstFret, labels](const File &file) {
+                   auto bytes = guitar::sheetPdf(sketch(), firstFret, labels);
+                   if (!file.replaceWithData(bytes.getData(), bytes.getSize()))
+                       throw std::runtime_error("Could not write guitar sheet.");
+                   message("Saved printable guitar sheet: " + file.getFullPathName());
+               });
+}
 void Editor::dragMidi() {
     try {
         auto file = dragFile(sketch().name);
@@ -109,8 +119,6 @@ void Editor::applyMotion(const File &file, const String &name, bool demo) {
 void Editor::loadBank() {
     try {
         localBank = LocalBank::read(LocalBank::defaultFolder());
-        palette.setBankColors(localBank->colors);
-        if(book.colorSettings.isNotEmpty())palette.setSettings(JSON::parse(book.colorSettings));
     } catch (const std::exception &e) {
         message(e.what());
     }
@@ -175,53 +183,17 @@ void Editor::closeBank() {
         browser->setVisible(false);
     shade.setVisible(false);
 }
-void Editor::applyPart(const guitar::Part &part) {
-    if (part.chords.size() > slotLimit)
-        throw std::invalid_argument(
-            "This part has more than eight chords; split it into shorter parts in Builder first.");
-    auto m = std::find_if(modes().begin(), modes().end(), [&](auto &item) { return part.scale == item.guitarId; });
-    if (m == modes().end())
-        throw std::invalid_argument("This part uses a scale outside the Composer palette.");
-    Sketch imported;
-    imported.name = part.name;
-    imported.scale = {48 + part.tonic, m->mode};
-    for (const auto &c : part.chords) {
-        auto pitches = c.notes;
-        std::sort(pitches.begin(), pitches.end());
-        pitches.erase(std::unique(pitches.begin(), pitches.end()), pitches.end());
-        imported.slots.push_back({{c.name.toStdString(), 48 + c.root, std::move(pitches)}, 4});
-    }
-    sketch() = std::move(imported);
-    slot = 0;
-    save();
-    selectSlot(0, false);
-    message("Loaded guitar part: " + part.name);
-}
 void Editor::importGuitar() {
-    chooseFile("Open Crest Chord Builder project", "*.json", false, {}, [this](const File &file) {
+    chooseFile("Import all rows from a Crest Chord Builder project", "*.json", false, {}, [this](const File &file) {
         auto bytes = readBytes(file, 2 * 1024 * 1024);
-        auto parts =
-            guitar::readProject(String::fromUTF8(reinterpret_cast<const char *>(bytes.data()), int(bytes.size())));
-        if (parts.empty())
-            throw std::invalid_argument("No guitar parts in project.");
-        if (parts.size() == 1) {
-            applyPart(parts.front());
-            return;
-        }
-        PopupMenu list;
-        for (int i = 0; i < int(parts.size()); ++i)
-            list.addItem(i + 1, parts[i].name + "  (" + String(parts[i].chords.size()) + " chords)");
-        list.showMenuAsync(
-            PopupMenu::Options().withTargetComponent(&openGuitar),
-            [self = Component::SafePointer<Editor>(this), gen = generation, parts = std::move(parts)](int id) {
-                if (!self || !id || self->proc.revision() != gen)
-                    return;
-                try {
-                    self->applyPart(parts.at(size_t(id - 1)));
-                } catch (const std::exception &e) {
-                    self->message(e.what());
-                }
-            });
+        const int count = guitar::importProjectRows(book, String::fromUTF8(reinterpret_cast<const char *>(bytes.data()), int(bytes.size())));
+        if (!save()) return;
+        proc.audition.stop();
+        picker = false;
+        degree = 1;
+        selectSlot(0, false);
+        updatePage();
+        message(count == 1 ? "Imported guitar part: " + sketch().name : "Imported all " + String(count) + " rows from " + file.getFileName() + ".");
     });
 }
 void Editor::exportGuitar() {
@@ -229,9 +201,14 @@ void Editor::exportGuitar() {
     for (auto &row : book.sketches)
         if (!row.slots.empty()) {
             guitar::Part part{row.name, row.scale.tonic % 12, modes()[size_t(row.scale.mode)].guitarId, {}};
-            for (auto &s : row.slots)
-                if (!s.chord.pitches.empty())
-                    part.chords.push_back({s.chord.name, s.chord.root % 12, s.chord.pitches});
+            for (const auto &s : row.slots) {
+                if (s.chord.pitches.empty()) continue;
+                if (s.guitarGrip) {
+                    auto pitches = guitar::soundingPitches(*s.guitarGrip);
+                    auto voiced = harmony::describeGrip(pitches, s.chord);
+                    part.chords.push_back({voiced.name, voiced.root % 12, std::move(pitches), s.guitarGrip});
+                } else part.chords.push_back({s.chord.name, s.chord.root % 12, s.chord.pitches});
+            }
             if (!part.chords.empty())
                 parts.push_back(std::move(part));
         }

@@ -13,7 +13,7 @@ class Audition {
     Cursor cursor() const { return published.load(std::memory_order_relaxed); }
     void stop();
     void prepare(double sampleRate);
-    void process(juce::AudioBuffer<float> &, juce::MidiBuffer &);
+    void process(int numSamples, juce::MidiBuffer &);
     bool sounding(int n) const {
         return lit[n].load(std::memory_order_relaxed);
     }
@@ -23,11 +23,6 @@ class Audition {
         double seconds;
         int pitch, velocity;
     };
-    struct Voice {
-        double phase = 0, increment = 0;
-        float level = 0, target = 0;
-        bool gate = false;
-    };
     struct Sequence {
         std::vector<Event> notes;
         std::vector<double> boundaries; // seconds, including the end of the last slot
@@ -35,7 +30,6 @@ class Audition {
     };
     uint32_t post(Sequence);
     void silence(juce::MidiBuffer &);
-    void synthesize(juce::AudioBuffer<float> &, int from, int to);
     void trigger(const Event &, int offset, juce::MidiBuffer &);
     juce::SpinLock mailbox;
     Sequence queued, playing;
@@ -43,10 +37,8 @@ class Audition {
     std::atomic<Cursor> published{Cursor{}};
     static_assert(std::atomic<Cursor>::is_always_lock_free);
     bool pending = false;
-    std::array<Voice, 128> voices{};
     std::array<std::atomic<bool>, 128> lit{};
     double rate = 48000;
-    float smoothing = 0;
     int64_t elapsed = 0;
     size_t next = 0, nextBoundary = 0;
 };

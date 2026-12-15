@@ -1,6 +1,6 @@
 # Crest Chord Builder
 
-**New: [Crest Composer](composer/README.md)** — a separate Sketch-first VST3 instrument with a Colors matrix, local Scaler performance/progression browser, native MIDI drag-out and exchange with this guitar workspace. [Feature study and evidence](docs/scaler-workflow.md).
+**[Crest Composer](composer/README.md)** — a separate VST3 instrument with three pages: build progressions in **Sketch**, choose fingerings in **[Guitar Chords](composer/README.md#make-a-guitar-sheet-for-a-sketch)**, and practise them in **Play Guitar**. It supports MIDI drag-out, printable sheets and project exchange with this guitar workspace.
 
 A browser-only guitar workspace: configure your instrument, build harmony for each part, edit individual chord fingerings, and play from a large scale map and printable chord sheet.
 

@@ -15,8 +15,19 @@ class SketchGrid final : public juce::Component {
     std::function<void(int, int, const harmony::Chord &)> onDrop;
 
   private:
+    struct LaneAction : juce::TextButton {
+        using TextButton::TextButton;
+        juce::Font type = studio::sans(16);
+        juce::Justification align = juce::Justification::centredLeft;
+        void paintButton(juce::Graphics &g,bool hot,bool) override {
+            if(hot || hasKeyboardFocus(false)) studio::surface(g,getLocalBounds(),studio::cell);
+            g.setColour(findColour(textColourOffId).withMultipliedAlpha(isEnabled()?1.f:.5f));g.setFont(type);
+            g.drawFittedText(getButtonText(),getLocalBounds().reduced(2,0),align,1);
+        }
+    };
     struct Row {
-        juce::TextButton name, performance, down{"-"}, up{"+"}, play{juce::String::fromUTF8("▶")}, bind{"Bind"}, more{"..."};
+        LaneAction name, performance, down{juce::String::fromUTF8("−")}, up{"+"}, play{juce::String::fromUTF8("▷  Play")};
+        juce::TextButton bind{"Bind"}, more{"..."};
         std::array<StudioPad, slotLimit> pads;
     };
     void setup(Row &, int);

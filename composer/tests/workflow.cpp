@@ -1,5 +1,7 @@
 #include "ColorRecipes.h"
 #include "Editor.h"
+#include "GuitarProjectImport.h"
+#include "StudyLibrary.h"
 #include <iostream>
 #include <set>
 using namespace juce;
@@ -149,13 +151,6 @@ void testGuiAndRecall(const String &imagePath, const String &gallery) {
             "copy was not independent");
     press(*editor, "Undo edit");
     capturePage(*editor, gallery, "sketch");
-    for (auto page : {"Circle of Fifths", "Modulation", "Explore", "Colors"}) {
-        press(*editor, page);
-        capturePage(*editor, gallery, String(page).toLowerCase().replace(" ", "-"));
-    }
-    pressId(*editor,"color-row-4-recipe");capturePage(*editor,gallery,"color-chooser");
-    press(*editor,"Sketch");press(*editor,"Colors");pressId(*editor,"color-row-1-octave-up");
-    require(p.snapshot().first.colorSettings.isNotEmpty(),"Colors setup must be saved in host state");
     if (imagePath.isNotEmpty()) {
         auto image = editor->createComponentSnapshot(editor->getLocalBounds());
         File target(imagePath);
@@ -168,8 +163,8 @@ void testGuiAndRecall(const String &imagePath, const String &gallery) {
     AudioBuffer<float> out(2, 128);
     MidiBuffer midi;
     p.processBlock(out, midi);
-    require(midi.getNumEvents() == 5 && out.getMagnitude(0, 128) > 0.001f,
-            "preview has wrong first chord or no audio");
+    require(midi.getNumEvents() == 5 && out.getMagnitude(0, 128) == 0.f,
+            "preview must emit the first chord as MIDI with silent audio outputs");
     press(*editor, "Stop");
     p.processBlock(out, midi);
     int offs = 0;
@@ -184,6 +179,75 @@ void testGuiAndRecall(const String &imagePath, const String &gallery) {
     require(encode(recalled.snapshot().first) == text, "host recall changed content");
     recalled.setStateInformation("invalid", 7);
     require(encode(recalled.snapshot().first) == text, "invalid restore replaced user work");
+}
+void testGuitarPage(const String &gallery) {
+    Processor p;
+    p.prepareToPlay(48000, 128);
+    std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
+    press(*editor, "Load");
+    const auto sketchMidi = [&] { return composer::performanceMidi(render(p.snapshot().first.sketches[0], 90, 4)); };
+    const auto baseline = sketchMidi();
+    auto version = p.revision();
+    press(*editor, "Guitar Chords");
+    require(p.revision() == version, "opening the sheet edited the book");
+    auto *choices = dynamic_cast<ComboBox *>(visibleId(*editor, "guitar-voicings"));
+    require(choices && choices->getNumItems() > 1, "no selectable guitar voicings");
+    choices->setSelectedId(2, sendNotificationSync);
+    press(*editor, "Save grip");
+    const auto first = p.snapshot().first.sketches[0].slots[0].guitarGrip;
+    require(first && sketchMidi() == baseline, "guitar selection changed performed MIDI");
+    pressId(*editor, "guitar-slot-2");
+    press(*editor, "Clear");
+    auto *neck = visibleId(*editor, "guitar-neck");
+    require(neck, "missing editable fretboard");
+    auto key = [&](int code) { require(neck->keyPressed(KeyPress(code)), "neck key did not edit"); };
+    for (int i = 0; i < 5; ++i) key(KeyPress::downKey); // treble at the top, bass at the bottom
+    key(KeyPress::spaceKey);  // low E open
+    key(KeyPress::upKey);
+    key(KeyPress::rightKey); // A string fret 1: Bb, outside A minor
+    key(KeyPress::spaceKey);
+    key(KeyPress::rightKey); key(KeyPress::spaceKey); // replace that note on just one string
+    key(KeyPress::spaceKey); // mute again
+    key(KeyPress::leftKey); key(KeyPress::spaceKey);
+    auto beforeSave = p.snapshot().first;
+    require(!beforeSave.sketches[0].slots[1].guitarGrip, "freestyle draft leaked into slot");
+    press(*editor, "Save grip");
+    const guitar::Grip manual{0, 1, -1, -1, -1, -1};
+    auto recalled = decode(encode(p.snapshot().first));
+    require(recalled.sketches[0].slots[1].guitarGrip == manual && recalled.sketches[0].slots[0].guitarGrip == first
+            && sketchMidi() == baseline, "custom fingering leaked, changed MIDI or was lost on recall");
+    auto damaged = encode(recalled).replace("0,1,-1,-1,-1,-1", "25,1,-1,-1,-1,-1");
+    auto rev = p.revision();
+    p.setStateInformation(damaged.toRawUTF8(), int(damaged.getNumBytesAsUTF8()));
+    require(p.revision() == rev, "invalid fret overwrote the book");
+
+    pressId(*editor, "guitar-slot-7");
+    key(KeyPress::spaceKey);
+    press(*editor, "Add chord");
+    auto sketch = p.snapshot().first.sketches[0];
+    require(sketch.slots.size() == 7 && sketch.slots[4].chord.pitches.empty() && !sketch.slots[4].guitarGrip &&
+            sketch.slots[6].guitarGrip && !sketch.slots[6].chord.pitches.empty(), "freestyle add or rests lost");
+    auto pdf = guitar::sheetPdf(sketch, 0, guitar::LabelMode::intervals);
+    require(pdf.getSize() > 1000 && std::memcmp(pdf.getData(), "%PDF-", 5) == 0, "guitar sheet PDF missing");
+    if (gallery.isNotEmpty()) {
+        File dir(gallery);
+        dir.createDirectory();
+        require(dir.getChildFile("guitar-sheet.pdf").replaceWithData(pdf.getData(), pdf.getSize()), "save sample sheet");
+    }
+    press(*editor, "Undo edit");
+    pressId(*editor, "guitar-slot-1");
+    capturePage(*editor, gallery, "guitar-chords");
+    press(*editor, "Sketch");
+    press(*editor, "Copy to empty");
+    press(*editor, "Guitar Chords");
+    pressId(*editor, "guitar-slot-2");
+    press(*editor, "Clear"); key(KeyPress::spaceKey); press(*editor, "Save grip");
+    auto copied = p.snapshot().first;
+    require(copied.active == 1 && copied.sketches[0].slots[1].guitarGrip == manual &&
+            copied.sketches[1].slots[1].guitarGrip != manual, "sketch copies share grips");
+    press(*editor, "Sketch");
+    pressId(*editor, "sketch-2-slot-2");
+    require(findButton(*editor, "Back"), "default Sketch picker changed");
 }
 void testMidiHandoff() {
     Sketch sketch;
@@ -209,13 +273,220 @@ void testMidiHandoff() {
     AudioBuffer<float> block(2, 127);
     MidiBuffer midi;
     for (int offset = 0; offset < 144000; offset += 127) {
-        audio.process(block, midi);
+        audio.process(block.getNumSamples(), midi);
         for (auto meta : midi) {
             auto m = meta.getMessage();
             played.emplace(offset + meta.samplePosition, m.getNoteNumber(), m.isNoteOn() ? m.getVelocity() : 0);
         }
     }
     require(played == exported, "preview MIDI and saved MIDI differ");
+}
+void clickFret(Component &neck, int string, int fret) {
+    auto p = guitar::NeckMap{neck.getLocalBounds().toFloat(), 0}.cell(string, fret).getCentre();
+    auto now = Time::getCurrentTime();
+    neck.mouseDown({Desktop::getInstance().getMainMouseSource(), p, ModifierKeys::leftButtonModifier,
+                    1, 0, 0, 0, 0, &neck, &neck, now, p, now, 1, false});
+}
+std::vector<int> previewAttacks(Processor &p) {
+    AudioBuffer<float> audio(2, 128);
+    MidiBuffer midi;
+    std::vector<int> attacks;
+    std::set<int> held;
+    for (int sample = 0; sample < 48000; sample += audio.getNumSamples()) {
+        midi.clear();
+        p.processBlock(audio, midi);
+        for (const auto event : midi) {
+            const auto note = event.getMessage();
+            if (note.isNoteOff()) held.erase(note.getNoteNumber());
+            if (!note.isNoteOn()) continue;
+            require(held.insert(note.getNoteNumber()).second, "unison reattacked before note-off");
+            attacks.push_back(note.getNoteNumber());
+        }
+    }
+    require(held.empty(), "grip preview left a note held");
+    return attacks;
+}
+void testNarrowingGrips(const String &gallery) {
+    Processor p;
+    p.prepareToPlay(48000, 128);
+    auto [book, revision] = p.snapshot();
+    const guitar::Grip open{-1,0,2,2,0,0};
+    const Slot slash{{"Fadd9/A", 53, {45,53,55,60}}, 4, guitar::Grip{-1,0,3,0,1,1}};
+    auto box = guitar::sheetChord(slash, {});
+    require(guitar::stringLabels(*box.grip, box.root, guitar::LabelMode::intervals) ==
+                std::array<String,6>{"", "3", "1", "2", "5", "1"}, "slash bass became the diagram's interval root");
+    book.sketches[0].slots = {{{"Asus2", 57, {57,59,64}}, 4, open}, {{"Cadd9", 48, {48,52,55,62}}, 4}, slash,
+                              {{"Gsus4", 55, {55,60,62}}, 4, guitar::Grip{15,15,12,12,13,15}}};
+    require(p.commit(book, revision), "could not prepare pinned grip sketch");
+    std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
+    press(*editor, "Guitar Chords");
+    auto *neck = visibleId(*editor, "guitar-neck");
+    auto *menu = dynamic_cast<ComboBox *>(visibleId(*editor, "guitar-voicings"));
+    require(neck && menu, "guitar selector missing");
+    pressId(*editor, "guitar-slot-1");
+    require(previewAttacks(p) == std::vector<int>{45,52,57,59,64}, "slot did not preview its saved grip");
+    for (int s = 0; s < 6; ++s) if (open[s] >= 0) clickFret(*neck, s, open[s]);
+    clickFret(*neck, 2, 7); // the user's A on the D string
+    const int broad = menu->getNumItems();
+    require(broad > 1 && menu->getSelectedId() == 1 && findButton(*editor, "Save match"), "first pin did not suggest a complete voicing");
+    const auto firstMatch = previewAttacks(p);
+    press(*editor, "Hear match");
+    require(firstMatch.size() >= 3 && previewAttacks(p) == firstMatch, "pin did not audition the displayed match");
+    pressId(*editor, "previous-grip");
+    require(menu->getSelectedId() == broad, "previous grip did not wrap");
+    pressId(*editor, "next-grip");
+    require(menu->getSelectedId() == 1, "next grip did not wrap");
+    clickFret(*neck, 5, 7); // B on the high E; browsing must not pin the rest of the preview
+    const int narrow = menu->getNumItems();
+    require(narrow > 1 && narrow < broad, "second pin did not narrow the voicings");
+    clickFret(*neck, 5, 8); // C instead of B
+    require(!menu->isEnabled() && menu->getNumItems() == 0 && findButton(*editor, "Save grip")->isEnabled(), "no-match erased drawing or retained stale options");
+    require(previewAttacks(p) == std::vector<int>{57,72}, "no-match preview did not play only the drawn notes");
+    clickFret(*neck, 5, 8); // just the original A again
+    require(menu->getNumItems() == broad, "removing a pin did not restore alternatives");
+    clickFret(*neck, 5, 7);
+    pressId(*editor, "next-grip");
+    auto browsed = previewAttacks(p);
+    require(p.snapshot().first.sketches[0].slots[0].guitarGrip == open, "browsing saved a grip early");
+    const auto beforeLabels = menu->getText();
+    require(findButton(*editor, "Intervals")->getToggleState(), "expected intervals by default");
+    press(*editor, "Note names");
+    press(*editor, "Intervals");
+    require(menu->getText() == beforeLabels && menu->getNumItems() == narrow, "switching labels lost the selected pinned voicing");
+    auto *hint = dynamic_cast<Label *>(visibleId(*editor, "guitar-mode-hint"));
+    press(*editor, "Dm"); // IV pad in A natural minor; explore D without retargeting the pinned Asus2 slot
+    require(hint && hint->getText().contains("A Natural minor") && hint->getText().endsWith("D Dorian") &&
+            menu->getText() == beforeLabels, "auditioning a degree did not rotate the neck independently of the draft");
+    pressId(*editor, "guitar-slot-1");
+    require(hint->getText().endsWith("A Aeolian") && menu->getText() == beforeLabels, "reselecting the slot did not restore its root");
+    capturePage(*editor, gallery, "guitar-pinned");
+    const String selected = menu->getText().fromFirstOccurrenceOf("/", false, false).trim();
+    press(*editor, "Save match");
+    const auto saved = p.snapshot().first.sketches[0].slots[0];
+    require(saved.guitarGrip && guitar::fretText(*saved.guitarGrip) == selected && (*saved.guitarGrip)[2] == 7 && (*saved.guitarGrip)[5] == 7,
+            "did not save the browsed completion with both pins");
+    std::sort(browsed.begin(), browsed.end());
+    require(browsed == guitar::soundingPitches(*saved.guitarGrip), "browsing did not audition the selected grip");
+    std::set<int> pcs;
+    for (int n : guitar::soundingPitches(*saved.guitarGrip)) pcs.insert(n % 12);
+    require(pcs == std::set<int>{4,9,11} && saved.chord.pitches == std::vector<int>{57,59,64}, "lost the slot's Asus2 harmony");
+    pressId(*editor, "guitar-slot-2");
+    require(hint->getText().endsWith("C Ionian"), "selecting a chord slot did not switch the fretboard root");
+    press(*editor, "Clear"); clickFret(*neck, 1, 3); // a C pin for Cadd9
+    require(menu->isEnabled() && menu->getSelectedId() == 1, "new slot inherited old pins or search target");
+    press(*editor, "Save drawn");
+    require(p.snapshot().first.sketches[0].slots[1].guitarGrip == guitar::Grip{-1,3,-1,-1,-1,-1}, "could not keep the drawing instead of a match");
+}
+void testPracticeSheets(const String &gallery) {
+    Processor p;
+    p.prepareToPlay(48000, 128);
+    auto [book, rev] = p.snapshot();
+    const Slot c{{"C",48,{48,52,55}},4}, dm{{"Dm",50,{50,53,57}},4};
+    book.sketches[0].name = "Verse";
+    book.sketches[0].scale = {48, harmony::Mode::Major};
+    book.sketches[0].slots = {c, dm, {{"Rest",0,{}},2}};
+    auto &chorus = book.sketches[2];
+    chorus.name = "Chorus";
+    chorus.slots = {{{"Am",57,{57,60,64}},4,guitar::Grip{12,0,2,2,1,0}}, {{"G",55,{55,59,62}},4}, c, dm};
+    book.sketches[5].slots = {dm};
+    book.sketches[mainLane].slots = {c};
+    require(p.commit(book,rev), "could not set up practice book");
+    std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
+    auto initial = encode(p.snapshot().first);
+    press(*editor, "Play Guitar");
+    auto *label = dynamic_cast<Label *>(visibleId(*editor, "practice-context"));
+    auto *scroll = dynamic_cast<Viewport *>(visibleId(*editor, "practice-sheets"));
+    require(label && scroll && label->getText().contains("Verse") && !visibleId(*editor,"practice-2-1"), "practice has wrong initial sheet or empty rows");
+    pressId(*editor,"practice-1-3");
+    require(label->getText().contains("Rest"), "rest missing from sheet order");
+    press(*editor, "Next");
+    require(label->getText().contains("Chorus") && label->getText().contains("1. Am"), "did not advance to the next used lane");
+    require(previewAttacks(p) == std::vector<int>{52,45,52,57,60,64}, "practice lost string order or a doubled note in the saved grip");
+    capturePage(*editor, gallery, "play-guitar");
+    pressId(*editor,"practice-8-1");
+    require(scroll->getViewPositionY() > 0 && !findButton(*editor,"Next")->isEnabled(), "last sheet not reachable");
+    press(*editor,"Previous");
+    require(label->getText().contains("Sketch 6"), "backward step lost sheet order");
+    press(*editor,"Sketch");
+    require(visibleId(*editor,"sketch-1-slot-1") && encode(p.snapshot().first) == initial, "practice navigation changed the sketchbook");
+}
+void testComposerDesignFlow(const String &gallery) {
+    std::unique_ptr<AudioProcessor> instance(createPluginFilter());
+    auto &p = dynamic_cast<Processor &>(*instance);
+    auto [blank, revision] = p.snapshot();
+    require(std::ranges::all_of(blank.sketches, [](const auto &s){return s.slots.empty();}), "new instance must open empty");
+    require(p.commit(composerExample(),revision), "could not load the design fixture");
+    p.prepareToPlay(48000, 128);
+    std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
+    const auto original = p.snapshot().first;
+    const auto &bb = original.sketches[0].slots[1];
+    require(guitar::sheetChord(bb,guitar::suggestedGrips(bb.chord)).grip==guitar::Grip{-1,1,3,2,3,-1},
+            "Auto sheet bypassed the ranked grip with an exact-register fingering");
+    require(original.sketches[0].name == "Verse" && original.sketches[1].slots.back().quarterBars == 2,
+            "new instance lacks the example song");
+    editor->setSize(1600, 1014);
+    capturePage(*editor, gallery, "example-sketch");
+    pressId(*editor, "sketch-1-slot-1");
+    capturePage(*editor, gallery, "example-picker");
+    press(*editor, "Chord builder");
+    press(*editor, "Minor");
+    capturePage(*editor, gallery, "example-builder");
+    press(*editor, "Fretboard");
+    capturePage(*editor, gallery, "example-builder-neck");
+    press(*editor, "Back to Sketch");
+    require(encode(original)==encode(p.snapshot().first), "builder preview changed the sketch");
+    editor->setSize(1600,1155);
+    press(*editor, "Play Guitar");
+    capturePage(*editor, gallery, "example-play-guitar");
+    press(*editor, "Guitar Chords");
+    editor->setSize(1600,1114);
+    capturePage(*editor, gallery, "example-guitar-chords");
+    auto *grips=dynamic_cast<ComboBox*>(visibleId(*editor,"guitar-voicings"));
+    require(grips && grips->isEnabled(),"missing example grip browser");grips->showPopup();
+    pressId(*editor, "grip-page-1");
+    capturePage(*editor, gallery, "example-grips");
+    press(*editor, "Grip 2");
+    require(encode(original)==encode(p.snapshot().first), "choosing a grip saved it without confirmation");
+    press(*editor, "Sketch");pressId(*editor,"sketch-1-slot-1");press(*editor,"Chord builder");
+    press(*editor,"Major");press(*editor,"Replace slot 01");
+    auto updated=decode(encode(p.snapshot().first));
+    require(updated.sketches[0].slots[0].chord.pitches == std::vector<int>{50,54,57},"builder did not apply the intended major triad");
+    require(updated.sketches[0].slots[0].guitarGrip.has_value(), "builder dropped its guitar fingering");
+    press(*editor,"Undo edit");require(encode(p.snapshot().first)==encode(original),"builder edit was not undoable");
+    const auto ending=forestStudy(true);
+    require(ending.slots[2].chord.pitches==std::vector<int>{33,52,55,61} && ending.slots.back().chord.name=="Dm", "Parts Zoo ending lost its authored voicing");
+}
+void testImportAllGuitarRows() {
+    Book book;
+    book.active = 4;
+    book.sketches[4].name = "Keep this sketch";
+    book.sketches[mainLane].slots = {{{"D", 50, {50,54,57}}, 2}};
+    const guitar::Grip openAm{-1,0,2,2,1,0};
+    const guitar::Part verse{"Verse", 9, "minor", {{"Am", 9, guitar::soundingPitches(openAm), openAm}}};
+    const guitar::Part chorus{"Chorus", 2, "dorian", {{"Dm", 2, {50,53,57}}}};
+    const guitar::Part pause{"Break", 0, "major", {}};
+    require(guitar::importProjectRows(book, guitar::writeProject({verse, pause, chorus})) == 3 && book.active == 0,
+            "multi-part import did not start at the first row");
+    require(book.sketches[0].name == "Verse" && book.sketches[0].slots[0].guitarGrip == openAm &&
+            book.sketches[1].name == "Break" && book.sketches[1].slots.empty() && book.sketches[2].name == "Chorus" &&
+            book.sketches[2].scale.mode == harmony::Mode::Dorian && book.sketches[4].name == "Keep this sketch" &&
+            book.sketches[mainLane].slots.size() == 1, "import lost order, grip, scale or an unrelated row");
+    const auto before = encode(book);
+    auto rejectsWholeImport = [&](const std::vector<guitar::Part> &parts) {
+        const auto json = guitar::writeProject(parts);
+        try { guitar::importProjectRows(book, json); }
+        catch (const std::invalid_argument &) { return encode(book) == before; }
+        return false;
+    };
+    require(rejectsWholeImport({chorus, {"Unsupported", 0, "wholeTone", {}}}) &&
+            rejectsWholeImport(std::vector<guitar::Part>(laneCount + 1, verse)), "partial/oversized guitar import changed book");
+    book.active = 4;
+    guitar::importProjectRows(book, guitar::writeProject({chorus}));
+    require(book.active == 4 && book.sketches[4].name == "Chorus" && book.sketches[0].name == "Verse", "single-part destination changed");
+    auto full = std::vector<guitar::Part>(laneCount, verse);
+    full.back() = chorus;
+    guitar::importProjectRows(book, guitar::writeProject(full));
+    require(book.sketches[mainLane].name == "Chorus", "eighth part did not reach Main Track");
 }
 void testSessionSketchSend() {
     TemporaryFile temp;
@@ -364,7 +635,7 @@ void testBindingAndMigration() {
     MidiBuffer midi;
     midi.addEvent(MidiMessage::noteOn(1, 36, uint8_t(96)), 22);
     p.processBlock(audio, midi);
-    require(midi.getNumEvents() == 3, "bound key must sound actual chord");
+    require(midi.getNumEvents() == 3 && audio.getMagnitude(0,128)==0.f, "bound keys must emit only MIDI");
     for (auto e : midi)
         require(e.samplePosition == 22 && e.getMessage().isNoteOn(), "binding onset");
     book.bound = -1;
@@ -373,6 +644,16 @@ void testBindingAndMigration() {
     p.processBlock(audio, midi);
     require(midi.getNumEvents() == 3, "unbind must release held notes");
     auto xml = parseXML(encode(book));
+    xml->setAttribute("page", 3); // A v2 set saved on Colors should reopen on Sketch.
+    const auto oldState = xml->toString();
+    p.setStateInformation(oldState.toRawUTF8(), int(oldState.getNumBytesAsUTF8()));
+    std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
+    StringArray pages;
+    for (auto *child : editor->getChildren())
+        if (auto *tab = dynamic_cast<PageTab *>(child); tab && tab->isVisible()) pages.add(tab->getButtonText());
+    require(pages == StringArray{"Sketch", "Guitar Chords", "Play Guitar"} && visibleId(*editor, "sketch-3-slot-1"),
+            "legacy page did not reopen in the three-page Sketch workspace");
+    require(encode(p.snapshot().first) == encode(book), "legacy page migration changed sketch data");
     xml->setAttribute("version", 1);
     xml->removeChildElement(xml->getChildElement(mainLane), true);
     auto migrated = decode(xml->toString());
@@ -381,6 +662,11 @@ void testBindingAndMigration() {
             "legacy host state migration");
 }
 void testColors() {
+    harmony::Chord exotic{"Dm13(b5)",50,{50,53,56,60,64,67,71}};
+    auto palette=rankedVariations(exotic);
+    const std::array<std::string,6> firstRow{"Dm","Dmaj","Dsus2","Dsus4","Dm7","Dm9"};
+    for (size_t i=0;i<firstRow.size();++i) require(palette.at(i).name==firstRow[i],"familiar variation displaced by a complex chord");
+    require(rankedVariations(exotic,true).front().pitches==exotic.pitches,"explicit chord search lost its requested voicing");
     for (const auto &m : modes())
         for (size_t recipe = 0; recipe < colorRecipes().size(); ++recipe)
             for (int d = 1; d <= 7; ++d) {
@@ -395,12 +681,24 @@ int main(int argc, char **argv) {
     try {
         ScopedJuceInitialiser_GUI gui;
         StringArray args(argv, argc);
+        if (args.size() == 3 && args[1] == "--check-guitar-project") {
+            Book book;
+            const int rows = guitar::importProjectRows(book, File(args[2]).loadFileAsString());
+            for (int i = 0; i < rows; ++i)
+                std::cout << i + 1 << ": " << book.sketches[i].name << " (" << book.sketches[i].slots.size() << " chords)\n";
+            return 0;
+        }
+        testImportAllGuitarRows();
         testMidiHandoff();
         testSessionSketchSend();
         testColors();
         testBindingAndMigration();
         const auto gallery = args.contains("--gallery") ? args[args.indexOf("--gallery") + 1] : String{};
+        testComposerDesignFlow(gallery);
         testPreviewIndicator(gallery);
+        testGuitarPage(gallery);
+        testNarrowingGrips(gallery);
+        testPracticeSheets(gallery);
         testGuiAndRecall(args.contains("--png") ? args[args.indexOf("--png") + 1] : String{}, gallery);
         if (args.contains("--local-bank"))
             testInstalledBank(gallery);

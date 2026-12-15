@@ -30,26 +30,20 @@ class Chip : public TextButton {
     void paintButton(Graphics &g, bool hot, bool down) override {
         auto area = getLocalBounds().toFloat().reduced(.5f);
         bool item = style == menu;
-        float radius = item ? 1.f : style == pill ? area.getHeight() * .5f : 3.f;
-        auto fill = active && style != tab ? Colour(0xff366469) : item ? studio::cell : studio::band;
+        float radius = 5.f;
+        auto fill = active ? studio::lime : studio::cell;
         if (hot || down)
             fill = fill.brighter(down ? .2f : .12f);
         if (style != plain || hot || down) {
             g.setColour(fill);
             g.fillRoundedRectangle(area, radius);
         }
-        if (style == pill || hasKeyboardFocus(false)) {
+        if (style != plain || hasKeyboardFocus(false)) {
             g.setColour(hasKeyboardFocus(false) ? studio::text : (active ? studio::aqua : studio::line));
             g.drawRoundedRectangle(area, radius, 1.f);
         }
-        if (active && style == tab) {
-            g.setColour(studio::aqua);
-            g.fillRect(6, getHeight() - 2, getWidth() - 12, 2);
-        }
         g.setColour(!isEnabled() ? studio::dim.withAlpha(.48f)
-                    : active     ? studio::text
-                    : tint       ? studio::aqua
-                                 : studio::dim.brighter(.2f));
+                    : active ? studio::dark : studio::text);
         if (icon != none) {
             drawIcon(g, area.getCentre());
             return;
@@ -200,38 +194,12 @@ class Card : public TextButton {
             g.drawText("No shape", area, Justification::centredTop, true);
             return;
         }
-        Colour colour = outside == 0 ? studio::blue : outside == 1 ? Colour(0xff7190ad) : Colour(0xff616b77);
-        auto fill = style == tile ? colour : studio::panel.interpolatedWith(colour, .21f);
-        if (chosen || down || hot)
-            fill = fill.brighter(chosen ? .28f : .15f);
-        float radius = style == bubble ? bounds.getHeight() * .5f : 4.f;
-        if (style == tile)
-            g.setColour(fill);
-        else
-            g.setGradientFill(juce::ColourGradient(fill.brighter(.15f), bounds.getCentre(), fill.darker(.12f),
-                                                   bounds.getTopRight(), true));
-        g.fillRoundedRectangle(bounds, radius);
-        bool referenceOutline = reference && state && !state->selected;
-        g.setColour(chosen || hasKeyboardFocus(false) ? studio::text
-                    : referenceOutline                ? studio::text.withAlpha(.73f)
-                                                      : colour.brighter(.24f));
-        g.drawRoundedRectangle(bounds, radius, chosen ? 2.f : 1.f);
-        auto text = getLocalBounds().reduced(style == tile ? 7 : 3, 3);
-        g.setColour(style == tile  ? studio::text
-                    : outside == 0 ? Colour(0xff88b2ff)
-                    : outside == 1 ? Colour(0xffc0d0df)
-                                   : studio::dim);
-        g.setFont(juce::FontOptions(style == tile ? 14.f : juce::jlimit(12.f, 18.f, getHeight() * .24f),
-                                    juce::Font::bold));
-        if (style != tile) {
-            g.drawFittedText(getButtonText(), text, Justification::centred, 2, .83f);
-            return;
-        }
-        g.drawFittedText(getButtonText(), text.removeFromTop(text.getHeight() * 6 / 10),
-                         Justification::centredLeft, 1, .77f);
-        g.setColour(studio::text.withAlpha(.83f));
-        g.setFont(juce::FontOptions(11.f));
-        g.drawFittedText(subtitle, text, Justification::centredLeft, 1, .85f);
+        studio::surface(g,getLocalBounds(),hot || down ? studio::panel : studio::cell,chosen || hasKeyboardFocus(false) ? studio::lime : studio::line);
+        g.setColour(studio::lavender);g.fillRoundedRectangle(1,6,3,getHeight()-12,1.5f);
+        auto r=getLocalBounds().reduced(11,7);g.setFont(studio::sans(23,true));g.setColour(studio::text);
+        g.drawFittedText(getButtonText(),r.removeFromTop(r.getHeight()*42/100),Justification::centredLeft,1);
+        studio::caption(g,pitchList(sound->pitches),r.removeFromTop(r.getHeight()/2));
+        studio::caption(g,style==bubble?String("SUGGESTION"):outside?"OUTSIDE SCALE · "+String(outside):String("IN SCALE"),r,studio::lime);
     }
 
   private:

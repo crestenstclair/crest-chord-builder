@@ -6,7 +6,10 @@ SketchGrid::SketchGrid() {
         setup(rows[i], i);
 }
 void SketchGrid::setup(Row &r, int i) {
-    for (auto *b : {&r.name, &r.performance, &r.down, &r.up, &r.play, &r.bind, &r.more})
+    r.name.type = studio::sans(19, true);
+    r.performance.type = studio::mono();
+    for (auto *b :
+         std::initializer_list<TextButton *>{&r.name, &r.performance, &r.down, &r.up, &r.play, &r.bind, &r.more})
         addAndMakeVisible(*b);
     r.name.onClick = [this, i] { onFocus(i); };
     r.performance.onClick = [this, i] { onPerformance(i); };
@@ -54,14 +57,14 @@ void SketchGrid::update(const Book &book, int selected) {
         auto &r = rows[i];
         const auto &lane = book.sketches[i];
         const auto count = int(lane.slots.size());
-        r.name.setButtonText(lane.name);
+        r.name.setButtonText(studio::index(i + 1) + "   " + lane.name);
         const bool styled = lane.perform && lane.performance != "block";
         const auto style = performanceName(lane);
-        r.performance.setButtonText(styled ? style : String::fromUTF8("Performance…"));
+        r.performance.setButtonText(styled || i == book.active ? style : String::fromUTF8("Performance…"));
         r.performance.setTooltip(lane.name + " performance: " + style + ". Click to change.");
-        r.performance.setColour(TextButton::textColourOffId, styled ? studio::aqua : studio::text);
-        r.name.setColour(TextButton::textColourOffId, i == book.active ? studio::aqua : studio::text);
-        r.bind.setColour(TextButton::buttonColourId, book.bound == i ? Colour(0xff366367) : studio::cell);
+        r.performance.setColour(TextButton::textColourOffId, studio::lavender);
+        r.name.setColour(TextButton::textColourOffId, i == book.active ? studio::text : studio::dim);
+        r.bind.setToggleState(book.bound == i, dontSendNotification);
         r.play.setEnabled(count > 0);
         r.down.setEnabled(count > 0);
         r.up.setEnabled(count > 0);
@@ -77,15 +80,16 @@ void SketchGrid::update(const Book &book, int selected) {
             }
             auto &s = lane.slots[j];
             const bool rest = s.chord.pitches.empty();
-            pad.display(
-                rest ? StudioPad::Kind::Rest : StudioPad::Kind::Chord, rest ? "Rest" : String(s.chord.name),
-                String(j + 1) + "  /  " + String(s.quarterBars * .25) + " bar", focus, rest ? nullptr : &s.chord);
+            pad.display(rest ? StudioPad::Kind::Rest : StudioPad::Kind::Chord, rest ? "Rest" : String(s.chord.name),
+                        studio::index(j + 1) + "  /  " + String(s.quarterBars * .25) + " bar", focus,
+                        rest ? nullptr : &s.chord);
             pad.setTooltip("Edit this chord or drag it to another slot");
         }
     }
 }
 void SketchGrid::showPlayingSlot(int lane, int slot) {
-    if (playingLane == lane && playingSlot == slot) return;
+    if (playingLane == lane && playingSlot == slot)
+        return;
     if (isPositiveAndBelow(playingLane, sketchCount) && isPositiveAndBelow(playingSlot, slotLimit))
         rows[playingLane].pads[playingSlot].setPlaying(false);
     playingLane = lane;
@@ -94,25 +98,30 @@ void SketchGrid::showPlayingSlot(int lane, int slot) {
         rows[lane].pads[slot].setPlaying(true);
 }
 void SketchGrid::resized() {
-    auto area = getLocalBounds().reduced(8, 4);
-    const int rh = area.getHeight() / sketchCount;
-    for (auto &r : rows) {
-        auto line = area.removeFromTop(rh).reduced(0, 3);
-        auto centered = line.withSizeKeepingCentre(line.getWidth(), jmin(27, line.getHeight()));
-        r.name.setBounds(centered.removeFromLeft(jlimit(77, 125, getWidth() / 9)).reduced(1));
-        r.performance.setBounds(centered.removeFromLeft(jlimit(104, 146, getWidth() / 8)).reduced(1));
-        r.down.setBounds(centered.removeFromLeft(24).reduced(1));
-        r.up.setBounds(centered.removeFromLeft(24).reduced(1));
-        r.play.setBounds(centered.removeFromLeft(32).reduced(2));
-        r.more.setBounds(centered.removeFromRight(23).reduced(1));
-        r.bind.setBounds(centered.removeFromRight(42).reduced(2));
-        line.setLeft(centered.getX());
-        line.setRight(centered.getRight());
+    auto area = getLocalBounds().reduced(15, 10);
+    for (int i = 0; i < sketchCount; ++i) {
+        auto &r = rows[i];
+        auto line = area.removeFromTop(area.getHeight() / (sketchCount - i)).reduced(0, 3);
+        auto name = line.removeFromLeft(160);
+        name = name.withSizeKeepingCentre(160, jmin(46, line.getHeight()));
+        r.name.setBounds(name.removeFromTop(25));
+        r.performance.setBounds(name);
+        auto actions = line.removeFromLeft(71);
+        actions = actions.withSizeKeepingCentre(69, 46);
+        auto octave = actions.removeFromTop(21);
+        r.down.setBounds(octave.removeFromLeft(32));
+        r.up.setBounds(octave.removeFromLeft(32));
+        r.play.setBounds(actions);
+        line.removeFromLeft(16);
+        auto end = line.removeFromRight(177);
+        end = end.withSizeKeepingCentre(177, 34);
+        end.removeFromLeft(5);
+        r.bind.setBounds(end.removeFromLeft(52));
+        end.removeFromLeft(6);
+        r.more.setBounds(end.removeFromLeft(38));
         for (int j = 0; j < slotLimit; ++j)
             r.pads[j].setBounds(line.removeFromLeft(line.getWidth() / (slotLimit - j)).reduced(2, 0));
     }
 }
-void SketchGrid::paint(Graphics &g) {
-    g.fillAll(studio::panel);
-}
+void SketchGrid::paint(Graphics &g) { studio::surface(g, getLocalBounds()); }
 } // namespace crest

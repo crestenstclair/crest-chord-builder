@@ -2,8 +2,8 @@
 #include "Editor.h"
 
 namespace crest {
-Processor::Processor()
-    : AudioProcessor(BusesProperties().withOutput("Preview", juce::AudioChannelSet::stereo(), true)) {}
+Processor::Processor(Book initial)
+    : AudioProcessor(BusesProperties().withOutput("Preview", juce::AudioChannelSet::stereo(), true)), book(std::move(initial)) {}
 std::pair<Book, uint64_t> Processor::snapshot() const {
     const juce::ScopedLock hold(mutex);
     return {book, revision()};
@@ -37,8 +37,10 @@ void Processor::processBlock(juce::AudioBuffer<float> &audio, juce::MidiBuffer &
     hostBpm.store(bpm);
     controller.clear();
     controller.swapWith(midi);
-    audition.process(audio, midi);
-    boundKeys.process(controller, audio, midi);
+    // Live's VST3 wrapper needs an audio bus to schedule processing; Composer only emits MIDI.
+    audio.clear();
+    audition.process(audio.getNumSamples(), midi);
+    boundKeys.process(controller, audio.getNumSamples(), midi);
 }
 void Processor::getStateInformation(juce::MemoryBlock &dest) {
     const auto text = encode(snapshot().first);

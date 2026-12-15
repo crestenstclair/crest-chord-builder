@@ -4,7 +4,7 @@ using namespace juce;
 namespace crest {
 namespace {
 void labelStyle(Label &l, float size, Colour colour, bool bold = false) {
-    l.setFont(Font(FontOptions(size, bold ? Font::bold : Font::plain)));
+    l.setFont(studio::sans(size,bold));
     l.setColour(Label::textColourId, colour);
 }
 String describe(const harmony::Chord &chord) {
@@ -19,12 +19,6 @@ String slotName(const Slot &s) {
 constexpr std::array<int, 6> lengths{1, 2, 4, 6, 8, 16};
 } // namespace
 Editor::Editor(Processor &p) : AudioProcessorEditor(p), proc(p) {
-    look.setColour(ComboBox::backgroundColourId, ink::raised);
-    look.setColour(ComboBox::outlineColourId, ink::raised.brighter(.15f));
-    look.setColour(TextButton::buttonColourId, ink::raised);
-    look.setColour(TextButton::textColourOffId, ink::bright);
-    look.setColour(PopupMenu::backgroundColourId, ink::panel);
-    look.setColour(PopupMenu::highlightedBackgroundColourId, ink::selected);
     setLookAndFeel(&look);
     controls();
     sketchControls();
@@ -46,12 +40,14 @@ Editor::~Editor() {
 void Editor::controls() {
     for (auto *l : {&title, &workspace, &summary, &status, &detail, &tempoReadout})
         addAndMakeVisible(*l);
-    title.setText("Crest Composer", dontSendNotification);
-    labelStyle(title, 28, ink::bright, true);
+    title.setText("Parts Zoo", dontSendNotification);
+    workspace.setText("Sketch", dontSendNotification);
+    title.setBorderSize({});
+    labelStyle(title, 27, studio::text, true);
     labelStyle(workspace, 18, ink::bright, true);
     labelStyle(summary, 14, ink::accent, true);
-    labelStyle(status, 14, ink::muted);
-    labelStyle(detail, 15, ink::bright);
+    labelStyle(status, 14, studio::dim);
+    labelStyle(detail, 19, studio::lime, true);
     labelStyle(tempoReadout, 13, ink::accent);
     addChildComponent(nowPlaying);
     nowPlaying.setComponentID("preview-chord");
@@ -82,17 +78,21 @@ void Editor::controls() {
     mode.setTooltip("Scale for degree pads and new chords");
     progression.setTooltip("Degree recipe, harmonized in the current scale");
     load.setTooltip("Replace this sketch with the selected progression; Undo restores it");
-    add.setColour(TextButton::buttonColourId, ink::selected);
-    drag.setColour(TextButton::buttonColourId, ink::selected);
+    add.setColour(TextButton::buttonColourId, studio::lime);
+    add.setColour(TextButton::textColourOffId, studio::dark);
     drag.setTooltip("Drag this button into Live. Save MIDI is the file-based equivalent.");
     clone.onClick = [this] { duplicateSketch(); };
     undo.onClick = [this] {
         if (undoBook) {
+            closeBank();
+            picker = building = false;
+            guitarPage.closeGallery();
             book = std::move(*undoBook);
             undoBook.reset();
             slot = 0;
             save(false);
             selectSlot(0);
+            updatePage();
             message("Edit undone.");
         }
     };
@@ -101,20 +101,10 @@ void Editor::controls() {
     writeMidi.onClick = [this] { saveMidi(); };
     drag.drag = [this] { dragMidi(); };
     addAndMakeVisible(sendClips);
-    sendClips.setColour(TextButton::buttonColourId, ink::selected);
     sendClips.setTooltip("One labeled Session clip per used Sketch lane, starting at Live's selected MIDI clip slot");
     sendClips.onClick = [this] { sendSketchClips(); };
     openMotion.onClick = [this] { importMotion(); };
     palette.onChoose = [this](const auto &chord) { choose(chord); };
-    palette.onAuditionRow = [this](const auto &chords) {
-        std::vector<composer::PerformanceSlot> row;
-        StringArray names;
-        for (auto &chord : chords) {
-            row.push_back({chord.pitches, 1.0});
-            names.add(chord.name);
-        }
-        startPreview(composer::renderPerformance(row, "block", proc.tempo(book), book.meter), std::move(names));
-    };
     for (auto *b : {&octaveDown, &octaveUp, &semiDown, &semiUp})
         addAndMakeVisible(*b);
     octaveDown.onClick = [this] { transposeCandidate(-12); };
@@ -124,12 +114,20 @@ void Editor::controls() {
 }
 void Editor::sketchControls() {
     for (int i = 0; i < 7; ++i) {
+        degrees[i].role = StudioPad::Role::degree;
         addAndMakeVisible(degrees[i]);
-        degrees[i].onClick = [this, i] { selectDegree(i + 1); };
+        degrees[i].onClick = [this, i] {
+            selectDegree(i + 1);
+            if (guitarOpen()) guitarPage.setFretboardRoot(candidate.root);
+        };
     }
     for (int i = 0; i < slotLimit; ++i) {
+        slots[i].role = StudioPad::Role::destination;
         addAndMakeVisible(slots[i]);
-        slots[i].onClick = [this, i] { openPicker(book.active, i); };
+        slots[i].onClick = [this, i] {
+            if (guitarOpen()) selectSlot(i);
+            else openPicker(book.active, i);
+        };
         slots[i].onDrop = [this, i](const auto &chord) { dropChord(book.active, i, chord); };
     }
     root.onChange = mode.onChange = [this] {
@@ -174,6 +172,7 @@ void Editor::transportControls() {
     host.onClick = [this] {
         book.hostTempo = host.getToggleState();
         save();
+        updatePage();
     };
     play.onClick = [this] { playSketch(); };
     stop.onClick = [this] {
@@ -193,6 +192,7 @@ void Editor::transportControls() {
     };
 }
 void Editor::sync() {
+    activePage = Page::sketch;
     closeBank(); // Host recall can replace both the lane and its name mid-browse.
     auto state = proc.snapshot();
     book = std::move(state.first);
@@ -204,7 +204,6 @@ void Editor::sync() {
     refresh();
     selectSlot(0, false);
     picker = false;
-    if(book.colorSettings.isNotEmpty())palette.setSettings(JSON::parse(book.colorSettings));
     updatePage();
 }
 bool Editor::save(bool undoable) {
@@ -227,7 +226,7 @@ void Editor::timerCallback() {
     }
     if (generation != proc.revision())
         sync();
-    tempoReadout.setText(String(proc.tempo(book), 1) + " BPM", dontSendNotification);
+    host.setButtonText(book.hostTempo ? String::fromUTF8("Host BPM · ") + String(roundToInt(proc.tempo(book))) : "Host BPM");
     std::array<bool, 128> lit{};
     for (int i = 0; i < 128; ++i)
         lit[i] = proc.sounding(i);
@@ -300,13 +299,14 @@ void Editor::refreshSlots() {
             auto &s = sketch().slots[i];
             bool rest = s.chord.pitches.empty();
             pad.display(rest ? StudioPad::Kind::Rest : StudioPad::Kind::Chord, slotName(s),
-                        String(i + 1) + "  /  " + String(s.quarterBars * .25) + " bar", i == slot,
+                        studio::index(i + 1) + "  /  " + String(s.quarterBars * .25) + " bar", i == slot,
                         rest ? nullptr : &s.chord);
         } else
             pad.display(i == count ? StudioPad::Kind::Append : StudioPad::Kind::Empty, i == count ? "+" : "", {},
                         i == slot);
     }
     grid.update(book, slot);
+    if (guitarOpen()) guitarPage.setContext(book.active, sketch(), slot);
     remove.setEnabled(slot < count);
     earlier.setEnabled(slot > 0 && slot < count);
     later.setEnabled(slot + 1 < count);
@@ -326,7 +326,6 @@ void Editor::refreshSlots() {
             roman += String::fromUTF8("°");
         degrees[i].display(StudioPad::Kind::Chord, ch.name, roman, i + 1 == degree, &ch);
     }
-    workspace.setText(nav[book.page].getButtonText(), dontSendNotification);
 }
 void Editor::refresh() {
     refreshSlots();
@@ -335,10 +334,10 @@ void Editor::refresh() {
     mode.setSelectedId(int(sketch().scale.mode) + 1, dontSendNotification);
     bpm.setValue(book.bpm, dontSendNotification);
     host.setToggleState(book.hostTempo, dontSendNotification);
+    host.setButtonText(book.hostTempo ? String::fromUTF8("Host BPM · ") + String(roundToInt(proc.tempo(book))) : "Host BPM");
     meter.setSelectedId(book.meter, dontSendNotification);
     refreshPalette();
     updateFooter();
-    atlas.setScale(sketch().scale);
     try {
         clip = render(sketch(), proc.tempo(book), book.meter);
     } catch (const std::exception &e) {
@@ -371,11 +370,32 @@ void Editor::selectSlot(int index, bool sound) {
     setCandidate(candidate);
     if(slot<int(s.slots.size())&&!s.slots[slot].chord.pitches.empty()){
         std::vector<int> prev;for(int i=slot-1;i>=0;--i)if(!s.slots[i].chord.pitches.empty()){prev=s.slots[i].chord.pitches;break;}
-        palette.setContext(s.scale,degree,std::move(prev),s.slots[slot].chord);atlas.setContextChord(s.slots[slot].chord);
-    }else atlas.setContextChord(std::nullopt);
-    if (sound && slot < int(s.slots.size()) && !s.slots[slot].chord.pitches.empty())
-        preview(candidate, book.active, slot);
-    message("Slot " + String(slot + 1) + ": pick a degree, audition a color, then " + add.getButtonText() + ".");
+        palette.setContext(s.scale, degree, std::move(prev), s.slots[slot].chord);
+    }
+    if (guitarOpen()) {
+        guitarPage.setFretboardRoot(std::nullopt);
+        if (sound) guitarPage.auditionDisplayed();
+        message("Slot " + String(slot + 1) + " in " + sketch().name + ". Choose a voicing or draw your own grip.");
+    } else {
+        if (sound && slot < int(s.slots.size()) && !s.slots[slot].chord.pitches.empty())
+            preview(candidate, book.active, slot);
+        message("Slot " + String(slot + 1) + ": pick a degree, audition a color, then " + add.getButtonText() + ".");
+    }
+}
+void Editor::saveGuitarGrip(guitar::Grip grip) {
+    if (!guitarOpen() || !guitar::validGrip(grip)) return;
+    auto &items = sketch().slots;
+    while (int(items.size()) < slot) items.push_back({{"Rest", 0, {}}, 4});
+    if (int(items.size()) == slot) items.push_back({{"Rest", 0, {}}, jmax(1, length.getSelectedId())});
+    auto &target = items[slot];
+    if (target.chord.pitches.empty()) {
+        // Adding a chord is explicit. Existing sounding slots get sheet metadata only.
+        target.chord = harmony::describeGrip(guitar::soundingPitches(grip), {});
+    }
+    target.guitarGrip = grip;
+    if (!save()) return;
+    selectSlot(slot, false);
+    message("Saved guitar grip to " + sketch().name + ", slot " + String(slot + 1) + ".");
 }
 void Editor::refreshPalette() {
     std::vector<int> previous;
@@ -392,6 +412,7 @@ void Editor::selectDegree(int value) {
     refreshPalette();
     choose(harmony::degreeChord(sketch().scale, degree,
                                 stack.getSelectedId() == 2 ? harmony::Stack::Seventh : harmony::Stack::Triad));
+    if (picker && building) builder.open(sketch().scale,candidate,{},sketch().name,slot,slot<int(sketch().slots.size()));
 }
 void Editor::transposeCandidate(int semitones) {
     auto c = candidate;
@@ -445,8 +466,8 @@ void Editor::preview(const harmony::Chord &c, int lane, int column) {
         message(e.what());
     }
 }
-void Editor::keep(bool isRest) {
-    Slot keepSlot{isRest ? harmony::Chord{"Rest", 0, {}} : candidate, length.getSelectedId()};
+void Editor::keep(bool isRest, std::optional<guitar::Grip> grip) {
+    Slot keepSlot{isRest ? harmony::Chord{"Rest", 0, {}} : candidate, length.getSelectedId(), grip};
     auto &items = sketch().slots;
     while (int(items.size()) < slot)
         items.push_back({{"Rest", 0, {}}, 4});

@@ -22,14 +22,11 @@ void BoundKeys::publish(const Book &b) {
     const SpinLock::ScopedLockType lock(mutex);
     published = next;
 }
-void BoundKeys::prepare(double sr) {
+void BoundKeys::prepare() {
     held = {};
     refs = {};
-    level = {};
-    phase = {};
     for (int n = 0; n < 128; ++n) {
         sounding[n] = false;
-        inc[n] = MathConstants<double>::twoPi * MidiMessage::getMidiNoteInHertz(n) / std::max(1., sr);
     }
 }
 void BoundKeys::release(int slot, int frame, MidiBuffer &midi) {
@@ -42,7 +39,6 @@ void BoundKeys::release(int slot, int frame, MidiBuffer &midi) {
         if (--refs[n] == 0) {
             midi.addEvent(MidiMessage::noteOff(2, n), frame);
             sounding[n] = false;
-            level[n] = 0;
         }
     }
 }
@@ -68,25 +64,12 @@ void BoundKeys::playEvent(const MidiMessage &m, int frame, MidiBuffer &midi) {
     for (int i = 1; i <= pad[0]; ++i) {
         int n = pad[i];
         if (refs[n]++ == 0) {
-            level[n] = m.getFloatVelocity() * .08f;
-            phase[n] = 0;
             sounding[n] = true;
             midi.addEvent(MidiMessage::noteOn(2, n, m.getVelocity()), frame);
         }
     }
 }
-void BoundKeys::synth(AudioBuffer<float> &b, int from, int to) {
-    for (int n = 0; n < 128; ++n)
-        if (level[n] > 0) {
-            for (int i = from; i < to; ++i) {
-                float s = float(std::sin(phase[n])) * level[n];
-                phase[n] = std::fmod(phase[n] + inc[n], MathConstants<double>::twoPi);
-                for (int c = 0; c < b.getNumChannels(); ++c)
-                    b.addSample(c, i, s);
-            }
-        }
-}
-void BoundKeys::process(const MidiBuffer &input, AudioBuffer<float> &audio, MidiBuffer &output) {
+void BoundKeys::process(const MidiBuffer &input, int numSamples, MidiBuffer &output) {
     Mapping next;
     bool changed = false;
     {
@@ -100,13 +83,9 @@ void BoundKeys::process(const MidiBuffer &input, AudioBuffer<float> &audio, Midi
         releaseAll(0, output);
         current = next;
     }
-    int cursor = 0;
     for (auto meta : input) {
-        int offset = jlimit(0, audio.getNumSamples(), meta.samplePosition);
-        synth(audio, cursor, offset);
+        int offset = jlimit(0, numSamples, meta.samplePosition);
         playEvent(meta.getMessage(), offset, output);
-        cursor = offset;
     }
-    synth(audio, cursor, audio.getNumSamples());
 }
 } // namespace crest

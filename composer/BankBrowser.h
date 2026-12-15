@@ -33,6 +33,7 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     void paintListBoxItem(int, juce::Graphics &, int, int, bool) override {}
     juce::Component *refreshComponentForRow(int, bool, juce::Component *) override;
     void returnKeyPressed(int row) override { use(row, false); }
+    void selectedRowsChanged(int) override { repaint(); }
 
     const LocalBank &bank;
     motion::Catalogue catalogue;
@@ -45,6 +46,8 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     juce::TextEditor query;
     juce::Label heading, count, hint, empty;
     std::array<juce::Label, 4> headers;
+    std::array<juce::Rectangle<int>,4> wells;
+    juce::TextButton favourite{juce::String::fromUTF8("♡ Favourite")};
     juce::TextButton close{"Close"}, apply{"Use in sketch"}, preview{"Audition"};
     juce::TextButton block{"Block chords"};
 };

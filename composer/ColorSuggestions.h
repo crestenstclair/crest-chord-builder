@@ -64,8 +64,8 @@ struct VoicingOption {
 };
 inline constexpr auto voicingOptions =
     std::to_array<VoicingOption>({{"Dynamic", harmony::VoicingFamily::All, ""},
-                                  {"1st Inv.", harmony::VoicingFamily::Inversions, "Inversion 1"},
-                                  {"2nd Inv.", harmony::VoicingFamily::Inversions, "Inversion 2"},
+                                  {"1st inversion", harmony::VoicingFamily::Inversions, "Inversion 1"},
+                                  {"2nd inversion", harmony::VoicingFamily::Inversions, "Inversion 2"},
                                   {"Open 1", harmony::VoicingFamily::Open, "Open 1"},
                                   {"Open 2", harmony::VoicingFamily::Open, "Open 2"},
                                   {"Guitar", harmony::VoicingFamily::Guitar, "Guitar"},
@@ -96,6 +96,7 @@ class DiscoverChoices {
         int base = harmony::degreeChord(s, selectedDegree).root;
         for (int distance : {7, 5, 3, 8, 10, 2, 9, 4, 1, 6, 11, 0})
             addChromatic(base + distance);
+        for (auto &pool : groups) orderByFamiliarity(pool);
     }
     std::vector<Chord> get(int filter) const {
         std::vector<Chord> result;
@@ -106,18 +107,24 @@ class DiscoverChoices {
         append(result, groups[0], 5);
         append(result, groups[1], 5);
         append(result, groups[2], 6);
+        orderByFamiliarity(result);
         return result;
     }
 
   private:
+    static void orderByFamiliarity(std::vector<Chord> &chords) {
+        // Equal tiers keep the cadential / scale-fit order established above.
+        std::stable_sort(chords.begin(), chords.end(), [](const Chord &a,const Chord &b) {
+            return harmony::familiarity(a) < harmony::familiarity(b);
+        });
+    }
     static void append(std::vector<Chord> &out, const std::vector<Chord> &pool, int n) {
         out.insert(out.end(), pool.begin(), pool.begin() + std::min(size_t(n), pool.size()));
     }
     void add(Chord chord) {
         size_t bucket = std::min(size_t(2), harmony::foreignNotes(scale, chord).size());
         auto &pool = groups[bucket];
-        if (pool.size() < 16 &&
-            std::none_of(pool.begin(), pool.end(), [&](const Chord &c) { return c.name == chord.name; }))
+        if (std::none_of(pool.begin(), pool.end(), [&](const Chord &c) { return c.name == chord.name; }))
             pool.push_back(std::move(chord));
     }
     void addDegree(int d) {
@@ -140,8 +147,9 @@ class SlotSuggestions : public juce::Component {
     explicit SlotSuggestions(CardState &state) : events(state) {
         addAndMakeVisible(discover);
         addAndMakeVisible(variations);
-        addAndMakeVisible(close);
         addAndMakeVisible(search);
+        addChildComponent(pageButton);
+        pageButton.onClick = [this] { ++page; refresh(); };
         search.setComponentID("find-chord");
         search.setName("Find any Chord");
         search.setTextToShowWhenEmpty("Find any Chord", studio::dim);
@@ -151,15 +159,7 @@ class SlotSuggestions : public juce::Component {
         search.setFont(juce::FontOptions(13.f));
         search.setIndents(8, 3);
         search.setInputRestrictions(48);
-        search.onTextChange = [this] { refresh(); };
-        close.setComponentID("close-slot-picker");
-        close.setTooltip("Close slot picker");
-        close.onClick = [this] {
-            if (events.owner.onClosePicker)
-                events.owner.onClosePicker();
-            else
-                events.owner.showColors();
-        };
+        search.onTextChange = [this] { page=0; refresh(); };
         discover.onClick = [this] { showTab(false); };
         variations.onClick = [this] { showTab(true); };
         for (int i = 0; i < 8; ++i) {
@@ -199,6 +199,7 @@ class SlotSuggestions : public juce::Component {
         degree = d;
         previous = std::move(prev);
         selectedSlot = std::move(slot);
+        page=0;
         search.setText({}, false);
         refresh();
     }
@@ -207,56 +208,38 @@ class SlotSuggestions : public juce::Component {
         showTab(true);
     }
     void resized() override {
-        auto area = getLocalBounds().reduced(16, 11);
-        auto head = area.removeFromTop(31);
+        auto area = getLocalBounds();
+        auto head = area.removeFromTop(34);
         auto tabs = head;
-        discover.setBounds(tabs.removeFromLeft(84));
+        discover.setBounds(tabs.removeFromLeft(84));tabs.removeFromLeft(7);
         variations.setBounds(tabs.removeFromLeft(93));
-        search.setBounds(head.withSizeKeepingCentre(195, 27));
-        close.setBounds(head.removeFromRight(28));
-        area.removeFromTop(9);
-        if (!isVariations) {
-            layoutDiscover(area);
-            return;
-        }
-        auto segment = area.removeFromTop(29);
-        segment = segment.withSizeKeepingCentre(juce::jmin(593, area.getWidth() - 75), 27);
-        voicingLabel = segment.withWidth(57).translated(-62, 0);
-        for (int i = 0; i < 8; ++i)
-            filters[size_t(i)].setBounds(segment.removeFromLeft(segment.getWidth() / (8 - i)).reduced(1, 0));
-        area.removeFromTop(8);
-        area.removeFromBottom(24);
-        auto stack = area.withSizeKeepingCentre(area.getWidth(), juce::jmin(area.getHeight(), 222));
-        int cardHeight = stack.getHeight() - 12;
-        layoutTier(stack.removeFromBottom(cardHeight * 39 / 100), 0, area.getWidth() * .73f);
-        stack.removeFromBottom(6);
-        layoutTier(stack.removeFromBottom(cardHeight * 33 / 100), 6, area.getWidth() * .67f);
-        stack.removeFromBottom(6);
-        layoutTier(stack, 12, area.getWidth() * .61f);
+        search.setBounds(head.removeFromRight(286));area.removeFromTop(12);
+        head.removeFromRight(7);
+        pageButton.setBounds(head.removeFromRight(140));
+        auto segment=area.removeFromTop(34);voicingLabel=segment.removeFromLeft(60);
+        auto place=[&segment](Chip &b){int w=juce::GlyphArrangement::getStringWidthInt(studio::sans(16),b.getButtonText())+28;b.setBounds(segment.removeFromLeft(w));segment.removeFromLeft(7);};
+        if(isVariations) for(auto &f:filters) place(f); else for(auto &f:discoverFilters) place(f);
+        area.removeFromTop(12);
+        auto grid=[area](int i){int col=i%6,row=i/6;int w=(area.getWidth()-5*12)/6,h=(area.getHeight()-2*12)/3;return juce::Rectangle<int>{area.getX()+col*(w+12),area.getY()+row*(h+12),w,h};};
+        for(int i=0;i<int(cards.size());++i) cards[i].setBounds(grid(i));
+        for(int i=0;i<int(bubbles.size());++i) bubbles[i].setBounds(grid(i));
     }
     void paint(Graphics &g) override {
-        g.fillAll(studio::panel);
-        auto mid = getLocalBounds().getCentre().toFloat();
-        g.setGradientFill(juce::ColourGradient(Colour(0xff26303a), mid, studio::panel,
-                                               mid.translated(getWidth() * .43f, 0.f), true));
-        g.fillRect(getLocalBounds());
+        g.fillAll(studio::bg);
         g.setColour(studio::dim);
         g.setFont(juce::FontOptions(12.f));
-        if (isVariations)
-            g.drawText("Voicing", voicingLabel, Justification::centredRight);
+        studio::caption(g,isVariations ? "VOICING" : "DISCOVER",voicingLabel);
         if (noResults)
             g.drawText("No chord found. Try a symbol such as F#m7 or Bbmaj9.", getLocalBounds(),
                        Justification::centred);
-        g.setFont(juce::FontOptions(11.5f));
-        g.drawText(
-            String::fromUTF8("Blue: in scale     •     Pale blue: one outside note     •     Grey: two or more"),
-            getLocalBounds().reduced(12, 5).removeFromBottom(15), Justification::centred);
     }
 
   private:
     void showTab(bool variationsTab) {
         events.clear();
         isVariations = variationsTab;
+        page=0;
+        pageButton.setVisible(false);
         variations.active = isVariations;
         discover.active = !isVariations;
         search.setVisible(isVariations);
@@ -281,17 +264,22 @@ class SlotSuggestions : public juce::Component {
             auto target = input.isNotEmpty() ? findChord(input, scale) : selectedSlot;
             if (!target && input.isEmpty())
                 target = harmony::degreeChord(scale, degree);
-            auto choices = target ? rankedVariations(*target) : std::vector<Chord>{};
+            auto choices = target ? rankedVariations(*target,input.isNotEmpty()) : std::vector<Chord>{};
             noResults = choices.empty();
+            const size_t pages = (choices.size() + cards.size() - 1) / cards.size();
+            if (page >= pages) page=0;
+            pageButton.setVisible(pages>1);
+            pageButton.setButtonText("Page " + String(int(page+1)) + " / " + String(int(pages)) + String::fromUTF8("   ›"));
             for (size_t i = 0; i < cards.size(); ++i) {
-                if (i >= choices.size()) {
+                const size_t index = page * cards.size() + i;
+                if (index >= choices.size()) {
                     cards[i].display({}, scale);
                     continue;
                 }
-                if (auto voiced = shape(choices[i], voicing, previous))
+                if (auto voiced = shape(choices[index], voicing, previous))
                     cards[i].display(voiced, scale);
                 else
-                    cards[i].unavailable(choices[i], scale, voicingOptions[size_t(voicing)].name);
+                    cards[i].unavailable(choices[index], scale, voicingOptions[size_t(voicing)].name);
             }
         } else {
             for (int i = 0; i < 4; ++i) {
@@ -305,38 +293,11 @@ class SlotSuggestions : public juce::Component {
         }
         repaint();
     }
-    void layoutTier(juce::Rectangle<int> area, int start, float width) {
-        auto row = area.withSizeKeepingCentre(juce::jmin(785, int(width)), area.getHeight());
-        for (int n = 0; n < 6; ++n)
-            cards[size_t(start + n)].setBounds(row.removeFromLeft(row.getWidth() / (6 - n)).reduced(3, 0));
-    }
-    void layoutDiscover(juce::Rectangle<int> area) {
-        area.removeFromBottom(20);
-        auto tray = area.removeFromLeft(110);
-        tray = tray.withSizeKeepingCentre(95, 140);
-        for (auto &filter : discoverFilters)
-            filter.setBounds(tray.removeFromTop(35).reduced(2));
-        // Constellation centres and diameters share one coordinate system; keep the bubbles round at every size.
-        struct Bubble {
-            int x, y, d;
-        };
-        constexpr Bubble points[]{{127, 65, 56},  {183, 47, 56}, {242, 39, 56}, {215, 96, 56},
-                                  {160, 115, 56}, {75, 63, 42},  {92, 104, 42}, {266, 87, 42},
-                                  {294, 49, 42},  {312, 91, 42}, {97, 30, 30},  {37, 66, 30},
-                                  {21, 96, 30},   {53, 96, 30},  {332, 56, 30}, {352, 85, 30}};
-        float zoom = juce::jmin(area.getWidth() / 385.f, area.getHeight() / 152.f, 1.95f);
-        auto origin = area.getCentre().toFloat() - juce::Point<float>(187.f * zoom, 76.f * zoom);
-        for (size_t i = 0; i < bubbles.size(); ++i) {
-            auto p = points[i];
-            bubbles[i].setBounds(juce::Rectangle<float>(p.d * zoom, p.d * zoom)
-                                     .withCentre(origin + juce::Point<float>(p.x * zoom, p.y * zoom))
-                                     .toNearestInt());
-        }
-    }
     CardState &events;
-    Chip discover{"Discover", Chip::tab}, variations{"Variations", Chip::tab},
-        close{"Close", Chip::plain, Chip::close};
+    Chip discover{"Discover", Chip::tab}, variations{"Variations", Chip::tab};
     juce::TextEditor search;
+    juce::TextButton pageButton;
+    size_t page = 0;
     using Segment = std::array<Chip, 8>;
     Segment filters{Chip({}, Chip::pill), Chip({}, Chip::pill), Chip({}, Chip::pill), Chip({}, Chip::pill),
                     Chip({}, Chip::pill), Chip({}, Chip::pill), Chip({}, Chip::pill), Chip({}, Chip::pill)};

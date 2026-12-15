@@ -180,6 +180,18 @@ void boundaries() {
     check(voicings({"C",120,{115,120,124}}, VoicingFamily::Inversions).empty(), "no clipped MIDI inversion");
 }
 
+void fretboardModes() {
+    const auto dorian = relativeMode(c, 62);
+    check(dorian.modeName == "Dorian" && dorian.intervals[2] == "1" && dorian.intervals[5] == "b3" &&
+          dorian.intervals[11] == "6" && dorian.inScale[5] && !dorian.inScale[6], "D Dorian shifted the parent pitches");
+    check(relativeMode(am, 60).modeName == "Ionian", "C of A natural minor");
+    const auto dominant = relativeMode({57, Mode::HarmonicMinor}, 64);
+    check(dominant.modeName == "Phrygian dominant" && dominant.intervals[5] == "b2" && dominant.notes[8] == "G#" &&
+          dominant.intervals[8] == "3", "fifth mode of A harmonic minor");
+    const auto borrowed = relativeMode(c, 61);
+    check(borrowed.modeName.empty() && !borrowed.inScale[1] && borrowed.intervals[1] == "1", "invented a mode for a chromatic root");
+}
+
 } // namespace
 
 int main() {
@@ -191,6 +203,7 @@ int main() {
         extendedPalette();
         nearestVoicing();
         boundaries();
+        fretboardModes();
         std::cout << "Harmony tests passed\n";
         return 0;
     } catch (const std::exception& error) {

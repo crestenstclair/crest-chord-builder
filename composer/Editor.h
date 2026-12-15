@@ -1,7 +1,9 @@
 #pragma once
 #include "BankBrowser.h"
+#include "ChordWorkshop.h"
 #include "GuitarBridge.h"
-#include "HarmonicAtlas.h"
+#include "GuitarPage.h"
+#include "PlayGuitarPage.h"
 #include "InstrumentStrip.h"
 #include "Palette.h"
 #include "Processor.h"
@@ -55,7 +57,7 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void selectSlot(int, bool sound = true);
     void selectDegree(int);
     void choose(const harmony::Chord &);
-    void keep(bool rest);
+    void keep(bool rest, std::optional<guitar::Grip> grip = {});
     void loadProgression();
     void moveSlot(int);
     void duplicateSketch();
@@ -73,14 +75,19 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void importMotion();
     void importGuitar();
     void exportGuitar();
-    void applyPart(const guitar::Part &);
+    void saveGuitarGrip(guitar::Grip);
+    void exportGuitarSheet(int firstFret, guitar::LabelMode);
     void browseBank(bool progressions = false);
     void loadBank();
     void closeBank();
     void applyMotion(const juce::File &, const juce::String &, bool preview);
     void pageControls();
-    void showPage(int);
+    void showPage(Page);
     void updatePage();
+    void layoutTransport(juce::Rectangle<int>);
+    void layoutScale(juce::Rectangle<int>);
+    void layoutDestination(juce::Rectangle<int>);
+    void layoutSlotEditor(juce::Rectangle<int>);
     void focusLane(int);
     void openPicker(int, int);
     void setCandidate(const harmony::Chord &);
@@ -104,12 +111,19 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     int previewLane = -1, previewFirstSlot = 0;
     StudioLook look;
     juce::TooltipWindow tips{this, 500};
-    juce::Rectangle<int> mainArea, sectionB, sectionC, footerBand;
+    float workspaceZoom = 1.f;
+    juce::Rectangle<int> mainArea, sectionB, sectionC, pageHeading, selectionBar, slotModes;
     Palette palette;
+    ChordWorkshop builder;
+    juce::TextButton pickerTab{"Chord picker"}, builderTab{"Chord builder"};
+    bool building = false;
     SketchGrid grid;
-    HarmonicAtlas atlas;
     InstrumentStrip keyboard;
-    std::array<PageTab, 5> nav;
+    std::array<PageTab, 3> nav{{{Page::sketch, "Sketch"}, {Page::guitarChords, "Guitar Chords"}, {Page::playGuitar, "Play Guitar"}}};
+    GuitarPage guitarPage;
+    PlayGuitarPage practice;
+    Page activePage = Page::sketch;
+    bool guitarOpen() const { return activePage == Page::guitarChords; }
     std::array<StudioPad, 7> degrees;
     std::array<StudioPad, slotLimit> slots;
     juce::ComboBox destination, stack, scaleOct, speed, swing;
@@ -123,7 +137,7 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     juce::ToggleButton host{"Host BPM"};
     juce::TextButton play{"Play sketch"}, stop{"Stop"}, load{"Load"}, clone{"Copy to empty"}, undo{"Undo edit"},
         add{"Keep chord"}, rest{"Rest"}, remove{"Remove"}, earlier{"<"}, later{">"},
-        openGuitar{"Open guitar part..."}, writeGuitar{"Save guitar parts..."}, openMotion{"Import motion..."},
+        openGuitar{"Import guitar project (all rows)..."}, writeGuitar{"Save guitar parts..."}, openMotion{"Import motion..."},
         writeMidi{"Save MIDI..."};
     MidiDragButton drag;
     TimelineSend timeline;

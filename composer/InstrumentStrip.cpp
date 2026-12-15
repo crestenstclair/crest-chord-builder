@@ -46,20 +46,15 @@ void InstrumentStrip::paint(Graphics &g) {
         auto r = k.box.reduced(.55f, .5f);
         bool held = sounding[k.note] || pressed == k.note;
         Colour body = held             ? studio::aqua
-                      : chosen[k.note] ? Colour(0xffa3bce4)
-                      : k.black        ? Colour(0xff26292d)
-                                       : Colour(0xffe0e3e3);
+                      : chosen[k.note] ? studio::lavender
+                      : k.black        ? studio::dark : studio::paper;
         g.setColour(body);
-        g.fillRect(r);
-        if (scale[k.note % 12]) {
-            g.setColour(k.black ? studio::blueHi : studio::blue);
-            g.fillRect(r.removeFromBottom(3));
-        }
-        if (!k.black) {
-            g.setColour(Colour(0xff424953));
-            g.setFont(FontOptions(11));
+        g.fillRoundedRectangle(r,2);
+        if (!k.black && k.note % 12 == 0) {
+            g.setColour(studio::dark);
+            g.setFont(studio::mono(11));
             g.drawText(String(harmony::noteName(k.note)) + (k.note % 12 == 0 ? String(k.note / 12 - 1) : ""),
-                       r.removeFromBottom(15), Justification::centred);
+                       r.reduced(3,0).removeFromBottom(15), Justification::centredLeft);
         }
     }
 }

@@ -1,14 +1,13 @@
 #pragma once
 #include "ChordDrag.h"
+#include "WorkspaceStyle.h"
 
 namespace crest {
-namespace studio {
-inline const juce::Colour bg{0xff191c20}, band{0xff272b30}, panel{0xff202429}, cell{0xff2d3238}, line{0xff41474c},
-    text{0xffedf0f2}, dim{0xff9ba6ae}, aqua{0xff89d4d1}, blue{0xff426cbd}, blueHi{0xff5682d3};
-}
 class StudioPad final : public juce::TextButton, public juce::DragAndDropTarget {
   public:
     enum class Kind { Empty, Append, Chord, Rest };
+    enum class Role { slot, degree, destination };
+    Role role = Role::slot;
     void setPlaying(bool value) {
         if (playing != value) { playing = value; repaint(); }
     }
@@ -59,35 +58,22 @@ class StudioPad final : public juce::TextButton, public juce::DragAndDropTarget 
     }
     void paintButton(juce::Graphics &g, bool hot, bool down) override {
         using namespace studio;
-        const auto bounds = getLocalBounds().toFloat().reduced(0.75f);
-        auto fill = kind == Kind::Chord ? blue : kind == Kind::Rest ? juce::Colour(0xff475063) : cell;
-        if (playing) fill = juce::Colour(0xff246665);
-        g.setColour((hot || down) ? fill.brighter(.16f) : fill);
-        g.fillRoundedRectangle(bounds, 4);
-        if (playing) {
-            g.setColour(aqua);
-            g.fillRoundedRectangle(bounds.getX() + 1.5f, bounds.getY() + 3, 3.f, bounds.getHeight() - 6, 1.5f);
+        auto b = getLocalBounds();
+        auto fill = playing ? lime : role == Role::degree && active ? lavender : role == Role::destination && active ? plum : role == Role::slot ? cell : band;
+        if (hot || down) fill = fill.brighter(.12f);
+        surface(g, b, fill, over || hasKeyboardFocus(false) || (active && role == Role::slot) ? lime : role == Role::slot ? line : fill);
+        if (role == Role::slot) {
+            g.setColour(lavender.withAlpha(kind == Kind::Empty ? .3f : .9f));
+            g.fillRoundedRectangle(1.f, 6.f, 3.f, float(b.getHeight()-12), 1.5f);
         }
-        if (over || active || kind == Kind::Append) {
-            g.setColour(over ? aqua : active ? studio::text.withAlpha(.85f) : aqua.withAlpha(.52f));
-            g.drawRoundedRectangle(bounds, 4, over ? 2 : 1);
-        }
-        if (kind == Kind::Empty)
-            return;
-        if (kind == Kind::Append) {
-            g.setColour(aqua);
-            g.setFont(juce::FontOptions(24));
-            g.drawText("+", getLocalBounds(), juce::Justification::centred);
-            return;
-        }
-        auto b = getLocalBounds().reduced(8, 3);
-        g.setColour(studio::text);
-        g.setFont(juce::FontOptions(15, juce::Font::bold));
-        g.drawFittedText(getButtonText(), b.removeFromTop(b.getHeight() * 6 / 10),
-                         juce::Justification::centredLeft, 1, .72f);
-        g.setFont(juce::FontOptions(11));
-        g.setColour(studio::text.withAlpha(.79f));
-        g.drawText(subtitle, b, juce::Justification::centredLeft, true);
+        b.reduce(10, 4);
+        const auto fg = playing || (active && role == Role::degree) ? dark : studio::text;
+        g.setColour(fg); g.setFont(sans(role == Role::destination ? 16.f : 22.f, true));
+        auto label = getButtonText();
+        if (kind==Kind::Chord) label=label.replace("b",juce::String::fromUTF8("♭")).replace("#",juce::String::fromUTF8("♯"));
+        g.drawFittedText(kind == Kind::Empty && role == Role::destination ? juce::String::fromUTF8("–") : label,
+                         b.removeFromTop(b.getHeight() * 6 / 10), juce::Justification::centredLeft, 1);
+        g.setFont(mono()); g.setColour(fg.withAlpha(.85f)); g.drawText(role==Role::degree ? subtitle : subtitle.toUpperCase(), b, juce::Justification::centredLeft);
     }
 
   private:

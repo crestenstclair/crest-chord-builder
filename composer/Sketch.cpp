@@ -38,6 +38,11 @@ std::unique_ptr<XmlElement> saveSketch(const Sketch &sketch) {
         for (int pitch : slot.chord.pitches)
             notes.add(String(pitch));
         item->setAttribute("notes", notes.joinIntoString(","));
+        if (slot.guitarGrip) {
+            StringArray frets;
+            for (int fret : *slot.guitarGrip) frets.add(String(fret));
+            item->setAttribute("guitarFrets", frets.joinIntoString(","));
+        }
     }
     return xml;
 }
@@ -56,6 +61,17 @@ Slot readSlot(const XmlElement &item) {
         slot.chord.pitches.push_back(pitch);
     }
     require(std::is_sorted(slot.chord.pitches.begin(), slot.chord.pitches.end()), "Unordered saved pitches");
+    if (item.hasAttribute("guitarFrets")) {
+        auto frets = StringArray::fromTokens(item.getStringAttribute("guitarFrets"), ",", "");
+        guitar::Grip grip;
+        require(!slot.chord.pitches.empty() && frets.size() == int(grip.size()), "Invalid guitar slot");
+        for (int i = 0; i < frets.size(); ++i) {
+            grip[i] = frets[i].getIntValue();
+            require(String(grip[i]) == frets[i], "Invalid saved fret");
+        }
+        require(guitar::validGrip(grip), "Invalid guitar fingering");
+        slot.guitarGrip = grip;
+    }
     return slot;
 }
 Sketch readSketch(const XmlElement &xml) {
@@ -156,7 +172,7 @@ String encode(const Book &book) {
     XmlElement xml("CrestComposer");
     xml.setAttribute("version", 2);
     xml.setAttribute("bound", book.bound);
-    xml.setAttribute("page", book.page);
+    xml.setAttribute("page", 4); // v2 readers expect the legacy Sketch page ID.
     xml.setAttribute("colors", book.colorSettings);
     xml.setAttribute("active", book.active);
     xml.setAttribute("bpm", book.bpm);
@@ -175,7 +191,6 @@ Book decode(const String &text) {
     Book book;
     if (version >= 2) {
         book.bound = number(*xml, "bound", -1, mainLane);
-        book.page = number(*xml, "page", 0, 4);
         book.colorSettings = xml->getStringAttribute("colors").substring(0, 2048);
     }
     book.active = number(*xml, "active", 0, rows - 1);

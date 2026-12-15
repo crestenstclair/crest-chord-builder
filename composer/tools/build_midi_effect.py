@@ -15,6 +15,7 @@ COMPOSER = Path(__file__).resolve().parents[1]
 BUILD = COMPOSER / 'build/MIDI Effect'
 USER_LIBRARY = Path.home() / 'Music/Ableton/User Library'
 PLUGIN = Path.home() / 'Library/Audio/Plug-Ins/VST3/Crest Composer.vst3'
+MIDI_ENGINE = Path.home() / 'Library/Application Support/Crest Composer/MIDI Engine/Crest Composer MIDI Engine.vst3'
 TEMPLATE = Path('/Applications/Ableton Live 12 Suite.app/Contents/App-Resources/Misc/Max Devices/Max MIDI Effect.amxd')
 
 
@@ -38,7 +39,7 @@ def stock_midi_device():
     return graph
 
 
-def device_graph(plugin_name):
+def device_graph(plugin_name, device_name=NAME):
     boxes, lines = [], []
 
     def add(ref, kind, text, rect, inputs, outlets, panel=None, **attrs):
@@ -111,7 +112,7 @@ def device_graph(plugin_name):
     link('engine', 4, 'monitor'); link('thru', 0, 'monitor'); link('monitor', 0, 'flash')
     graph = stock_midi_device()
     graph['patcher'].update({'rect': [50, 50, 850, 480], 'openrect': [0, 0, 260, 169],
-            'openinpresentation': 1, 'devicewidth': 260, 'title': NAME, 'default_fontsize': 11.,
+            'openinpresentation': 1, 'devicewidth': 260, 'title': device_name, 'default_fontsize': 11.,
             'description': 'Sketch and audition through the instrument on this MIDI track.',
             'tags': 'Crest Composer MIDI harmony chords', 'boxes': boxes, 'lines': lines,
             'parameters': {'engine': ['Composer state', 'Sketches', 0], 'mode': ['Controller mode', 'Keys', 0],
@@ -125,16 +126,18 @@ def amxd_bytes(graph):
     return b'ampf' + struct.pack('<I', 4) + b'mmmmmeta' + struct.pack('<II', 4, 0) + b'ptch' + struct.pack('<I', len(payload)) + payload
 
 
-def build_and_install(user_library=USER_LIBRARY, install=False):
-    if not (PLUGIN / 'Contents/MacOS/Crest Composer').is_file():
-        raise FileNotFoundError('Install the Crest Composer VST3 before its MIDI effect: ' + str(PLUGIN))
-    graph = device_graph(PLUGIN)
+def build_and_install(user_library=USER_LIBRARY, install=False, v2=False):
+    plugin = MIDI_ENGINE if v2 else PLUGIN
+    name = NAME + ' v2' if v2 else NAME
+    if not (plugin / 'Contents/MacOS' / plugin.stem).is_file():
+        raise FileNotFoundError('Install the Composer engine before its MIDI effect: ' + str(plugin))
+    graph = device_graph(plugin, name)
     BUILD.mkdir(parents=True, exist_ok=True)
-    (BUILD / (NAME + '.maxpat')).write_text(json.dumps(graph, indent=2) + '\n')
+    (BUILD / (name + '.maxpat')).write_text(json.dumps(graph, indent=2) + '\n')
     payload = amxd_bytes(graph)
     if read_device_json(payload)['patcher']['project'] != stock_midi_device()['patcher']['project']:
         raise ValueError('Project metadata did not survive packaging')
-    artifact = BUILD / (NAME + '.amxd')
+    artifact = BUILD / (name + '.amxd')
     artifact.write_bytes(payload)
     if not install:
         return artifact
@@ -156,6 +159,7 @@ def build_and_install(user_library=USER_LIBRARY, install=False):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--install', action='store_true', help='Also copy to the Live User Library (default: stage only)')
+    cli.add_argument('--v2', action='store_true', help='Build Crest Composer MIDI v2 using the dedicated MIDI engine')
     cli.add_argument('--user-library', type=Path, default=USER_LIBRARY)
     args = cli.parse_args()
-    print(build_and_install(args.user_library.expanduser(), args.install))
+    print(build_and_install(args.user_library.expanduser(), args.install, args.v2))

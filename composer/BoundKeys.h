@@ -8,8 +8,8 @@ namespace crest {
 class BoundKeys {
   public:
     void publish(const Book &);
-    void prepare(double);
-    void process(const juce::MidiBuffer &, juce::AudioBuffer<float> &, juce::MidiBuffer &);
+    void prepare();
+    void process(const juce::MidiBuffer &, int numSamples, juce::MidiBuffer &);
     bool sounds(int note) const {
         return sounding[note].load(std::memory_order_relaxed);
     }
@@ -20,12 +20,9 @@ class BoundKeys {
     void release(int, int, juce::MidiBuffer &);
     void releaseAll(int, juce::MidiBuffer &);
     void playEvent(const juce::MidiMessage &, int, juce::MidiBuffer &);
-    void synth(juce::AudioBuffer<float> &, int, int);
     Mapping published{}, current{};
     std::array<bool, slotLimit> held{};
     std::array<int, 128> refs{};
-    std::array<float, 128> level{};
-    std::array<double, 128> inc{}, phase{};
     std::array<std::atomic<bool>, 128> sounding{};
     juce::SpinLock mutex;
 };

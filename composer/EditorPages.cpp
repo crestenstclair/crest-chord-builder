@@ -1,22 +1,61 @@
 #include "Editor.h"
+#include "StudyLibrary.h"
 using namespace juce;
 namespace crest {
+namespace {
+// A short downstroke lets the player hear each sounding string, including unisons.
+composer::PerformanceRender gripPreview(const guitar::Grip &grip) {
+    composer::PerformanceRender clip;
+    clip.bpm = 120;
+    clip.slotStarts = {0};
+    constexpr int betweenStrings = composer::performancePPQ / 16, ringTicks = composer::performancePPQ;
+    for (size_t s = 0; s < grip.size(); ++s) {
+        if (grip[s] < 0) continue;
+        const int pitch = guitar::standardTuning[s] + grip[s];
+        const int start = int(clip.notes.size()) * betweenStrings;
+        // The synth has one voice per MIDI pitch. Release it briefly before a unison reattack.
+        auto previous = std::find_if(clip.notes.rbegin(), clip.notes.rend(), [pitch](auto &n) { return n.pitch == pitch; });
+        if (previous != clip.notes.rend()) previous->endTick = start - betweenStrings / 3;
+        clip.totalTicks = start + ringTicks;
+        clip.notes.push_back({start, clip.totalTicks, pitch, 88});
+    }
+    return clip;
+}
+}
 void Editor::pageControls() {
     addAndMakeVisible(grid);
-    addChildComponent(atlas);
     addAndMakeVisible(keyboard);
     addChildComponent(shade);
     shade.setColour(TextButton::buttonColourId, Colour(0xff000000));
     shade.setAlpha(.55f);
     shade.setName("Dismiss library");
     shade.onClick = [this] { closeBank(); };
-    const std::array names{"Circle of Fifths", "Modulation", "Explore", "Colors", "Sketch"};
-    for (int i = 0; i < 5; ++i) {
-        auto &tab = nav[i];
+    addChildComponent(guitarPage);
+    guitarPage.onBrowseChanged = [this]{updatePage();};
+    for (auto *c : std::initializer_list<Component*>{&builder,&pickerTab,&builderTab}) addChildComponent(*c);
+    pickerTab.onClick = [this]{building=false;updatePage();};
+    builderTab.onClick = [this]{
+        if (building) return;
+        bool replacing=slot<int(sketch().slots.size());
+        const auto *s=replacing ? &sketch().slots[slot] : nullptr;
+        builder.open(sketch().scale,candidate,s && s->chord.pitches==candidate.pitches ? s->guitarGrip : std::nullopt,sketch().name,slot,replacing);
+        building=true;updatePage();
+    };
+    builder.onApply = [this](const auto &c,auto grip){setCandidate(c);keep(false,grip);};
+    builder.onBack = [this]{picker=false;building=false;updatePage();};
+    builder.onPreview = [this](const auto &c){preview(c);};
+    guitarPage.onSelectSlot = [this](int i) { selectSlot(i); };
+    guitarPage.onSave = [this](auto grip) { saveGuitarGrip(grip); };
+    guitarPage.onSheetPdf = [this](int fret, guitar::LabelMode labels) { exportGuitarSheet(fret, labels); };
+    guitarPage.onAudition = [this](const guitar::Grip &grip, const String &name) {
+        if (guitar::validGrip(grip)) startPreview(gripPreview(grip), {name});
+        else proc.audition.stop();
+    };
+    addChildComponent(practice);
+    practice.onAudition = guitarPage.onAudition;
+    for (auto &tab : nav) {
         addAndMakeVisible(tab);
-        tab.setButtonText(names[i]);
-        tab.icon = i;
-        tab.onClick = [this, i] { showPage(i); };
+        tab.onClick = [this, page = tab.page] { showPage(page); };
     }
     for (auto *b : {&destination, &stack, &scaleOct, &speed, &swing})
         addAndMakeVisible(*b);
@@ -32,7 +71,7 @@ void Editor::pageControls() {
     scaleOct.setTooltip("Register of the current scale palette");
     destination.onChange = [this] { focusLane(destination.getSelectedId() - 1); };
     bind.onClick = [this] { bindLane(book.active); };
-    menu.onClick = [this] { actionsMenu(); };
+    menu.onClick = [this] { closeBank(); actionsMenu(); };
     common.onClick = [this] { browseBank(true); };
     dockPlay.onClick = [this] { playSketch(); };
     pickerClose.onClick = [this] {
@@ -70,12 +109,8 @@ void Editor::pageControls() {
         setCandidate(c);
         keep(false);
     };
-    palette.onSettingsChanged=[this]{book.colorSettings=JSON::toString(palette.getSettings(),true);save(false);};
     palette.onClosePicker=pickerClose.onClick;
     palette.onHover=[this](const auto& c){keyboard.setNotes(sketch().scale,c?c->pitches:candidate.pitches);};
-    atlas.onChoose = [this](const auto &c) { choose(c); };
-    atlas.onInsert = palette.onInsert;
-    atlas.onScale = [this](auto s) { setPaletteScale(s); };
     speed.addItemList({"x 1/2", "x 1", "x 2"}, 1);
     speed.onChange = [this] {
         sketch().speed = speed.getSelectedId() - 1;
@@ -140,43 +175,64 @@ void Editor::updateFooter() {
     bind.setToggleState(book.active == book.bound, dontSendNotification);
     dockPlay.setEnabled(!sketch().slots.empty());
 }
-void Editor::showPage(int value) {
+void Editor::showPage(Page page) {
+    if (activePage == page && !picker && !guitarPage.isBrowsing() && !(browser && browser->isVisible())) return;
+    guitarPage.closeGallery();
     picker = false;
     closeBank();
-    if (book.page != value) {
-        book.page = value;
-        save(false);
+    activePage = page;
+    if (activePage == Page::playGuitar) {
+        updatePage();
+        practice.open(book, slot);
+        if (practice.isShowing()) practice.grabKeyboardFocus();
+        message("Play Guitar: use Previous / Next or the left and right arrows to follow your sheets.");
+        return;
     }
+    if (guitarOpen()) {
+        guitarPage.setContext(book.active, sketch(), slot, true);
+        message("Select a sketch in Destination, then a slot. Save a grip to keep it on the sheet.");
+    } else message("Select a slot to edit its chord.");
     updatePage();
 }
 void Editor::updatePage() {
-    const bool colors = !picker && book.page == 3, sketchPage = !picker && book.page == 4;
+    const bool practising = activePage == Page::playGuitar;
+    const bool workshop = picker && building, gallery = guitarOpen() && guitarPage.isBrowsing();
+    Component *const editingControls[]{&undo, &play, &host, &meter, &bpm, &menu, &root, &mode, &stack, &scaleOct,
+        &keyboard, &keysView, &guitarView, &perform, &bankButton, &motion, &speed, &swing, &keyLock, &voiceGroup,
+        &summary, &destination, &bind, &dockPlay, &sendClips, &drag, &writeMidi, &length, &earlier, &later, &rest, &remove};
+    for (auto *c : editingControls) c->setVisible(!practising);
+    for (auto &c : degrees) c.setVisible(!practising && !gallery);
+    for (auto &c : slots) c.setVisible(!practising && !gallery && !workshop);
+    if (gallery || workshop) {
+        for (auto *c : std::initializer_list<Component*>{&keyboard,&keysView,&guitarView,&perform,&bankButton,&motion,&speed,&swing,&keyLock,&voiceGroup,&destination,&bind,&sendClips,&drag,&writeMidi,&length,&earlier,&later,&rest,&remove}) c->setVisible(false);
+    }
+    if (gallery) for (auto *c : {&root,&mode,&stack,&scaleOct}) c->setVisible(false);
+    status.setVisible(!gallery && !workshop && !practising);
+    const bool sketchPage = activePage == Page::sketch && !picker;
     for (auto &n : nav) {
-        n.selected = n.icon == book.page;
-        n.repaint();
+        n.setToggleState(n.page == activePage, dontSendNotification);
     }
     grid.setVisible(sketchPage);
-    atlas.setVisible(!picker && book.page < 3);
-    palette.setVisible(picker || colors);
-    if (picker)
-        palette.openSlotPicker();
-    else if (colors)
-        palette.showColors();
-    else if (book.page < 3)
-        atlas.setView(static_cast<HarmonicAtlas::View>(book.page));
-    pickerClose.setVisible(picker);
+    guitarPage.setVisible(guitarOpen());
+    practice.setVisible(practising);
+    builder.setVisible(workshop);
+    pickerTab.setVisible(picker); builderTab.setVisible(picker);
+    pickerTab.setToggleState(picker && !workshop,dontSendNotification);builderTab.setToggleState(workshop,dontSendNotification);
+    palette.setVisible(picker && !workshop);
+    pickerClose.setVisible(picker && !workshop);
     for (auto *b : {&octaveDown, &octaveUp, &semiDown, &semiUp})
-        b->setVisible(picker);
-    for (auto *b : {&progression})
-        b->setVisible(sketchPage);
+        b->setVisible(picker && !workshop);
+    progression.setVisible(sketchPage);
     load.setVisible(sketchPage);
     clone.setVisible(sketchPage);
-    common.setVisible(!picker);
-    // Every page edits the same destination strip. The picker never opens an arrangement.
-    add.setVisible(colors || picker);
-    detail.setVisible(colors || picker);
-    workspace.setVisible(!picker);
-    workspace.setText(book.page == 4 ? "Sketch" : nav[book.page].getButtonText(), dontSendNotification);
+    common.setVisible(sketchPage);
+    add.setVisible(picker && !workshop);
+    detail.setVisible(picker && !workshop);
+    workspace.setVisible(false);
+    bpm.setVisible(!practising && !book.hostTempo);
+    dockPlay.setVisible(false);
+    summary.setVisible(false);
+    tempoReadout.setVisible(false);
     resized();
     repaint();
 }
@@ -194,8 +250,10 @@ void Editor::focusLane(int row) {
 }
 void Editor::openPicker(int row, int column) {
     focusLane(row);
+    building = false;
     picker = true;
     selectSlot(column);
+    palette.openSlotPicker();
     updatePage();
 }
 void Editor::dropChord(int row, int column, const harmony::Chord &c) {
@@ -274,12 +332,16 @@ void Editor::actionsMenu() {
     PopupMenu m;
     m.addItem(1, "Import performance MIDI...");
     m.addSeparator();
-    m.addItem(2, "Open Crest guitar part...");
+    m.addItem(2, openGuitar.getButtonText());
     m.addItem(3, "Save sketches as guitar parts...");
     m.addSeparator();
     m.addItem(4, "Save performed MIDI...", !clip.notes.empty());
     m.addItem(5, "Copy to an empty sketch");
     m.addItem(6, "Copy to Main Track", book.active != mainLane);
+    PopupMenu studies;
+    studies.addItem(7,String::fromUTF8("Misty forest · opening four bars"));
+    studies.addItem(8,String::fromUTF8("Misty forest · closing four bars"));
+    m.addSubMenu("Load Parts Zoo study into this lane", studies);
     m.addSeparator();
     m.addItem("License and source...", [] {
         AlertWindow::showMessageBoxAsync(
@@ -310,9 +372,19 @@ void Editor::actionsMenu() {
                         case 5:
                             self->duplicateSketch();
                             break;
-                        case 6:
-                            self->copyMain(self->book.active);
-                            break;
+                         case 6:
+                             self->copyMain(self->book.active);
+                             break;
+                         case 7: case 8:
+                             self->sketch() = forestStudy(id == 8);
+                             self->slot = 0;
+                             if (!self->save()) return;
+                             self->picker = false;
+                             self->selectSlot(0, false);
+                             self->guitarPage.closeGallery();
+                             self->updatePage();
+                             self->message("Loaded " + self->sketch().name + ". Source tempo: 72 BPM in 4/4.");
+                             break;
                         }
                     });
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Harmony.h"
+#include "GuitarGrip.h"
 #include "Performance.h"
 #include <array>
 #include <juce_core/juce_core.h>
@@ -11,6 +12,7 @@ constexpr int mainLane = sketchCount, laneCount = sketchCount + 1;
 struct Slot {
     harmony::Chord chord; // empty pitches represent an explicit rest
     int quarterBars = 4;
+    std::optional<guitar::Grip> guitarGrip; // reference sheet only; playback uses chord.pitches
 };
 struct Sketch {
     juce::String name;
@@ -27,8 +29,8 @@ struct Book {
     std::array<Sketch, laneCount> sketches;
     int active = 0, bpm = 90, meter = 4;
     bool hostTempo = true;
-    int bound = -1, page = 4; // Circle, Modulation, Explore, Colors, Sketch
-    juce::String colorSettings;
+    int bound = -1;
+    juce::String colorSettings; // Preserve legacy Colors settings for older readers.
 };
 
 struct ModeInfo {

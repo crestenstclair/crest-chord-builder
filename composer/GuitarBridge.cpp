@@ -16,7 +16,6 @@ using Notes = std::vector<int>;
 
 constexpr size_t maxBytes = 2 * 1024 * 1024;
 constexpr auto standardKey = "40,45,50,55,59,64";
-constexpr std::array standardTuning { 40, 45, 50, 55, 59, 64 };
 constexpr auto idChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
 
 void require(bool ok, const String& message) {
@@ -129,7 +128,7 @@ Notes soundingPitches(const Notes& tuning, const Notes& frets, const Guitar& gui
     return result;
 }
 
-Notes savedPitches(const var& value, const Guitar& guitar) {
+Notes savedPitches(const var& value, const Guitar& guitar, std::optional<Grip>& standardGrip) {
     auto* snapshots = value.getDynamicObject();
     require(snapshots && snapshots->getProperties().size() <= 32, "Invalid fingering snapshots.");
     Notes result;
@@ -138,7 +137,10 @@ Notes savedPitches(const var& value, const Guitar& guitar) {
         auto tuning = parseTuningKey(key);
         const auto count = static_cast<int>(tuning.size());
         auto frets = readNumbers(property.value, count, count, -1, 24, "fingering frets");
-        if (key == guitar.tuningKey) result = soundingPitches(tuning, frets, guitar);
+        if (key != guitar.tuningKey) continue;
+        result = soundingPitches(tuning, frets, guitar);
+        if (key == standardKey && !result.empty())
+            std::copy(frets.begin(), frets.end(), standardGrip.emplace().begin());
     }
     return result;
 }
@@ -210,11 +212,12 @@ Chord readChord(const var& v, const Guitar& guitar) {
     const auto tones = intervalsOf(v);
     require(bass < 0 || has(tones, (bass - root + 12) % 12), "Bass is not a chord tone.");
     const auto extensions = extensionIntervals(v, tones);
-    auto notes = savedPitches(v["fingerings"], guitar);
+    std::optional<Grip> grip;
+    auto notes = savedPitches(v["fingerings"], guitar, grip);
     const auto soundingBass = notes.empty() ? bass : notes.front() % 12;
     if (notes.empty()) notes = previewPitches(root, bass, tones, extensions);
     const auto label = text(v["label"], "chord label", true);
-    return { label.isEmpty() ? defaultName(root, soundingBass, tones) : label, root, std::move(notes) };
+    return { label.isEmpty() ? defaultName(root, soundingBass, tones) : label, root, std::move(notes), grip };
 }
 
 // Validate optional sheet data as inert text; no attachment is decoded or run.
@@ -332,35 +335,6 @@ void checkEnvelope(const String& json) {
     require(complete, "Incomplete project JSON.");
 }
 
-using Grip = std::array<int, 6>;
-
-// Up to four independent fretted notes, or a barre at the lowest fret plus
-// up to three others. The barre cannot cross a sounding open string.
-bool reachable(const Grip& grip) {
-    const int fingers = (int) std::count_if(grip.begin(), grip.end(), [](int f) { return f > 0; });
-    if (fingers <= 4) return true;
-    int lowest = 25;
-    for (auto f : grip) if (f > 0) lowest = std::min(lowest, f);
-    int barred = 0;
-    for (auto f : grip) {
-        if (f == 0) barred = 0;
-        if (f == lowest && fingers - ++barred + 1 <= 4) return true;
-    }
-    return false;
-}
-
-bool placeNotes(const Notes& notes, size_t index, int position, Grip& grip) {
-    if (index == notes.size()) return reachable(grip);
-    for (size_t s = 0; s < grip.size(); ++s) {
-        const int fret = notes[index] - standardTuning[s];
-        if (grip[s] != -1 || (fret != 0 && (fret < position || fret >= position + 4))) continue;
-        grip[s] = fret;
-        if (placeNotes(notes, index + 1, position, grip)) return true;
-        grip[s] = -1;
-    }
-    return false;
-}
-
 template<typename Range>
 var numbers(const Range& range) {
     juce::Array<var> result;
@@ -374,13 +348,14 @@ var object(std::initializer_list<std::pair<juce::Identifier, var>> fields = {}) 
     return result;
 }
 
-var standardFingering(const Notes& pitches) {
-    Grip grip { -1, -1, -1, -1, -1, -1 };
-    if (pitches.size() <= grip.size()) {
-        for (int position = 1; position <= 21; ++position)
-            if (placeNotes(pitches, 0, position, grip)) return object({ { standardKey, numbers(grip) } });
-    }
-    return object();
+var standardFingering(const Chord& chord) {
+    auto grip = chord.grip;
+    if (grip) {
+        auto sorted = chord.notes;
+        std::sort(sorted.begin(), sorted.end());
+        require(validGrip(*grip) && guitar::soundingPitches(*grip) == sorted, "Guitar grip and pitches disagree.");
+    } else grip = exactGrip(chord.notes);
+    return grip ? object({ { standardKey, numbers(*grip) } }) : object();
 }
 
 var writeChord(const Chord& chord, int index) {
@@ -393,7 +368,7 @@ var writeChord(const Chord& chord, int index) {
     }
     const int bass = *std::min_element(chord.notes.begin(), chord.notes.end()) % 12;
     return object({ {"id", "chord-" + String(index)}, {"root", root}, {"intervals", numbers(tones)}, {"bass", bass},
-        {"label", text(chord.name, "chord label", true)}, {"fingerings", standardFingering(chord.notes)} });
+        {"label", text(chord.name, "chord label", true)}, {"fingerings", standardFingering(chord)} });
 }
 
 var writePart(const Part& part, int index) {

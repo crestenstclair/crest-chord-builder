@@ -7,7 +7,7 @@
 namespace crest {
 class Processor final : public juce::AudioProcessor {
   public:
-    Processor();
+    explicit Processor(Book initial = {});
     std::pair<Book, uint64_t> snapshot() const;
     bool commit(const Book &, uint64_t expected); // ignore stale editor writes after host restore
     uint64_t revision() const {
@@ -20,7 +20,7 @@ class Processor final : public juce::AudioProcessor {
     }
     void prepareToPlay(double sr, int) override {
         audition.prepare(sr);
-        boundKeys.prepare(sr);
+        boundKeys.prepare();
         controller.ensureSize(2048);
     }
     void releaseResources() override {
@@ -35,7 +35,7 @@ class Processor final : public juce::AudioProcessor {
         return true;
     }
     const juce::String getName() const override {
-        return "Crest Composer";
+        return JucePlugin_Name;
     }
     bool acceptsMidi() const override {
         return JucePlugin_WantsMidiInput != 0;
@@ -44,7 +44,7 @@ class Processor final : public juce::AudioProcessor {
         return true;
     }
     double getTailLengthSeconds() const override {
-        return 0.06;
+        return 0.0;
     }
     int getNumPrograms() override {
         return 1;

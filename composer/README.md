@@ -1,10 +1,34 @@
 # Crest Composer
 
-A macOS VST3 for auditioning chord colors, keeping alternate eight-slot sketches, and dropping performed MIDI into Ableton. **Crest Composer** is an instrument; **Crest Chord Reference** is the existing guitar-sheet viewer. They have independent plug-in IDs and host state.
+A MIDI composition tool for writing chord progressions, trying guitar fingerings and playing from chord sheets. New instances open on an empty **Sketch**. Existing sets recall their own lanes. The [Parts Zoo frames](https://www.figma.com/design/g6HagNGqGMzCB7zsDxxsE7/Parts-Zoo?node-id=59-9719) guide the layout; example notes in those frames are not startup content.
 
-[Sketch](../docs/composer-pages/sketch.png) · [Slot picker](../docs/composer-pages/slot-picker.png) · [Colors](../docs/composer-pages/colors.png) · [Color chooser](../docs/composer-pages/color-chooser.png) · [Motions](../docs/composer-pages/motions.png) · [Progressions](../docs/composer-pages/progressions.png) · [Circle of Fifths](../docs/composer-pages/circle-of-fifths.png) · [Modulation](../docs/composer-pages/modulation.png) · [Explore](../docs/composer-pages/explore.png)
+[Sketch](../docs/composer-pages/workspace/example-sketch.png) · [Chord builder](../docs/composer-pages/workspace/example-builder.png) · [Guitar Chords](../docs/composer-pages/workspace/example-guitar-chords.png) · [Play Guitar](../docs/composer-pages/workspace/example-play-guitar.png) · [All screens](../docs/composer-pages/workspace/README.md)
 
 ## Use in Live
+
+**Start a sketch:** choose a key and click **Load** for a progression, or click the first `+` to choose a chord. **Chord builder** edits its root, quality, bass or individual intervals. **Fretboard** lets you draw the grip directly. **Back to Sketch** discards the draft; applying commits it as one undoable edit.
+
+**Try an authored study:** under **More… → Load Parts Zoo study into this lane**, choose the opening or closing four bars of *Misty forest*. These use the exact bass and upper voices from `parts-zoo/research/composition-kb-2026-09-05/07-worked-study.md`. Loading replaces only the destination lane, is undoable, and keeps the session tempo. The source study uses 72 BPM in 4/4. No sibling checkout is needed at runtime.
+
+### Make a guitar sheet for a sketch
+
+Open **Guitar Chords** in the top navigation. Choose your sketch in **Destination** and click a numbered slot. **Auto** uses the first ranked playable grip rather than forcing the exact MIDI register or its doublings. Complete, compact low-position shapes come first, with fewer strings preferred within a difficulty band. Saved fingerings override Auto. Click **Choose from…** to compare eight diagrams at a time. Choosing a diagram sends audition MIDI; saving is separate.
+
+Click **Clear** or remove individual notes, then click a fret to pin that exact string and fret. For any sounding slot, Composer immediately previews a voicing of the slot’s chord containing that note. Outlines show the suggested notes. Click another fret to narrow the matches; click a pinned note again to release it, or choose another fret on the same string to move it. **‹ / ›** beside the grip list cycle and audition the matches. **Save match** keeps the displayed shape; **Save drawn** keeps your own notes. If no playable shape fits, your drawing is still available. Extended chords can omit the perfect fifth, as in Builder.
+
+To build freestyle, draw any notes, including open strings or notes outside the scale. On an empty slot or rest, the drawing itself supplies the harmony for suggestions. **Add chord** or **Replace rest** keeps the drawing; **Add match** takes the suggested voicing. **Frets 0–12** switches to the upper octave; with keyboard focus on the neck, use arrows and Space. **Revert** discards the draft; switching slots or pages also discards unsaved edits. Saving a voicing on an existing chord changes the guitar sheet only.
+
+Click a chord slot to hear its grip and centre the fretboard on its harmonic root. **Hear grip** or **Hear match** replays the fingering in the diagram with a short downstroke, skipping muted strings and picking doubled notes on both strings. You can compare grips before saving one.
+
+The hint above the neck names the parent key and its mode from that root: **C Major · showing D Dorian** for Dm, for example. The same C-major notes stay highlighted, but D is now **1**. Click a chord in **Current scale** to explore its root, then click your slot to return. A chromatic root is marked **outside key**. The PDF scale map covers the whole sketch and uses the sketch tonic.
+
+Each chord box numbers its frets from the nut (**0** = open, **x** = muted). Read the sounding strings left to right, low to high. **Intervals** is the default; select **Note names** next to **Save sheet PDF…** to switch. The labels beneath each chord box use that chord’s harmonic root, including for slash chords. An unusually wide grip that cannot fit a legible grid shows the exact fret above each string label instead.
+
+**Save sheet PDF…** makes a one-page, landscape sheet for the selected sketch using the current labels and fret window, all assigned or suggested boxes, and any rests. An empty sketch produces a scale-only sheet. Grips follow slots through reordering, copying, Undo and host recall. [Guitar page](../docs/composer-pages/guitar-chords.png) · [Guitar project exchange](../docs/composer-guitar-projects.md).
+
+### Practise across sheets
+
+Open **Play Guitar** in the top navigation to see one aligned row for each used sketch, followed by Main Track if it has slots. Scroll through the sheets while the full **0–24 fretboard** stays in view. Click a chord box to hear its saved or suggested guitar voicing and see the exact frets against that sketch’s scale. **Previous / Next** or the left and right arrows step through the slots, including rests, across sheet boundaries. Intervals are the default; **Note names** switches the whole view. [Play Guitar screenshot](../docs/composer-pages/play-guitar.png).
 
 ### Set a performance on a Sketch row
 
@@ -12,9 +36,11 @@ Open **Sketch** inside Crest Composer. Next to each row name is a **Performance�
 
 Each row saves its own choice. Scaler Performance phrases advance through chord changes and rests. Row playback, MIDI export, and **Send Sketch Clips** use that row's performed notes.
 
-During preview, the header beside **Stop** shows the current chord name (or **Rest**). A teal highlight follows its slot in the Sketch row and the destination strip, independently of which slot you are editing.
+During preview, the header beside **Stop** shows the current chord name (or **Rest**). A lime highlight follows its slot in the Sketch row and the destination strip, independently of which slot you are editing.
 
 ### Preview through an Ableton instrument preset
+
+**Current build:** use **Crest Composer MIDI v2** from the User Library. Place it **before your instrument** on a MIDI track. Chord clicks, playback and bound keys emit MIDI only. Only the downstream instrument makes sound. This device loads its own engine even when an older Composer VST3 is still loaded in the same Set.
 
 **Verified in Live 12.4.16:** the corrected library device loaded before Operator on the same MIDI track. Open Composer opened the hosted editor; clicking its blue Am card produced audible sound and a nonzero peak measured after Operator. The temporary meter was removed after verification. The earlier package with incomplete project metadata is retired. Device state recall after saving and reopening a Live Set was not part of this test.
 
@@ -22,7 +48,7 @@ Search Live's Browser for **Crest Composer MIDI** (the Max for Live MIDI Effect)
 
 **Crest Composer MIDI → Ableton instrument or Instrument Rack preset → audio effects**
 
-Click **Open Composer** on the device. Click a chord or **Play sketch**: the next instrument in the chain receives the notes. Swap that instrument's preset to hear the same sketch with a different sound. The Crest preview oscillator is not sent to the track. **Keys thru** passes incoming clips and controller MIDI to the preset alongside Crest's generated notes. To trigger a saved lane instead, click its **Bind** button in Composer and select **Lane bind** on the device.
+Click **Open Composer** on the device. Click a chord or **Play sketch**: the next instrument in the chain receives the notes. Swap that instrument's preset to hear the same sketch with a different sound. **Keys thru** passes incoming clips and controller MIDI to the preset alongside Crest's generated notes. To trigger a saved lane instead, click its **Bind** button in Composer and select **Lane bind** on the device.
 
 The effect hosts the installed `Crest Composer.vst3` with Max's `vst~`; its stored-only state parameter belongs to the individual device. Keep the VST3 installed, but you don't need to place it separately on the track. Preview does not require the CrestTimeline Control Surface. `python3 composer/tools/build_midi_effect.py` **stages only** under `composer/build/MIDI Effect/`. After Live verification, `--install` explicitly promotes it to **User Library → Presets → MIDI Effects → Max MIDI Effect**; for a custom library pass `--user-library /path/to/library`.
 
@@ -35,11 +61,11 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 **Updating from 0.1.0:** Live 12.4.16 rejected that build because it declared an instrument with no MIDI input bus. Version 0.1.1 exposes a default-active main MIDI input and output. Ableton’s scanner recognized the rebuilt bundle and Steinberg’s validator passed all 47 tests. In Live, rescan under **Settings → Plug-Ins**, remove the failed device and load a fresh instance. If Live still has the old module loaded, save your set and restart Live.
 
 1. Enable VST3 system folders in **Settings → Plug-Ins**, rescan and put **Crest → Crest Composer** on a MIDI track. Use the plug-in’s **Play sketch** for a one-shot preview. Starting Live’s transport does not start the sketch.
-2. **Sketch** shows seven independent rows of eight slots. Select a scale in **B**; click a row name to target it, then **Load** a degree progression, or open **Progression bank** to compare the actual voiced variants. A row's play and octave buttons work on that row. The `...` menu can copy to another sketch or to the optional eight-slot Main Track.
-3. Click a `+` or existing chord. **Discover / Variations** opens for that precise lane and slot. Eight visible voicing buttons, chord search and scale-fit colors let you hear alternatives. Click a chord to audition; double-click or **Add to slot / Replace slot** to commit. **Back** leaves the lane untouched. Inserting past an empty slot creates measured rests. Use **Colors** in the left rail to compare five rows; click a row's recipe name for its two-column menu. Drag a card onto the destination strip or double-click it. The octave and recipe for each row are saved.
-4. The **C** strip stays visible across pages. Choose Main Track or a sketch, select slot length, reorder, add a rest, play, or export directly. **Bind** lets a MIDI controller play that lane's chords using eight white keys, MIDI 36–48, independently of which lane you edit. Bound chords emit on channel 2; ordinary playback emits on channel 1. The keyboard shows chord and playback notes; **Guitar** switches it to a standard-tuning fretboard. **More…** opens guitar project exchange and custom MIDI import.
+2. **Sketch** shows seven independent rows of eight slots. Select a key and mode under **Current scale**. Click a row name to target it, then **Load** a degree progression or open **Progression bank** to compare voiced variants. Each row has its own play and octave buttons. Its `...` menu can copy to another sketch or to the optional eight-slot Main Track.
+3. Click a `+` or existing chord. **Discover / Variations** opens inside Sketch for that lane and slot. Search for a chord or select a voicing to hear alternatives. Double-click a chord or use **Add to slot / Replace slot** to commit. **Back** leaves the lane untouched. Inserting past an empty slot creates measured rests.
+4. The **Destination** strip is available on Sketch and Guitar Chords. Choose Main Track or a sketch, select slot length, reorder, add a rest or export directly. **Bind** lets a MIDI controller play that lane's chords using eight white keys, MIDI 36–48, independently of which lane you edit. Bound chords emit on channel 2; ordinary playback emits on channel 1. The keyboard shows chord and playback notes; **Guitar** switches it to a standard-tuning fretboard. **More…** opens guitar project exchange and custom MIDI import.
 5. The row's performance button and the footer **Performances** button open **Expressions → Performances → All subgroups**. On this Mac that opens all **233 Scaler 3 Performances across 13 groups**. Type a name, or narrow the list by subgroup. Click a result to audition, then the **Apply to** button naming your sketch. The adjacent footer dropdown selects Crest’s built-ins or the template already applied to the lane. [Browse and tag coverage](Motions.md).
-6. Drag **Drag MIDI to DAW** onto a Live MIDI track or click **Save MIDI…**. The clipboard-like Main Track is optional; every sketch renders directly. The Circle, Modulation and Explore pages each audition and insert into the same destination. Click **Apply scale** to adopt an explored key.
+6. Drag **Drag MIDI to DAW** onto a Live MIDI track or click **Save MIDI…**. The Main Track is optional; every sketch renders directly.
 
 **Try it:** A / Natural minor → Minor loop → Load → click slot 1 and double-click Am9 → Sketch 1's **Performance…** button → search **Accento** → **Apply to Sketch 1** → click the row's **▶**.
 
@@ -47,10 +73,28 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 
 - The built-in degree recipes work without Scaler: 12 roots, eight modes/collections, seven common progressions, 12 original playing styles. [Harmony rules](HARMONY.md) and [performance policies](PERFORMANCES.md).
 - The optional local index combines this Mac’s Scaler 3.4.0 and Scaler 2.8.1. It holds **1,335 unique motions**, including **233 Performances**, **113 voiced progressions** across 16 patterns, and **14 color sets**. The default location is `~/Library/Application Support/Crest Composer/Local Bank/`. These assets are generated from the local installation and not distributed with the plug-in. Reindex with `python3 composer/tools/index_scaler.py`. Unknown builds fail verification rather than guessing offsets.
-- The five Colors families are **Extensions, Voicings, Variations, Substitutions and Inversions**. For locally indexed voicings, Crest rotates the C-major or C-minor reference to the relative mode, then transposes. The harmonic-minor policy raises the natural-minor seventh.
-- **Open guitar part…** loads one part of a Builder project into the selected sketch. **Save guitar parts…** exports every nonempty sketch as a part, omitting rests, timing and motion. [Guitar exchange details](../docs/composer-guitar-projects.md).
+- **More… → Import guitar project (all rows)…** loads all Builder parts in order, starting at Sketch 1 for multi-part files. A single part still goes to the selected row. **Undo edit** undoes the whole import. **Save guitar parts…** exports each used lane containing chords, omitting rests, timing and motion. [Guitar exchange details](../docs/composer-guitar-projects.md).
 
 ## Build, test, install
+
+**Live MIDI effect:** build its private host-compatible VST3, then package the `.amxd` against that installed path:
+
+```sh
+cmake -S composer -B composer/build/midi-engine -DCMAKE_BUILD_TYPE=Release -DCREST_COMPOSER_MIDI_ENGINE=ON
+cmake --build composer/build/midi-engine --target CrestComposer_VST3 --parallel 4
+python3 composer/tools/install_composer.py --midi-engine
+python3 composer/tools/build_midi_effect.py --v2 --install
+```
+
+**Side-by-side install for an open Live Set:** build the v2 identity in its own directory, then install it in the user VST3 folder:
+
+```sh
+cmake -S composer -B composer/build/v2 -DCMAKE_BUILD_TYPE=Release -DCREST_COMPOSER_V2=ON
+cmake --build composer/build/v2 --target CrestComposer_VST3 --parallel 4
+python3 composer/tools/install_composer.py --v2
+```
+
+In **Live → Settings → Plug-Ins**, click **Rescan**, then search the browser for **Crest Composer v2**. Existing instances keep using **Crest Composer**.
 
 From the repository root, with macOS Command Line Tools and CMake 3.22+:
 
@@ -59,7 +103,6 @@ cmake -S composer -B composer/build -DCMAKE_BUILD_TYPE=Release
 cmake --build composer/build --parallel 4
 ctest --test-dir composer/build --output-on-failure
 python3 composer/tools/index_scaler.py          # optional local factory library
-python3 composer/tools/index_atlas.py           # shipped Explore constellations / chord dictionary
 python3 composer/tools/index_motion_tags.py     # actual genre and mood tags
 python3 composer/tools/install_composer.py
 ```
@@ -77,6 +120,6 @@ CREST_VERIFY_SCALER_BANK="$HOME/Library/Application Support/Crest Composer/Local
 
 The plug-in editor and library are native JUCE controls. Music rules, performance transforms and SMF serialization are ordinary C++. File lookup, template parsing and render planning run off the audio callback. Audition swaps a prepared event sequence at a block boundary and emits note-offs when interrupted. Export is type-0 SMF, 480 PPQ, meter and tempo at tick zero, End of Track at the sketch boundary. Drag uses an OS file handoff; a host that does not accept the drag can import the saved `.mid`.
 
-The [feature study](../docs/scaler-workflow.md) links the screenshots, manuals, versioned resource evidence and pitch-mapping investigation. This rebuild adds the five Create pages and preserves the established host identity. Old seven-lane saves read into the new book with an empty Main Track and no controller binding.
+The [original feature study](../docs/scaler-workflow.md) documents earlier interface versions and the pitch-mapping investigation. Old seven-lane saves read into the current sketchbook with an empty Main Track and no controller binding.
 
 **Verified on this Mac:** the installed arm64 bundle passed signature verification and pluginval strictness 5, including editor open while processing and host-state tests. All five CTest suites and all six local-index tests passed. The workflow test imported all 1,335 local files, applied Accento through the editor, restored it from saved state, and compared audition MIDI with SMF note times, pitches and velocities for a test sketch. The physical drag into Live and a side-by-side render with Scaler were not exercised.

@@ -1,6 +1,7 @@
 #include "GuitarBridge.h"
 
 #include <iostream>
+#include <set>
 #include <stdexcept>
 
 namespace {
@@ -76,6 +77,26 @@ void exportSketches() {
     check(parts[1].chords[0].notes == Notes {64,64}, "reachable doubled MIDI pitch lost");
 }
 
+void selectableGrips() {
+    const Notes inversion{52, 55, 60}; // C/E
+    const auto choices = suggestedGrips({"C/E", 60, inversion});
+    check(choices.size() > 1, "expected distinct C/E fingerings");
+    std::set<Grip> unique;
+    for (const auto &grip : choices) {
+        check(validGrip(grip) && unique.insert(grip).second, "duplicate or invalid suggestion");
+        const auto notes = soundingPitches(grip);
+        std::set<int> classes;
+        for (int n : notes) classes.insert(n % 12);
+        check(classes == std::set<int>{0, 4, 7} && notes.front() % 12 == 4, "suggestion changed harmony/bass");
+    }
+    check(suggestedGrips({}).empty() && suggestedGrips({"Cluster", 60, {60,61,62,63,64,65,66}}).empty(), "invented a grip");
+    // These two unisons can be played on several different pairs of strings.
+    Grip manual{-1, -1, 14, 9, -1, -1};
+    auto json = writeProject({{"Unison", 4, "minor", {{"E", 4, {64,64}, manual}}}});
+    check(readProject(json).front().chords.front().grip == manual, "exchange changed the chosen strings");
+    expectRejection([&]{ writeProject({{"Mismatch", 4, "minor", {{"E", 4, {64}, manual}}}}); }, "wrong grip exported");
+}
+
 void lengthsAndErrors() {
     Part boundary { "Long", 0, "major", {} };
     boundary.chords.resize(8, { "C", 0, {60,64,67} });
@@ -106,6 +127,53 @@ void lengthsAndErrors() {
         expectRejection([&]{ readProject(bad); }, "accepted invalid Builder project");
     }
 }
+void checkTransposedPins(const Grip &shape, int root, const Notes &intervals) {
+    for (int shift = 0; shift < 12; ++shift) {
+        crest::harmony::Chord target{"user label", root + shift, {}};
+        for (int interval : intervals) target.pitches.push_back(target.root + interval);
+        Grip expected = shape, pins = silentGrip;
+        for (int &f : expected) if (f >= 0) f += shift;
+        pins[2] = expected[2];
+        const auto matches = matchingGrips(target, pins);
+        check(std::ranges::find(matches, expected) != matches.end(), "playable transposed chord missing from matches");
+        for (const auto &match : matches) check(match[2] == pins[2], "voicing moved a pinned string");
+    }
+}
+void pinnedVoicings() {
+    checkTransposedPins({-1,3,2,0,1,0}, 48, {0,4,7});           // major
+    checkTransposedPins({-1,0,2,0,1,0}, 45, {0,3,7,10});        // minor seventh
+    checkTransposedPins({-1,0,2,2,0,0}, 45, {0,2,7});           // sus2
+    checkTransposedPins({-1,3,2,0,3,0}, 48, {0,4,7,14});        // add9
+    checkTransposedPins({1,0,2,0,1,0}, 41, {0,4,7,11,14});      // maj9
+    checkTransposedPins({0,0,0,3,1,1}, 48, {0,4,7,10,14,17,21}); // 13 (no5), six strings
+    const crest::harmony::Chord slash{"C/E", 60, {52,55,60}};
+    auto matches = matchingGrips(slash, {-1,-1,-1,0,-1,-1});
+    check(!matches.empty(), "no matches for inversion with pinned open G");
+    for (const auto &grip : matches) check(soundingPitches(grip).front() % 12 == 4, "lost inversion bass");
+    check(matchingGrips(slash, {-1,-1,-1,1,-1,-1}).empty(), "accepted out-of-chord pin");
+}
+void simplestCompleteVoicing() {
+    const crest::harmony::Chord c{"C", 48, {48,52,55}};
+    const Grip upperTriad{-1,-1,-1,9,8,8}; // E G C already spells the chord, despite its E bass
+    const auto matches = matchingGrips(c, upperTriad);
+    check(!matches.empty() && matches.front() == upperTriad, "doubled a complete three-string C grip");
+    check(std::ranges::find(matches, Grip{8,10,10,9,8,8}) != matches.end(), "full barre should remain available");
+    const auto defaults = suggestedGrips(c);
+    check(!defaults.empty() && soundingPitches(defaults.front()).size() == 3, "auto triad has unnecessary strings");
+    const auto bb = suggestedGrips({"Bbmaj7",46,{46,53,57,62,65}});
+    check(!bb.empty() && bb.front()==Grip{-1,1,3,2,3,-1}, "Bbmaj7 auto added the unnecessary doubled fifth");
+    const auto f = suggestedGrips({"Fadd9",53,{53,57,60,67}});
+    check(!f.empty() && f.front()==Grip{-1,-1,3,2,1,3}, "Fadd9 should have a complete low-position grip");
+    // Smaller is only better *after* all the pitches are represented. A four-string
+    // shell of Fmaj9 must not displace a playable five-string F A C E G.
+    const crest::harmony::Chord extended{"Fmaj9", 53, {53,57,60,64,67}};
+    auto options = matchingGrips(extended, {1,-1,-1,-1,-1,-1});
+    check(!options.empty(), "no extended chord options");
+    const auto notes = soundingPitches(options.front());
+    std::set<int> pcs;
+    for (int n : notes) pcs.insert(n % 12);
+    check(notes.size() == 5 && pcs == std::set<int>{0,4,5,7,9}, "first extended grip omitted or doubled a chord tone");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -116,6 +184,9 @@ int main(int argc, char** argv) {
         }
         importVersions();
         exportSketches();
+        selectableGrips();
+        pinnedVoicings();
+        simplestCompleteVoicing();
         lengthsAndErrors();
         std::cout << "PASS: guitar import/export, sounding pitches, limits and validation\n";
         return 0;

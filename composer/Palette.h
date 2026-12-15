@@ -1,6 +1,5 @@
 #pragma once
 #include "Harmony.h"
-#include "LocalBank.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace crest {
@@ -14,18 +13,13 @@ class Palette : public juce::Component {
     ~Palette() override;
     void setContext(harmony::Scale, int degree, std::vector<int> previous = {});
     void setContext(harmony::Scale, int degree, std::vector<int> previous, const harmony::Chord &selectedSlot);
-    void setBankColors(const std::vector<BankSet> &);
-    void showColors();
     void openSlotPicker();
-    juce::var getSettings() const;
-    void setSettings(const juce::var &);
     std::optional<harmony::Chord> selectedChord() const;
     std::optional<harmony::Chord> hoveredChord() const;
     std::function<void(const harmony::Chord &)> onChoose;
     std::function<void(const harmony::Chord &)> onInsert;
-    std::function<void()> onSettingsChanged, onClosePicker;
+    std::function<void()> onClosePicker;
     std::function<void(const std::optional<harmony::Chord> &)> onHover;
-    std::function<void(const std::vector<harmony::Chord> &)> onAuditionRow;
     void resized() override;
 
   private:
