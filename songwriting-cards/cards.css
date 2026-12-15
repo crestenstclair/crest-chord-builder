@@ -103,7 +103,6 @@ article {
 .tag .icon, #one .icon { width: 16px; height: 16px; }
 #one { margin-left: auto; font-size: 12px; padding: 6px 0; }
 h2 { font: 500 clamp(34px, 3.55vw, 56px)/1.1 var(--serif); letter-spacing: -.035em; margin: 20px 0 26px; }
-h2.quote { font-size: clamp(26px, 2.4vw, 38px); line-height: 1.22; }
 h3 { color: var(--green); margin: 20px 0 5px; }
 article p { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.55; text-wrap: pretty; }
 footer {
@@ -114,8 +113,8 @@ footer b { color: var(--green); font-weight: 600; }
 .lesson { margin: 26px 5px 0; border-left: 3px solid #d98660; padding: 0 0 0 19px; }
 .lesson h3 { margin-top: 0; color: #954723; }
 .lesson a { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 5px; }
-blockquote { font: 18px/1.5 var(--serif); }
-blockquote, h2.quote { white-space: pre-line; }
+blockquote { font: 18px/1.5 var(--serif); white-space: pre-line; }
+details blockquote { margin-top: 10px; }
 .lesson-context { margin: 18px 0; padding: 2px 0 2px 16px; border-left: 2px solid var(--line); }
 .lesson-context h3 { display: inline; margin: 0; color: var(--muted); }
 .lesson-context cite { margin-left: 10px; }

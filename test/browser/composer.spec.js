@@ -69,19 +69,25 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
 
 test("lesson context is searchable and stays separate from the original excerpt", async ({ page }) => {
   await page.goto("composer/#cards/K070");
-  await expect(page.locator("#detail h2")).toContainText("first phrase is 4 bars long");
-  await page.getByRole("button", { name: "Lesson notes", exact: true }).click();
-  await page.getByRole("searchbox").fill("drags the chord out");
+  const title = "Extend the last phrase from 4 bars to 5";
   const quote = "first phrase is 4 bars long\nthis is useful…\nmelody cards";
   const detail = page.locator("#detail");
-  await expect(detail.locator("h2")).toHaveText(quote);
+  await expect(detail.locator("h2")).toHaveText(title);
+  await detail.getByText("Original note · 2026/07/14").click();
+  await expect(detail.locator("details blockquote")).toHaveText(quote);
+  await page.getByRole("button", { name: "Lesson notes", exact: true }).click();
+  await page.getByRole("searchbox").fill("first phrase is 4 bars long");
+  await expect(page.locator("#results strong")).toHaveText(title);
+  await expect(detail.locator("h2")).toHaveText(title);
+  await expect(detail.locator("blockquote.lesson")).toHaveText(quote);
+  await page.getByRole("searchbox").fill("drags the chord out");
   await expect(detail.locator("cite")).toHaveText("Hallelujah");
   await expect(detail.locator("p").first()).toContainText("four-bar phrases");
   await expect(detail.locator(".lesson-context")).toContainText("the last phrase is a 5 measure phrase");
   await detail.locator(".related").click();
   await expect(detail.locator(".lesson-context")).toContainText("drags the chord out");
   const card = JSON.parse(await download(page, "Card JSON"));
-  expect(card.title).toBe(quote);
+  expect(card.title).toBe(title);
   expect(card.notes[0].excerpt).toBe(quote);
   expect(card.notes[0].context).toContain("drags the chord out");
   expect(card.study.score.beats).toBe(52);

@@ -954,7 +954,7 @@
     {
       "id": "K010",
       "deck": "Riffs & Motifs",
-      "title": "reverse it",
+      "title": "Reverse the melody",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Melody",
@@ -1094,7 +1094,7 @@
     {
       "id": "K020",
       "deck": "Melody",
-      "title": "Look at the shape",
+      "title": "Look at the shape of the melody",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1262,7 +1262,7 @@
     {
       "id": "K032",
       "deck": "Melody",
-      "title": "start with whole notes, then step back a step with arps",
+      "title": "Start with whole notes, then add arpeggios",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1374,7 +1374,7 @@
     {
       "id": "K040",
       "deck": "Harmony",
-      "title": "pedal tone",
+      "title": "Pedal tone above the chords",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Counterpoint",
@@ -1388,7 +1388,7 @@
     {
       "id": "K041",
       "deck": "Song Structure",
-      "title": "Do something different and end it",
+      "title": "Break the pattern to end the phrase",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1500,7 +1500,7 @@
     {
       "id": "K049",
       "deck": "Arrangement",
-      "title": "dont have chords notes overlap too much",
+      "title": "Don’t let chord notes overlap too much",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Harmony",
@@ -1710,7 +1710,7 @@
     {
       "id": "K064",
       "deck": "Harmony",
-      "title": "melody card: phrygian rarely uses the 3 for the tonic triad, so it has more power chord feeling",
+      "title": "Leave the third out of the Phrygian tonic",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1766,7 +1766,7 @@
     {
       "id": "K068",
       "deck": "Harmony",
-      "title": "MUSIC THEORY CARD: do a bit of voice leading towards the ii, but harmonize with the ii key instead of the main key of the song… but try to fit it in there a bit",
+      "title": "Lead into ii with its own dominant",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1780,7 +1780,7 @@
     {
       "id": "K069",
       "deck": "Harmony",
-      "title": "melody chard steal: “do a deceptive cadence”",
+      "title": "Use a deceptive cadence",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Song Structure",
@@ -1794,7 +1794,7 @@
     {
       "id": "K070",
       "deck": "Song Structure",
-      "title": "first phrase is 4 bars long\nthis is useful…\nmelody cards",
+      "title": "Extend the last phrase from 4 bars to 5",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1808,7 +1808,7 @@
     {
       "id": "K071",
       "deck": "Harmony",
-      "title": "MELODY CARD: repitition of the tonic of V7 dominant",
+      "title": "Prolong V7 with inversions",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Bass",
@@ -1822,7 +1822,7 @@
     {
       "id": "K072",
       "deck": "Bass",
-      "title": "MTheory card: tuba like polka",
+      "title": "Polka bass: alternate root and fifth",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1836,7 +1836,7 @@
     {
       "id": "K073",
       "deck": "Melody",
-      "title": "MTHEORY CARD: neighbor motion",
+      "title": "Neighbor motion",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1864,7 +1864,7 @@
     {
       "id": "K075",
       "deck": "Bass",
-      "title": "MTHORY Card: Descending chromatic",
+      "title": "Descending chromatic bass",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1878,7 +1878,7 @@
     {
       "id": "K076",
       "deck": "Song Structure",
-      "title": "MTHEORY CARD: 4 chord, or some other direction",
+      "title": "End on IV instead of I",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Harmony",
@@ -1906,7 +1906,7 @@
     {
       "id": "K078",
       "deck": "Melody",
-      "title": "MELODY CARD\nApproach a non-chord tone by step\nthen leap to a chord tone",
+      "title": "Escape tone: step in, leap out",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -1934,7 +1934,7 @@
     {
       "id": "K080",
       "deck": "Harmony",
-      "title": "this is a good melody card. “do a rotation”",
+      "title": "Rotate the chord progression",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Song Structure",
@@ -1948,7 +1948,7 @@
     {
       "id": "K081",
       "deck": "Bass",
-      "title": "MELODY CARD: I mean… yeah\nroot position to 1st inversion back and 4th etc…",
+      "title": "Repeat a chord, change the inversion",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Harmony",
@@ -1962,7 +1962,7 @@
     {
       "id": "K082",
       "deck": "Harmony",
-      "title": "card idea: modulate between interesting modal chord, and back to one",
+      "title": "Dorian: move from i to IV and back",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -2018,7 +2018,7 @@
     {
       "id": "K086",
       "deck": "Riffs & Motifs",
-      "title": "melody card\nchange the shape a little bit. stay the same but keep the other notes.",
+      "title": "Adjust the motif to fit the chord",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Melody",
@@ -2032,7 +2032,7 @@
     {
       "id": "K087",
       "deck": "Melody",
-      "title": "cut an interval you’ve been using a lot, add one that clashes\nmelody card",
+      "title": "Swap a familiar interval for one that clashes",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -2046,7 +2046,7 @@
     {
       "id": "K088",
       "deck": "Harmony",
-      "title": "hwne it gets to the C, it arrives, but it’s the wrong chord!\nsteal this for melody chards",
+      "title": "Resolve the melody before the harmony",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Song Structure",
@@ -4255,7 +4255,7 @@
     {
       "id": "K256",
       "deck": "Melody",
-      "title": "MELODY CARD\nThink about 2nds, 3rds, et… from current note",
+      "title": "Move by a second or a third",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": "Harmony",
@@ -4464,7 +4464,7 @@
     {
       "id": "K272",
       "deck": "Harmony",
-      "title": "melody card: “vary the cadence”",
+      "title": "Vary the cadence",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -4504,7 +4504,7 @@
     {
       "id": "K275",
       "deck": "Harmony",
-      "title": "TWO BEATS PER CHORD\nsteal this for melody chards\nthen he doubles that\none beat per chord",
+      "title": "Go from two beats per chord to one",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -4518,7 +4518,7 @@
     {
       "id": "K276",
       "deck": "Bass",
-      "title": "MTheory card: What is the arc?\nthe bass line creates this arch",
+      "title": "Let the bass line rise and fall",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -4532,7 +4532,7 @@
     {
       "id": "K277",
       "deck": "Bass",
-      "title": "MTHEORY CARD: Dropping a major down super low to 2nd inversion, it wants to resovle down",
+      "title": "Resolve the bass down from second inversion",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -4572,7 +4572,7 @@
     {
       "id": "K280",
       "deck": "Riffs & Motifs",
-      "title": "melody card\nsecond time is a motif development",
+      "title": "Repeat the motif one step lower",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -4586,7 +4586,7 @@
     {
       "id": "K281",
       "deck": "Harmony",
-      "title": "one chord per bar instead of every two bars\nmelody card",
+      "title": "Change chords every bar instead of every two",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,
@@ -5133,7 +5133,7 @@
     {
       "id": "K323",
       "deck": "Counterpoint",
-      "title": "melody car add oblique motion",
+      "title": "Add oblique motion",
       "tryIt": null,
       "listenFor": null,
       "alsoUsefulFor": null,

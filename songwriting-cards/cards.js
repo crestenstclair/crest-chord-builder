@@ -56,7 +56,7 @@ function cardRow(card, includeStudy = false) {
 function noteRow(note) {
   const card = cards.get(note.cardId);
   return {
-    item: note, title: note.excerpt, subtitle: `${note.lesson} · ${card.deck}`, decks: [card.deck],
+    item: note, title: card.title, subtitle: `${note.lesson} · ${card.deck}`, decks: [card.deck],
     groups: [note.lesson],
     text: normalize([noteTerms(note), card.id, card.deck, card.title, card.description].join(" ")),
   };
@@ -182,17 +182,16 @@ function description(card) {
 function cardDetail(card) {
   const study = studies.get(card.id);
   const attached = notes.get(card.id) ?? [];
-  const lessonTitle = card.collection === "Lesson notes";
-  const source = lessonTitle ? link(attached[0].lesson, attached[0].url) :
+  const fromLesson = card.collection === "Lesson notes";
+  const source = fromLesson ? link(attached[0].lesson, attached[0].url) :
     link(card.title === card.sourceTitle ? card.collection : card.sourceTitle, card.sourceUrl);
   return `<article>
     <div class="meta"><span class="tag">${icon("note")}${esc(card.collection)}</span>
       <span>${esc(card.id)}</span><button id="one">${icon("download")} Card JSON</button>
       ${composer ? `<button class="solid" id="pin">Pin to ${esc(composer.destination())}</button>` : ""}</div>
-    <h2 class="${lessonTitle ? "quote" : ""}">${esc(card.title)}</h2>
+    <h2>${esc(card.title)}</h2>
     ${description(card)}
-    ${lessonTitle ? lessonContext(attached[0]) : ""}
-    ${attached.slice(lessonTitle ? 1 : 0).map(lesson).join("")}
+    ${attached.map(note => fromLesson ? originalNote(note) : lesson(note)).join("")}
     ${card.tryIt ? `<details ${card.collection === "Workbook exercises" ? "open" : ""}>
       <summary>Added workbook exercise</summary><p>${esc(card.tryIt)}</p>
       <h3>Listen for</h3><p>${esc(card.listenFor)}</p></details>` : ""}
@@ -214,6 +213,12 @@ function lesson(note) {
     <blockquote>${esc(note.excerpt)}</blockquote>${lessonContext(note)}</section>`;
 }
 
+function originalNote(note) {
+  return `${lessonContext(note)}
+    <details><summary>Original note · ${esc(note.lesson)}</summary>
+      <blockquote>${esc(note.excerpt)}</blockquote></details>`;
+}
+
 function relatedCard(id, label) {
   return `<button class="related" data-card="${esc(id)}"><small>${esc(id)}</small>
     ${esc(label ?? cards.get(id).title)} ${icon("right")}</button>`;
@@ -223,11 +228,12 @@ function noteDetail(note) {
   const card = cards.get(note.cardId);
   const study = studies.get(card.id);
   return `<article><div class="meta"><span class="tag">${icon("book")}${esc(card.deck)}</span>
-    ${link(note.lesson, note.url)}</div><h2 class="quote">${esc(note.excerpt)}</h2>
+    ${link(note.lesson, note.url)}</div><h2>${esc(card.title)}</h2>
+    <blockquote class="lesson">${esc(note.excerpt)}</blockquote>
     ${description(card)}
     ${lessonContext(note)}
     ${study ? studyPanel(study) : ""}
-    <h3>Related card</h3>${relatedCard(card.id, card.title === note.excerpt ? "Open card" : card.title)}</article>`;
+    ${relatedCard(card.id, "Open card")}</article>`;
 }
 
 function sourceDetail(source) {

@@ -15,11 +15,12 @@ if (/file:\/\/|\/Users\/|notion\.(com|so)|wisprflow\.ai/i.test(data))
   throw new Error("Regenerate the public card library with --pages before publishing.");
 const library = JSON.parse(data);
 const lists = { "Melody cards": [], "General comp cards": [] };
+const sourceTitles = new Map(library.sources.map(source => [source.id, source.title]));
 for (const card of library.cards) {
   if (!library.piles["Original lists"].includes(card.id)) continue;
-  if (!Object.hasOwn(lists, card.collection) || card.title !== card.sourceTitle || card.tryIt || card.listenFor)
+  if (!Object.hasOwn(lists, card.collection) || card.sourceTitle !== sourceTitles.get(card.sourceId) || card.tryIt || card.listenFor)
     throw new Error(`Check the original wording of ${card.id} before publishing.`);
-  lists[card.collection].push(card.title);
+  lists[card.collection].push(card.sourceTitle);
 }
 await writeFile(`${out}/original-lists.json`, JSON.stringify(lists, null, 2) + "\n");
 for (const { midiFile } of library.studies) {

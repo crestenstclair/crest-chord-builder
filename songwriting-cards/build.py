@@ -234,12 +234,12 @@ def library(path, midi_dir):
     for key in piles["Original lists"]:
         card = cards[key]
         source = sources[card["sourceId"]]
-        if not (card["title"] == card["sourceTitle"] == source["title"]) or card["tryIt"] or card["listenFor"]:
-            raise ValueError(f"{key}: original cards must use the source wording without added prompts")
+        if not card["title"] or card["sourceTitle"] != source["title"] or card["tryIt"] or card["listenFor"]:
+            raise ValueError(f"{key}: preserve the list entry in Source title without added prompts")
     for key in set(piles["Marked in lessons"]) - set(piles["Original lists"]):
         card = cards[key]
-        if card["title"] != excerpts[key] or card["tryIt"] or card["listenFor"]:
-            raise ValueError(f"{key}: lesson cards must use the excerpt without added prompts")
+        if not card["title"] or not excerpts.get(key) or card["tryIt"] or card["listenFor"]:
+            raise ValueError(f"{key}: keep a title and a separate lesson excerpt without added prompts")
     return {
         "format": "songwriting-cards", "version": 2, "workbook": path.name,
         "guidance": draw["A2"].value,
