@@ -37,13 +37,14 @@ function studyTerms(study) {
   return [study.exercise, study.listenFor, pitches?.join(" ")].join(" ");
 }
 
-function cardRow(card) {
-  const excerpts = notes.get(card.id)?.map((note) => `${note.lesson} ${note.excerpt} ${note.readingNotes ?? ""}`);
+function cardRow(card, includeStudy = false) {
+  const excerpts = notes.get(card.id)?.map((note) => `${note.lesson} ${note.excerpt}`);
+  const study = studies.get(card.id);
   return {
-    item: card, title: card.title, subtitle: `${card.id} · ${card.deck}`, decks: [card.deck],
-    groups: [card.adaptedFrom, card.yourCards],
+    item: card, title: card.title, subtitle: `${card.id} · ${card.collection}`, decks: [card.deck],
+    groups: [card.collection],
     text: normalize([card.id, card.title, card.deck, card.tryIt, card.listenFor, card.alsoUsefulFor,
-      card.sourceId, card.sourceTitle, card.adaptedFrom, excerpts?.join(" "), studyTerms(studies.get(card.id))].join(" ")),
+      card.sourceId, card.sourceTitle, card.collection, excerpts?.join(" "), includeStudy ? studyTerms(study) : ""].join(" ")),
   };
 }
 
@@ -52,7 +53,7 @@ function noteRow(note) {
   return {
     item: note, title: note.excerpt, subtitle: `${note.lesson} · ${card.deck}`, decks: [card.deck],
     groups: [note.lesson],
-    text: normalize([note.lesson, note.excerpt, note.readingNotes, card.id, card.deck, card.title].join(" ")),
+    text: normalize([note.lesson, note.excerpt, card.id, card.deck, card.title].join(" ")),
   };
 }
 
@@ -66,12 +67,13 @@ function sourceRow(source) {
 
 const views = {
   cards: {
-    rows: library.cards.map(cardRow).sort((a, b) => a.item.id.localeCompare(b.item.id)),
-    label: "card", filter: "All types", render: cardDetail,
-    groups: ["Original lists", "Marked in lessons", ...new Set(library.cards.map((card) => card.adaptedFrom))],
+    rows: library.cards.map(card => cardRow(card)),
+    label: "card", filter: "All cards", render: cardDetail,
+    groups: ["Original lists", "Melody cards", "General comp cards", "Marked in lessons",
+      "MIDI study", "Glossary", "Song Lab", "Workbook exercises"],
   },
   melodies: {
-    rows: library.studies.filter(study => study.score).map(study => cardRow(cards.get(study.cardId))),
+    rows: library.studies.filter(study => study.score).map(study => cardRow(cards.get(study.cardId), true)),
     label: "study", filter: "All studies", groups: [], render: cardDetail,
   },
   notes: {
@@ -94,10 +96,13 @@ function openView(name, cardId) {
   const areas = new Set(view.rows.flatMap((row) => row.decks));
   const ordered = new Set([...Object.keys(library.decks), ...areas]);
   const decks = [...ordered].filter((area) => areas.has(area));
-  const previous = deck.value;
   deck.replaceChildren(new Option("All decks", ""), ...decks.map((area) => new Option(area, area)));
-  if (!cardId && decks.includes(previous)) deck.value = previous;
   filter.replaceChildren(new Option(view.filter, ""), ...view.groups.map((group) => new Option(group, group)));
+  if (view === views.cards) {
+    if (!cardId || library.piles["Original lists"].includes(cardId)) filter.value = "Original lists";
+    else if (library.piles["Marked in lessons"].includes(cardId)) filter.value = "Marked in lessons";
+    else filter.value = cards.get(cardId).collection;
+  }
   filter.hidden = !view.groups.length;
   query.value = "";
   $("#draw").hidden = view !== views.cards;
@@ -107,12 +112,16 @@ function openView(name, cardId) {
 
 function refresh(cardId) {
   const search = normalize(query.value.trim());
-  const pile = library.piles[filter.value];
+  const pile = view === views.cards && library.piles[filter.value];
+  const matchesCollection = row => !filter.value || (pile ? pile.includes(row.item.id) : row.groups.includes(filter.value));
+  const available = new Set(view.rows.filter(matchesCollection).flatMap(row => row.decks));
+  for (const option of deck.options) option.hidden = !!option.value && !available.has(option.value);
+  if (!available.has(deck.value)) deck.value = "";
   results = view.rows.filter((row) =>
     (!deck.value || row.decks.includes(deck.value)) &&
-    (!filter.value || (pile ? pile.includes(row.item.id) : row.groups.includes(filter.value))) &&
+    matchesCollection(row) &&
     row.text.includes(search));
-  $("#reset").hidden = !search && !deck.value && !filter.value;
+  $("#reset").hidden = !search && !deck.value && filter.value === (view === views.cards ? "Original lists" : "");
   const label = results.length === 1 ? view.label : view.label === "study" ? "studies" : `${view.label}s`;
   $("#count").textContent = `${results.length} ${label}`;
   $("#results").innerHTML = results.map(resultButton).join("");
@@ -163,24 +172,27 @@ function draw() {
 
 function cardDetail(card) {
   const study = studies.get(card.id);
+  const attached = notes.get(card.id) ?? [];
+  const lessonTitle = card.collection === "Lesson notes";
+  const source = lessonTitle ? link(attached[0].lesson, attached[0].url) :
+    link(card.title === card.sourceTitle ? card.collection : card.sourceTitle, card.sourceUrl);
   return `<article>
-    <div class="meta"><span class="tag">${icon("note")}${esc(card.deck)}</span>
+    <div class="meta"><span class="tag">${icon("note")}${esc(card.collection)}</span>
       <span>${esc(card.id)}</span><button id="one">${icon("download")} Card JSON</button>
       ${composer ? `<button class="solid" id="pin">Pin to ${esc(composer.destination())}</button>` : ""}</div>
-    <h2>${esc(card.title)}</h2>
-    <h3>Try this</h3><p>${esc(card.tryIt)}</p>
-    <h3>Listen for</h3><p>${esc(card.listenFor)}</p>
+    <h2 class="${lessonTitle ? "quote" : ""}">${esc(card.title)}</h2>
+    ${attached.slice(lessonTitle ? 1 : 0).map(lesson).join("")}
+    ${card.tryIt ? `<details ${card.collection === "Workbook exercises" ? "open" : ""}>
+      <summary>Added workbook exercise</summary><p>${esc(card.tryIt)}</p>
+      <h3>Listen for</h3><p>${esc(card.listenFor)}</p></details>` : ""}
     ${study ? studyPanel(study) : ""}
-    <footer><span>${esc(card.adaptedFrom)} · ${link(card.sourceTitle, card.sourceUrl)}</span>
-      ${card.alsoUsefulFor ? `<span>Also useful for <b>${esc(card.alsoUsefulFor)}</b></span>` : ""}</footer>
-  </article>
-  ${(notes.get(card.id) ?? []).map(lesson).join("")}`;
+    <footer><span>${source}</span><span>${esc(card.deck)}</span></footer>
+  </article>`;
 }
 
 function lesson(note) {
   return `<section class="lesson"><h3>${icon("book")} Lesson note ${link(note.lesson, note.url)}</h3>
-    <blockquote>${esc(note.excerpt)}</blockquote>
-    ${note.readingNotes ? `<p>${esc(note.readingNotes)}</p>` : ""}</section>`;
+    <blockquote>${esc(note.excerpt)}</blockquote></section>`;
 }
 
 function relatedCard(id) {
@@ -193,8 +205,7 @@ function noteDetail(note) {
   const card = cards.get(note.cardId);
   return `<article><div class="meta"><span class="tag">${icon("book")}${esc(card.deck)}</span>
     ${link(note.lesson, note.url)}</div><h2 class="quote">${esc(note.excerpt)}</h2>
-    ${note.readingNotes ? `<h3>Reading notes</h3><p>${esc(note.readingNotes)}</p>` : ""}
-    <h3>Related card</h3>${relatedCard(card.id)}<p>${esc(card.tryIt)}</p></article>`;
+    <h3>Related card</h3>${relatedCard(card.id)}</article>`;
 }
 
 function sourceDetail(source) {
@@ -218,7 +229,7 @@ function studyPanel(study) {
     </div>
     <div class="roll-scroll"><div id="roll" role="group" aria-label="Notes in beat order"></div></div>
     <div id="pitch" aria-live="polite"></div>` : ""}
-    <details><summary>Original exercise · ${esc(study.id)}</summary>
+    <details><summary>Example exercise · ${esc(study.id)}</summary>
       <p>${esc(study.exercise)}</p><p>${esc(study.listenFor)}</p>
     </details>
   </section>`;
@@ -333,7 +344,8 @@ $("#prev").onclick = () => step(-1);
 $("#next").onclick = () => step(1);
 $("#draw").onclick = draw;
 $("#reset").onclick = () => {
-  deck.value = filter.value = query.value = "";
+  deck.value = query.value = "";
+  filter.value = view === views.cards ? "Original lists" : "";
   refresh();
 };
 $("#browse").onclick = () => toggleList($("#browse").getAttribute("aria-expanded") !== "true");

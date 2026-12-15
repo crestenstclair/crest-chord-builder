@@ -24,7 +24,6 @@ select, input { background: var(--bg); height: 38px; padding-inline: 9px; }
 input { padding-left: 36px; }
 .search-box svg { top: 10px; }
 .filters { padding-top: 20px; }
-#deck:has(+ [hidden]) { grid-column: 1/-1; }
 #results button, details { border-color: var(--line); }
 #results .icon, .lesson h3, h3, #count { color: var(--lav); }
 #count,h3,small,.tag,#position,.meta,#pitch { font: 11px/1.5 var(--mono); }

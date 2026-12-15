@@ -98,7 +98,7 @@ export function sketchPage(state) {
 function pinnedCard(id, cards) {
   const card = cards.find(c => c.id === id);
   return `<div class="row pinned">${btn("card", `${esc(id)} · ${esc(card?.title ?? "Songwriting Card")} ↗`)}
-    <p>${esc(card?.tryIt ?? "")}</p>${btn("unpin", "Unpin", 'class="end"')}</div>`;
+    <small>${esc(card?.collection ?? "")}</small>${btn("unpin", "Unpin", 'class="end"')}</div>`;
 }
 
 export function destination(state) {

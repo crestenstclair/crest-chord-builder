@@ -83,7 +83,7 @@ body { padding: clamp(12px, 2vh, 20px) var(--pad); }
 #studio .destination-slots strong { font-size: 13px; }
 .settings p { font-size: 12px; margin-left: 9px; }
 .pinned { padding: 10px; gap: 14px; background: var(--accent-dim); border-radius: 6px; }
-.pinned p { flex: 1 1 260px; color: var(--ink); }
+#studio .pinned [data-act="card"] { text-align: left; white-space: pre-line; }
 .piano { height: 54px; min-width: 540px; position: relative; }
 #studio .piano button { position: absolute; top: 0; padding: 3px; min-height: 0; background: #e4e5cf; color: #19191e;
   width: calc(100% / 28); height: 100%; border: .5px solid #27242c; border-radius: 2px; font: 10px var(--mono); justify-content: start; align-items: end; }

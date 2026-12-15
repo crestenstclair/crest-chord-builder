@@ -41,17 +41,56 @@ def index_by_id(items):
     return index
 
 
+BANK_COLUMNS = ["ID", "Deck", "Card", "Added exercise", "Exercise listening prompt",
+                "Also useful for", "Collection", "Source title", "Source ID", "Your cards"]
+LEGACY_COLUMNS = ["ID", "Deck", "Card", "Try it on your passage", "Listen for",
+                  "Also useful for", "Adapted from", "Source title", "Source ID", "Your cards"]
+
+
 def read_bank(sheet):
-    columns = ["ID", "Deck", "Card", "Try it on your passage", "Listen for",
-               "Also useful for", "Adapted from", "Source title", "Source ID", "Your cards"]
+    columns = BANK_COLUMNS if sheet["G3"].value == "Collection" else LEGACY_COLUMNS
     for row in records(sheet, columns):
         key, deck, title, prompt, listen, related, kind, source, source_id, group = row
         yield {
             "id": key.value, "deck": deck.value, "title": title.value,
             "tryIt": prompt.value, "listenFor": listen.value, "alsoUsefulFor": related.value,
-            "adaptedFrom": kind.value, "sourceTitle": source.value, "sourceId": source_id.value,
+            "collection": kind.value, "sourceTitle": source.value, "sourceId": source_id.value,
             "sourceUrl": web_url(source), "yourCards": group.value,
         }
+
+
+def legacy_collection(card, excerpts):
+    if card["yourCards"] in ("Original lists", "Both"):
+        return "Melody cards" if card["sourceId"].startswith("m") else "General comp cards"
+    if card["id"] in excerpts:
+        return "Lesson notes"
+    if card["collection"] == "Note adaptation":
+        # These supplemental exercises never had a standalone source card.
+        return "Workbook exercises"
+    if card["collection"] == "Glossary adaptation":
+        return "Glossary"
+    return card["collection"]
+
+
+def restore_wording(cards, notes, legacy):
+    """Recover titles from the first workbook and decode the lesson line separators."""
+    excerpts = {}
+    for note in notes:
+        excerpts.setdefault(note["cardId"], note["excerpt"])
+    for card in cards.values():
+        if not legacy:
+            if card["collection"] == "Lesson notes":
+                card["title"] = card["title"].replace("  /  ", "\n")
+            continue
+        kind = legacy_collection(card, excerpts)
+        card["collection"] = kind
+        if kind == "Lesson notes":
+            card["title"] = excerpts[card["id"]]
+        elif kind != "Workbook exercises":
+            card["title"] = card["sourceTitle"]
+        if kind in ("Melody cards", "General comp cards", "Lesson notes", "MIDI study"):
+            card["tryIt"] = card["listenFor"] = None
+    return excerpts
 
 
 def read_sources(sheet):
@@ -73,12 +112,14 @@ def related_card(cards, key, deck, title):
 
 
 def read_notes(sheet, cards):
-    columns = ["Lesson", "Note excerpt", "Deck", "Related card", "ID", "Reading notes"]
-    for date, excerpt, deck, title, key, reading in records(sheet, columns):
+    columns = ["Lesson", "Note excerpt", "Deck", "Related card", "ID"]
+    if sheet.max_column == 6:
+        columns.append("Reading notes")
+    for date, excerpt, deck, title, key, *_ in records(sheet, columns):
         card = related_card(cards, key, deck, title)
         yield {
             "cardId": card["id"], "lesson": date.value, "url": web_url(date),
-            "excerpt": excerpt.value, "readingNotes": reading.value,
+            "excerpt": excerpt.value.replace("  /  ", "\n"),
         }
 
 
@@ -132,6 +173,8 @@ def read_score(path):
 def read_studies(sheet, cards, midi_dir):
     columns = ["ID", "Deck", "Card", "Original exercise", "Original listening test",
                "Study ID", "Play", "Original title"]
+    if sheet["D3"].value == "Example exercise":
+        columns[3:5] = ["Example exercise", "Example listening test"]
     for key, deck, title, exercise, listen, study_id, play, original in records(sheet, columns):
         card = related_card(cards, key, deck, title)
         filename = Path(unquote(urlsplit(play.hyperlink.target).path)).name
@@ -167,14 +210,27 @@ def library(path, midi_dir):
         if any(cards[key]["sourceId"] != source["id"] for key in source["cardIds"]):
             raise ValueError(f"Source mismatch for {source['id']}")
     draw = book["Draw"]
+    notes = list(read_notes(book["Card notes"], cards))
+    studies = list(read_studies(book["MIDI studies"], cards, midi_dir))
+    excerpts = restore_wording(cards, notes, legacy=book["Bank"]["G3"].value == "Adapted from")
+    piles = read_piles(book["Piles"], cards)
+    for key in piles["Original lists"]:
+        card = cards[key]
+        source = sources[card["sourceId"]]
+        if not (card["title"] == card["sourceTitle"] == source["title"]) or card["tryIt"] or card["listenFor"]:
+            raise ValueError(f"{key}: original cards must use the source wording without added prompts")
+    for key in set(piles["Marked in lessons"]) - set(piles["Original lists"]):
+        card = cards[key]
+        if card["title"] != excerpts[key] or card["tryIt"] or card["listenFor"]:
+            raise ValueError(f"{key}: lesson cards must use the excerpt without added prompts")
     return {
-        "format": "songwriting-cards", "version": 1, "workbook": path.name,
+        "format": "songwriting-cards", "version": 2, "workbook": path.name,
         "guidance": draw["A2"].value,
         "decks": {row[0].value: row[4].value for row in draw.iter_rows(min_row=19, max_row=29)},
-        "piles": read_piles(book["Piles"], cards),
-        "cards": list(cards.values()),
-        "notes": list(read_notes(book["Card notes"], cards)),
-        "studies": list(read_studies(book["MIDI studies"], cards, midi_dir)),
+        "piles": piles,
+        "cards": [cards[key] for key in sorted(cards)],
+        "notes": notes,
+        "studies": studies,
         "sources": list(sources.values()),
     }
 

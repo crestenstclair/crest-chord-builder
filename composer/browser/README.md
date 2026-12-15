@@ -5,7 +5,7 @@
 - **Sketch:** choose a scale, then **Load** a progression or click a slot. Choose a variation, voicing or substitution, or open **Chord builder**. Double-click a chord to commit it. Use **Performances** to audition and apply a motion. **Bind** maps number keys 1–8 to a lane.
 - **Guitar Chords:** choose or draw a fingering. Saving a grip on an existing chord changes the sheet without replacing the sketch's MIDI pitches. Use **Save sheet PDF…** and choose PDF in the print dialog.
 - **Play Guitar:** step through the used sketches and Main Track with the arrow keys or click a chart to hear its grip.
-- **Songwriting Cards:** search, draw a card or browse **Melody notes**. Click a note to hear it, play a study track, or download the original MIDI. **Pin to…** puts the prompt on your active sketch. Click its title to return to the card. Download JSON for one card or the entire library.
+- **Songwriting Cards:** starts with the [51 original cards](https://crestenstclair.github.io/crest-chord-builder/composer/original-lists.json). Choose **All cards** for the full library or **Lesson notes** for the excerpts. **Melody notes** has playable studies and MIDI downloads. **Pin to…** puts a card on your active sketch. Click its title to return to the card. Download JSON for one card or the entire library.
 
 The sketchbook saves locally in the browser. **Save JSON** backs up all lanes, grips, performance settings and card pins. Open a saved book or Chord Builder project through **More… → Open JSON**. **Save MIDI…** exports the active lane; **Save sketch clips** exports all sounding lanes as separate tracks in one MIDI file.
 

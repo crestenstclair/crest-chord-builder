@@ -13,7 +13,16 @@ const read = path => readFile(path, "utf8");
 const data = await read("songwriting-cards/songwriting-cards.json");
 if (/file:\/\/|\/Users\/|notion\.(com|so)|wisprflow\.ai/i.test(data))
   throw new Error("Regenerate the public card library with --pages before publishing.");
-for (const { midiFile } of JSON.parse(data).studies) {
+const library = JSON.parse(data);
+const lists = { "Melody cards": [], "General comp cards": [] };
+for (const card of library.cards) {
+  if (!library.piles["Original lists"].includes(card.id)) continue;
+  if (!Object.hasOwn(lists, card.collection) || card.title !== card.sourceTitle || card.tryIt || card.listenFor)
+    throw new Error(`Check the original wording of ${card.id} before publishing.`);
+  lists[card.collection].push(card.title);
+}
+await writeFile(`${out}/original-lists.json`, JSON.stringify(lists, null, 2) + "\n");
+for (const { midiFile } of library.studies) {
   if (!/^[\w-]+\.mid$/.test(midiFile)) throw new Error("Bad study filename");
   await cp(`songwriting-cards/study-midi/${midiFile}`, `${out}/study-midi/${midiFile}`);
 }

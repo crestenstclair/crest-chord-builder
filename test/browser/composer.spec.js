@@ -40,13 +40,15 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   await press("Next");
   await expect(page.locator(".chart").nth(1)).toHaveAttribute("aria-pressed", "true");
   await tab("Songwriting Cards");
-  await expect(page.getByText("350 cards", { exact: true })).toBeVisible();
+  await expect(page.getByText("51 cards", { exact: true })).toBeVisible();
+  await expect(page.getByRole("article").getByRole("heading", { level: 2 })).toHaveText("appoggiaturas");
+  await expect(page.getByRole("article").locator("blockquote")).toHaveText("MELODY CARD\nleap to a note, then leave it by a step");
   await press("Melody notes");
   await expect(page.getByText("112 studies", { exact: true })).toBeVisible();
   await press("Play");
   await expect(page.locator("#roll .sounding").first()).toBeVisible();
   await press("Pin to Sketch 1");
-  await expect(page.locator(".pinned")).toContainText("Lean into the target");
+  await expect(page.locator(".pinned")).toContainText("appoggiaturas");
   const json = await download(page, "Save JSON");
   const lane = JSON.parse(json).sketches[0];
   expect(lane.card).toBe("K001");
@@ -71,6 +73,9 @@ test("phone layout keeps the cards and the sketch in the same workspace", async 
   await page.getByRole("searchbox", { name: "Search library" }).fill("K002");
   const card = JSON.parse(await download(page, "Card JSON"));
   expect(card.id).toBe("K002");
+  expect(card.title).toBe("Trill");
+  expect(card.tryIt).toBeNull();
+  expect(card.listenFor).toBeNull();
   expect(card.study.score.tracks[0].notes.length).toBeGreaterThan(0);
   expect(JSON.parse(await download(page, "Download JSON")).cards).toHaveLength(350);
   for (const name of ["Sketch", "Guitar Chords", "Play Guitar", "Songwriting Cards"]) {
