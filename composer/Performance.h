@@ -47,11 +47,12 @@ struct PerformanceRender {
     double bpm = 120.0;
     int beatsPerBar = 4;                // saved meter ID; use timeSignature for timing
     std::vector<int> slotStarts;        // rendered tick of each chord or explicit rest
+    bool drums = false;                 // export kit keys on MIDI channel 10
 };
 
 // Ordinary MIDI uses rank across the slot range; local bank metadata can
 // request an indexed selector instead. All three retain source velocity.
-enum class TemplateMapping { Ranked, Performances, Rhythms };
+enum class TemplateMapping { Ranked, Performances, Rhythms, Drums };
 struct TemplateNote {
     // pitchRank is the unmodified source noteIndex for indexed selectors.
     int startTick, endTick, pitchRank, velocity;
@@ -74,6 +75,6 @@ PerformanceRender renderPerformance(const std::vector<PerformanceSlot>& slots,
                                     const PerformanceTemplate& performance,
                                     double bpm = 120.0, int beatsPerBar = 4);
 std::vector<std::uint8_t> performanceMidi(const PerformanceRender& render);
-PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes);
+PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes, bool drums = false);
 
 } // namespace crest::composer

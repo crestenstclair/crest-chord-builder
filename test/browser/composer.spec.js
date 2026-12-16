@@ -245,7 +245,7 @@ test("performance rolls preview without editing; only Apply assigns the selected
   const open = () => page.locator('[data-act="performance"][data-lane="1"]').click();
   const dialog = page.getByRole("dialog", {name:"Performances"});
   await open();
-  expect(await dialog.locator(".styles button").count()).toBeGreaterThanOrEqual(36);
+  await expect(dialog.locator("#style-count")).toHaveText("1387 patterns");
   await expect(dialog.locator(".thumbnail svg").first()).toBeVisible();
   const shape = dialog.locator("#current-roll path").last();
   const block = await shape.getAttribute("d");
@@ -263,6 +263,87 @@ test("performance rolls preview without editing; only Apply assigns the selected
   const book = JSON.parse(await download(page, "Save JSON"));
   expect(book.sketches[0]).toEqual(JSON.parse(original).sketches[0]);
   expect(book.sketches[1]).toMatchObject({ performance:"arp-prism", slots:[] });
+  await open();
+  await dialog.getByRole("button", {name:"Library", exact:true}).click();
+  await expect(dialog.locator("#style-count")).toHaveText("1335 patterns");
+  await dialog.getByRole("button", {name:"Performances", exact:true}).click();
+  await expect(dialog.locator("#style-count")).toHaveText("233 patterns");
+  const subgroup = dialog.getByRole("combobox", {name:"Subgroup"});
+  await expect(subgroup.locator("option")).toHaveCount(14);
+  await subgroup.selectOption("Adagio");
+  await expect(dialog.locator(".styles button")).toHaveCount(21);
+  await dialog.getByRole("button", {name:/Accento/}).click();
+  await dialog.getByRole("button", {name:"Apply to Sketch 2"}).click();
+  await page.reload();
+  await open();
+  await expect(dialog.getByRole("button", {name:/Accento/})).toHaveAttribute("aria-pressed","true");
+});
+
+test("Bands drills through the arrangement, resets descendants and keeps drum keys on export", async ({ page }) => {
+  await page.setViewportSize({width:390, height:844});
+  await page.goto("composer/");
+  await addChord(page);
+  const open = () => page.locator('[data-act="performance"][data-lane="0"]').click();
+  const dialog = page.locator("#performances");
+  const level = name => dialog.getByRole("combobox", {name, exact:true});
+  await open();
+  await dialog.getByRole("button", {name:"Bands", exact:true}).click();
+  await level("Bands").selectOption("Glass Harbor");
+  await level("Songs").selectOption("Breakwater");
+  await level("Parts").selectOption("Verse");
+  await level("Sections").selectOption("Opening");
+  await expect(level("Instrument").locator("option")).toHaveText(["All instruments","Guitar","Bass","Drums","Other"]);
+  await level("Instrument").selectOption("Bass");
+  await expect(dialog.locator(".styles button")).toHaveCount(1);
+  await level("Parts").selectOption("Chorus");
+  await expect(level("Instrument")).toHaveCount(0);
+  await expect(level("Sections")).toHaveValue("");
+  await level("Sections").selectOption("Hook");
+  await level("Instrument").selectOption("Drums");
+  await dialog.getByRole("button", {name:/Open hats/}).click();
+  await expect(dialog.locator(".roll i")).toBeVisible();
+  await dialog.getByRole("button", {name:"Apply to Sketch 1"}).click();
+  await page.reload();
+  const midi = await download(page, "Save MIDI…");
+  expect(midi.includes(Buffer.from([0x99, 36, 109]))).toBe(true);
+  await open();
+  await expect(level("Instrument")).toHaveValue("Drums");
+  await expect(level("Sections")).toHaveValue("Hook");
+  await expect(dialog.locator(".styles button")).toHaveCount(1);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test("opening a Bands directory retains deeper takes independently of the indexed bank", async ({ page }, info) => {
+  await page.goto("composer/");
+  await addChord(page);
+  const midi = await download(page, "Save MIDI…");
+  const folder = info.outputPath("Bands");
+  const section = `${folder}/Quarry/Tracks/Verse/Outro`;
+  const take = `${section}/Guitar/Room/Take 3`;
+  await mkdir(take, {recursive:true});
+  await mkdir(`${section}/Guitar/Room/Take 1`);
+  await writeFile(`${section}/Guitar/Room/Take 1/Riff.mid`, midi);
+  await writeFile(`${take}/Riff.mid`, midi);
+  await writeFile(`${section}/Bass.midi`, midi);
+  const open = () => page.getByRole("button", {name:/^Perform /}).click();
+  const dialog = page.locator("#performances");
+  await open();
+  const chooser = page.waitForEvent("filechooser");
+  await dialog.getByRole("button", {name:"Open Bands…"}).click();
+  await (await chooser).setFiles(folder);
+  for (const value of ["Quarry","Tracks","Verse","Outro","Guitar","Room","Take 3"])
+    await dialog.locator(".families select").last().selectOption(value);
+  await expect(dialog.locator(".styles button")).toHaveCount(1);
+  await dialog.getByRole("button", {name:/Riff/}).click();
+  await dialog.getByRole("button", {name:"Apply to Sketch 1"}).click();
+  await page.reload();
+  await open();
+  await expect(dialog.locator(".families select")).toHaveCount(7);
+  await expect(dialog.locator(".families select").last()).toHaveValue("Take 3");
+  await dialog.getByRole("combobox", {name:"Instrument"}).selectOption("Bass");
+  await expect(dialog.locator(".styles button")).toContainText("Bass");
+  await dialog.getByRole("button", {name:"Library", exact:true}).click();
+  await expect(dialog.locator("#style-count")).toHaveText("1335 patterns");
 });
 
 test("a local bank stays in the browser; the chosen MIDI travels with the song", async ({ page }, info) => {

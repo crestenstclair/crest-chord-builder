@@ -7,14 +7,16 @@ struct Tags {
     juce::StringArray moods, genres;
 };
 
-// The existing version-1 index identifies motions by their UUID MIDI leaf.
-// Both optional sidecars are Crest-local; no Scaler settings are read or changed.
+// Use the same IDs for bundled and locally indexed copies of a pattern.
 class Catalogue {
   public:
     explicit Catalogue(const LocalBank &bank) {
         if (bank.motions.empty())
             return;
-        auto dir = bank.motions.front().midi.getParentDirectory().getParentDirectory();
+        auto dir = LocalBank::defaultFolder();
+        for (const auto &motion : bank.motions)
+            if (!motion.moods.isEmpty() || !motion.genres.isEmpty())
+                byId.emplace(motion.id, Tags{motion.moods, motion.genres});
         favouritesFile = dir.getChildFile("motion-favourites.txt");
         reloadFavourites();
         auto file = dir.getChildFile("motion-tags.json");
@@ -45,14 +47,15 @@ class Catalogue {
             next.removeString(id(m));
         else
             next.add(id(m));
-        if (!favouritesFile.replaceWithText(next.joinIntoString("\n")))
+        if (favouritesFile.getParentDirectory().createDirectory().failed() ||
+            !favouritesFile.replaceWithText(next.joinIntoString("\n")))
             return false;
         favourites.swapWith(next);
         return true;
     }
 
   private:
-    static juce::String id(const BankMotion &m) { return m.midi.getFileNameWithoutExtension(); }
+    static juce::String id(const BankMotion &m) { return m.id; }
     static juce::StringArray strings(const juce::var &v) {
         juce::StringArray result;
         if (auto *items = v.getArray(); items && items->size() <= 128)

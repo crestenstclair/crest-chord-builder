@@ -80,9 +80,8 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void saveGuitarGrip(guitar::Grip);
     void exportGuitarSheet(int firstFret, guitar::LabelMode);
     void browseBank(int lane);
-    void loadBank();
     void closeBank();
-    void applyMotion(int lane, const juce::File &, const juce::String &, bool preview);
+    void applyMotion(int lane, const BankMotion &, bool preview);
     void usePerformance(int lane, Sketch, bool preview);
     Sketch performancePreview(int lane, const Sketch &) const;
     void pageControls();
@@ -161,7 +160,6 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     juce::TextButton sendClips{"Send Sketch Clips"};
     juce::TextButton octaveDown{"Oct -"}, octaveUp{"Oct +"}, semiDown{"Semi -"}, semiUp{"Semi +"};
     juce::TextButton bankButton{"Perform"};
-    std::optional<LocalBank> localBank;
     juce::TextButton shade;
     std::unique_ptr<BankBrowser> browser;
     std::unique_ptr<juce::FileChooser> chooser;

@@ -281,6 +281,10 @@ void playPreset(const SlotWindow& slot, const ScoreForBar& score, int meter) {
 }
 
 void checkSelector(const PerformanceTemplate& source) {
+    if (source.mapping == TemplateMapping::Drums) {
+        require(source.pitchCount == 128, "Expected raw drum keys");
+        return;
+    }
     if (source.mapping == TemplateMapping::Ranked) {
         require(source.sourcePitches.empty() && source.octaveDiff == -1, "Ranked MIDI cannot carry indexed mapping fields");
         return;
@@ -415,7 +419,9 @@ std::vector<RhythmVoice> rhythmVoices(const std::vector<int>& palette, std::size
 Targets pitchTargets(const PerformanceTemplate& source, const std::vector<int>& chord) {
     if (source.mapping == TemplateMapping::Performances) return performanceTargets(source, chord);
     Targets targets(source.pitchCount);
-    if (source.mapping == TemplateMapping::Rhythms) {
+    if (source.mapping == TemplateMapping::Drums) {
+        for (int key = 0; key < 128; ++key) targets[key].push_back(key);
+    } else if (source.mapping == TemplateMapping::Rhythms) {
         const auto voices = rhythmVoices(source.sourcePitches, chord.size());
         for (std::size_t i = 0; i < std::min(voices.size(), chord.size()); ++i)
             addShiftedPitch(targets[voices[i].originalIndex], chord[i], source.octaveDiff);
@@ -457,9 +463,9 @@ void playLoop(const SlotWindow& slot, const std::vector<MappedHit>& hits, int pp
 }
 
 void playTemplate(const SlotWindow& slot, const PerformanceTemplate& source) {
-    // A Scaler Performance belongs to the sketch lane. Keep its place in the phrase through
-    // chord changes and rests. Plain imported MIDI and rhythms retain their slot retrigger.
-    const int origin = source.mapping == TemplateMapping::Performances ? 0 : slot.start;
+    // Phrases and drum grooves keep their place across chord changes and rests.
+    const bool continuous = source.mapping == TemplateMapping::Performances || source.mapping == TemplateMapping::Drums;
+    const int origin = continuous ? 0 : slot.start;
     const int duration = slot.end - origin;
     const auto targets = pitchTargets(source, slot.voices);
     const auto hits = audibleHits(source, targets, duration);
@@ -495,11 +501,14 @@ PerformanceRender renderPerformance(const std::vector<PerformanceSlot>& slots,
     checkTemplate(source);
     const auto order = source.mapping == TemplateMapping::Ranked ? VoicingOrder::LowToHigh : VoicingOrder::AsPlayed;
     const auto byStart = [](const auto& a, const auto& b) { return a.startTick < b.startTick; };
-    if (std::is_sorted(source.notes.begin(), source.notes.end(), byStart))
-        return renderSlots(slots, bpm, beatsPerBar, order, [&](const SlotWindow& slot) { playTemplate(slot, source); });
-    auto sorted = source;
-    std::sort(sorted.notes.begin(), sorted.notes.end(), byStart);
-    return renderSlots(slots, bpm, beatsPerBar, order, [&](const SlotWindow& slot) { playTemplate(slot, sorted); });
+    if (!std::is_sorted(source.notes.begin(), source.notes.end(), byStart)) {
+        auto sorted = source;
+        std::sort(sorted.notes.begin(), sorted.notes.end(), byStart);
+        return renderPerformance(slots, sorted, bpm, beatsPerBar);
+    }
+    auto clip = renderSlots(slots, bpm, beatsPerBar, order, [&](const SlotWindow& slot) { playTemplate(slot, source); });
+    clip.drums = source.mapping == TemplateMapping::Drums;
+    return clip;
 }
 
 namespace {
@@ -550,7 +559,7 @@ Bytes encodeTrack(const PerformanceRender& render) {
         require(attack != active[e.pitch], "Overlapping same-key notes cannot be encoded on one channel");
         active[e.pitch] = attack;
         putDelta(data, e.tick - cursor);
-        data.push_back(attack ? 0x90 : 0x80);
+        data.push_back((attack ? 0x90 : 0x80) | (render.drums ? 9 : 0));
         data.push_back(static_cast<std::uint8_t>(e.pitch));
         data.push_back(static_cast<std::uint8_t>(e.velocity));
         cursor = e.tick;
@@ -641,8 +650,8 @@ void readMapping(Reader payload, int tick, std::optional<PerformanceTemplate>& m
 // FIFO retains their individual durations until mapping resolves collisions.
 class TrackReader {
 public:
-    TrackReader(Reader data, std::vector<PerformanceNote>& notes, std::optional<PerformanceTemplate>& mapping)
-        : data_(data), notes_(notes), mapping_(mapping) {}
+    TrackReader(Reader data, std::vector<PerformanceNote>& notes, std::optional<PerformanceTemplate>& mapping, bool drums)
+        : data_(data), notes_(notes), mapping_(mapping), drums_(drums) {}
 
     int parse() {
         while (!data_.empty()) {
@@ -663,6 +672,7 @@ private:
     Reader data_;
     std::vector<PerformanceNote>& notes_;
     std::optional<PerformanceTemplate>& mapping_;
+    bool drums_;
     std::map<int, std::deque<std::size_t>> held_;
     int tick_ = 0, running_ = 0;
 
@@ -670,7 +680,7 @@ private:
         running_ = 0;
         int type = data_.dataByte(), length = data_.variableLength();
         auto payload = data_.take(length);
-        if (type == 0x7f) readMapping(payload, tick_, mapping_);
+        if (!drums_ && type == 0x7f) readMapping(payload, tick_, mapping_);
         if (type != 0x2f) return false;
         require(length == 0 && data_.empty(), "Malformed End of Track event");
         require(held_.empty(), "MIDI template contains notes without note-offs");
@@ -686,7 +696,7 @@ private:
         int type = running_ >> 4;
         if (type == 0xc || type == 0xd) return; // one data byte only
         int second = data_.dataByte();
-        if ((running_ & 15) == 9 || (type != 8 && type != 9)) return;
+        if ((!drums_ && (running_ & 15) == 9) || (type != 8 && type != 9)) return;
         int key = (running_ & 15) * 128 + first;
         if (type == 9 && second > 0) {
             require(notes_.size() < maxTemplateNotes, "MIDI template exceeds 65536 note attacks");
@@ -731,7 +741,7 @@ std::vector<std::uint8_t> performanceMidi(const PerformanceRender& render) {
     return bytes;
 }
 
-PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes) {
+PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes, bool drums) {
     require(bytes.size() <= 4 * 1024 * 1024, "MIDI template exceeds 4 MiB");
     Reader file(bytes);
     file.expectTag("MThd");
@@ -745,10 +755,17 @@ PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes
     int length = 0;
     for (unsigned i = 0; i < tracks; ++i) {
         file.expectTag("MTrk");
-        TrackReader track(file.take(file.bigEndian(4)), notes, mapping);
+        TrackReader track(file.take(file.bigEndian(4)), notes, mapping, drums);
         length = std::max(length, track.parse());
     }
     require(file.empty(), "Unexpected bytes after MIDI tracks");
+    if (drums) {
+        PerformanceTemplate kit{static_cast<int>(ppq), length, 128, {}, TemplateMapping::Drums};
+        for (auto n : notes)
+            if (n.endTick > n.startTick) kit.notes.push_back({n.startTick, n.endTick, n.pitch, n.velocity});
+        checkTemplate(kit);
+        return kit;
+    }
     if (mapping) {
         mapping->ticksPerQuarter = static_cast<int>(ppq);
         mapping->loopTicks = length;

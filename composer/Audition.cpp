@@ -11,6 +11,7 @@ uint32_t Audition::post(Sequence clip) {
 uint32_t Audition::submit(const composer::PerformanceRender &clip) {
     const double secondsPerTick = 60.0 / (clip.bpm * composer::performancePPQ);
     Sequence sequence;
+    sequence.channel = clip.drums ? 10 : 1;
     for (int tick : clip.slotStarts) sequence.boundaries.push_back(tick * secondsPerTick);
     sequence.boundaries.push_back(clip.totalTicks * secondsPerTick);
     auto &events = sequence.notes;
@@ -41,14 +42,14 @@ void Audition::prepare(double sampleRate) {
 void Audition::silence(juce::MidiBuffer &midi) {
     for (int i = 0; i < 128; ++i) {
         if (lit[i].exchange(false, std::memory_order_relaxed))
-            midi.addEvent(juce::MidiMessage::noteOff(1, i), 0);
+            midi.addEvent(juce::MidiMessage::noteOff(soundingChannel, i), 0);
     }
 }
 void Audition::trigger(const Event &e, int offset, juce::MidiBuffer &midi) {
     const bool noteOn = e.velocity != 0;
     lit[e.pitch] = noteOn;
-    midi.addEvent(noteOn ? juce::MidiMessage::noteOn(1, e.pitch, static_cast<juce::uint8>(e.velocity))
-                             : juce::MidiMessage::noteOff(1, e.pitch),
+    midi.addEvent(noteOn ? juce::MidiMessage::noteOn(soundingChannel, e.pitch, static_cast<juce::uint8>(e.velocity))
+                             : juce::MidiMessage::noteOff(soundingChannel, e.pitch),
                   offset);
 }
 void Audition::process(int numSamples, juce::MidiBuffer &midi) {
@@ -66,6 +67,7 @@ void Audition::process(int numSamples, juce::MidiBuffer &midi) {
     }
     if (replaced) {
         silence(midi);
+        soundingChannel = playing.channel;
         elapsed = 0;
         next = nextBoundary = 0;
         published.store(Cursor{}, std::memory_order_relaxed);

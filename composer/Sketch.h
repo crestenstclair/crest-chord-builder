@@ -23,6 +23,8 @@ struct Sketch {
     std::vector<uint8_t> templateMidi;
     bool perform = true, groupVoices = false;
     int speed = 1, swing = 50; // 0=half, 1=normal, 2=double; swing midpoint %
+    bool midiDrums = false;
+    juce::String midiPath; // relative Bands labels, for disambiguating identical takes
 };
 struct Appearance {
     int theme = 0, scene = 0;

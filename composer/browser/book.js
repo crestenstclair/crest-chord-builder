@@ -62,9 +62,11 @@ function readLane(value, engine, styles) {
   if (performance === "import" || midi) {
     if (!text(midiName) || !Array.isArray(midi) || midi.length > 131072 || !midi.every(n => range(n, 0, 255)))
       throw new Error("Invalid MIDI performance.");
-    const problem = engine.checkMidi(midi);
+    const problem = engine.checkMidi(midi, value.midiDrums === true);
     if (problem) throw new Error(problem);
     Object.assign(lane, { midi, midiName });
+    if (value.midiDrums === true) lane.midiDrums = true;
+    if (typeof value.midiPath === "string" && value.midiPath) lane.midiPath = value.midiPath.slice(0, 4096);
   }
   return lane;
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include "BandPath.h"
 #include "MotionColumn.h"
 #include "MotionFilter.h"
 #include "MotionRoll.h"
@@ -7,7 +8,7 @@
 namespace crest {
 class BankBrowser final : public juce::Component, private juce::ListBoxModel {
   public:
-    explicit BankBrowser(const LocalBank &);
+    explicit BankBrowser(LocalBank);
     ~BankBrowser() override;
     std::function<void()> onClose;
     std::function<void(const BankMotion &, bool previewOnly)> onMotion;
@@ -21,6 +22,7 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     class Row;
     void rebuildBranches();
     void rebuildGroups();
+    void chooseBands();
     void rebuildItems();
     void updateHeadings();
     juce::String emptyMessage() const;
@@ -31,16 +33,28 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     void paintListBoxItem(int, juce::Graphics &, int, int, bool) override {}
     juce::Component *refreshComponentForRow(int, bool, juce::Component *) override;
     void returnKeyPressed(int row) override { use(row, false); }
-    void selectedRowsChanged(int) override { repaint(); }
+    void selectedRowsChanged(int row) override {
+        favourite.setEnabled(juce::isPositiveAndBelow(row, getNumRows()) && !matches[size_t(row)].preset);
+        repaint();
+    }
 
-    const LocalBank &bank;
+    LocalBank bank;
     motion::Catalogue catalogue;
     bool builtIn() const { return filter.category == "Built-in"; }
+    bool bands() const { return filter.category == "Bands"; }
     std::vector<composer::PerformanceInfo> presets;
     std::vector<motion::Roll> rolls;
     motion::Filter filter;
     juce::String targetName;
-    std::vector<int> matches;
+    struct Result {
+        size_t index;
+        bool preset = false;
+    };
+    std::vector<Result> matches;
+    motion::BandPath bandPath;
+    juce::Viewport bandViewport;
+    juce::TextButton openBands{"Open Bands..."};
+    std::unique_ptr<juce::FileChooser> folderChooser;
     motion::Column categories{"bank.categories"}, branches{"bank.families"}, groups{"bank.groups"};
     juce::ListBox results;
     juce::TextEditor query;

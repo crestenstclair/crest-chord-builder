@@ -1,7 +1,7 @@
 import { esc, options } from "../ui.js";
 import { icon } from "./appearance.js";
 import { slot } from "./book.js";
-import { localBank, importBank, readMidi } from "./performance-bank.js";
+import { library, extraPatterns, localBank, importBank, importBands, instruments, readMidi, sameMidi } from "./performance-bank.js";
 import { play, stop } from "./player.js";
 
 const dialog = document.querySelector("#performances");
@@ -9,7 +9,8 @@ const find = selector => dialog.querySelector(selector);
 
 function settings(style) {
   return style.midi
-    ? { perform:true, performance:"import", midiName:style.name, midi:Array.from(style.midi) }
+    ? { perform:true, performance:"import", midiName:style.name, midi:Array.from(style.midi),
+        midiDrums:!!style.drums, midiPath:style.path?.join("/") || style.midiPath }
     : { perform:true, performance:style.id };
 }
 
@@ -42,14 +43,18 @@ function layout(lane, reference) {
       <input type="search" placeholder="Find a performance" aria-label="Find a performance" autofocus>
       <button data-command="midi">${icon("file_upload")}Import MIDI…</button>
       <button data-command="folder" title="Select the indexed Crest Local Bank folder">${icon("folder_open")}Open local bank…</button>
+      <button data-command="bands" title="Choose a folder with Band / Song / Part / Section / Instrument subfolders">${icon("folder_open")}Open Bands…</button>
       <input hidden type="file" accept=".mid,.midi,audio/midi">
       <input hidden type="file" webkitdirectory multiple>
     </div>
     <div class="performance-library">
-      <div class="families" role="group" aria-label="Performance families"></div>
+      <div class="performance-filters">
+        <div class="sources" role="group" aria-label="Collections"></div>
+        <div class="families" role="group" aria-label="Performance families"></div>
+      </div>
       <div class="performance-results">
         <div class="row"><small id="style-count"></small>
-          <select class="end" aria-label="Subgroup" hidden></select></div>
+          <select class="end" id="subgroup" aria-label="Subgroup" hidden></select></div>
         <div class="styles"></div>
       </div>
     </div>
@@ -63,8 +68,9 @@ function layout(lane, reference) {
 }
 
 function row(style, index, selected) {
-  return `<button data-index="${index}" aria-pressed="${selected}">
-    <span class="thumbnail"></span><span>${esc(style.name)}</span><small>${esc(style.group || style.family)}</small>
+  const detail = style.path?.join(" / ") || [style.family, style.group].filter(Boolean).join(" / ");
+  return `<button data-index="${index}" aria-pressed="${selected}" title="${esc(detail)}">
+    <span class="thumbnail"></span><span>${esc(style.name)}</span><small>${esc(style.path ? `${style.group} · ${style.path[1]}` : style.group || style.family)}</small>
     ${icon("play_arrow")}</button>`;
 }
 
@@ -106,10 +112,9 @@ function previewSelection(render, bpm, lane, apply) {
   return { select, audition, commit, get current() { return selected; } };
 }
 
-function performanceList(render, selection, builtins) {
-  const list = find(".styles"), families = find(".families");
-  const search = find("input[type=search]"), subgroup = find("select");
-  let local = [], styles = builtins, family = "", matches = [];
+function resultList(render, selection) {
+  const list = find(".styles");
+  let matches = [];
 
   // Only render visible patterns, even for a bank of thousands of MIDI files.
   const thumbnails = new IntersectionObserver(entries => {
@@ -125,11 +130,8 @@ function performanceList(render, selection, builtins) {
     }
   }, { root:list, rootMargin:"100px" });
 
-  function filter() {
-    const term = search.value.trim().toLowerCase();
-    matches = styles.filter(style =>
-      (!family || family === style.family) && (!subgroup.value || subgroup.value === style.group) &&
-      `${style.name} ${style.family} ${style.group ?? ""}`.toLowerCase().includes(term));
+  function show(items) {
+    matches = items;
     if (!matches.includes(selection.current)) selection.select(matches[0]);
     find("#style-count").textContent = `${matches.length} ${matches.length === 1 ? "pattern" : "patterns"}`;
     thumbnails.disconnect();
@@ -140,38 +142,6 @@ function performanceList(render, selection, builtins) {
     list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block:"nearest" });
   }
 
-  function showFamilies() {
-    const names = [...new Set(styles.map(s => s.family))];
-    families.innerHTML = (local.length ? `<div class="row">
-      <button data-source="builtin" aria-pressed="${styles === builtins}">Built-in</button>
-      <button data-source="local" aria-pressed="${styles === local}">Local</button></div>` : "") +
-      ["", ...names].map(name => familyButton(name, family)).join("");
-    families.querySelector('[data-family][aria-pressed="true"]')?.scrollIntoView({ block:"nearest", inline:"nearest" });
-  }
-
-  function collection(source, choice = "") {
-    if (source !== styles) search.value = "";
-    styles = source;
-    family = choice;
-    showFamilies();
-    const groups = [...new Set(styles.filter(s => !family || s.family === family).map(s => s.group).filter(Boolean))];
-    subgroup.hidden = !groups.length;
-    subgroup.innerHTML = options([["", "All subgroups"], ...groups.map(g => [g, g])], "");
-    filter();
-  }
-
-  function openLocal() {
-    collection(local, local.some(s => s.family === "Performances") ? "Performances" : "");
-  }
-
-  search.oninput = filter;
-  subgroup.onchange = filter;
-  families.onclick = event => {
-    const data = event.target.closest("button")?.dataset;
-    if (data?.family !== undefined) collection(styles, data.family);
-    if (data?.source === "local") openLocal();
-    if (data?.source === "builtin") collection(builtins);
-  };
   list.onclick = event => {
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
@@ -181,34 +151,117 @@ function performanceList(render, selection, builtins) {
     if (event.detail === 2) return selection.commit();
     selection.audition();
   };
-  return {
-    collection, disconnect: () => thumbnails.disconnect(),
-    setBank(entries, saved) {
-      if (saved && local.length) return;
-      local = entries;
-      if (!saved) return openLocal();
-      // Restoring IndexedDB must not interrupt someone already browsing.
-      if (selection.current !== saved || search.value || family) return showFamilies();
-      if (saved.id === "block") return openLocal();
-      const match = saved.midi && local.find(style => sameMidi(style, saved));
-      if (match) {
-        selection.select(match);
-        return collection(local, match.family);
-      }
-      showFamilies();
-    },
-  };
+  return { show, disconnect:() => thumbnails.disconnect() };
 }
 
-function sameMidi(a, b) {
-  return a.name === b.name && a.midi.length === b.midi.length && a.midi.every((byte, i) => b.midi[i] === byte);
+const bandExamples = library.filter(s => s.path);
+const patterns = library.filter(s => !s.path);
+const bandLevels = ["Bands", "Songs", "Parts", "Sections", "Instrument"];
+const natural = new Intl.Collator(undefined, { numeric:true });
+
+function bandOptions(styles, depth, current) {
+  const values = new Set(styles.map(s => s.path[depth]).filter(Boolean));
+  if (!values.size) return "";
+  const choices = depth === 4 ? instruments.filter(i => values.has(i)) : [...values].sort(natural.compare);
+  const label = bandLevels[depth] || `Folder ${depth - 4}`;
+  const all = depth === 4 ? "All instruments" : `All ${depth < 4 ? label.toLowerCase() : "folders"}`;
+  return `<label><small>${label}</small><select data-depth="${depth}" aria-label="${label}">
+    ${options([["", all], ...choices.map(c => [c, c])], current)}</select></label>`;
+}
+
+function bandFilters(families, styles, path) {
+  let controls = "";
+  for (let i = 0; i <= path.length; i++) {
+    controls += bandOptions(styles, i, path[i]);
+    if (path[i]) styles = styles.filter(s => s.path[i] === path[i]);
+  }
+  families.innerHTML = controls + "<p>Open Bands… to browse your MIDI by band, song, part, section and instrument.</p>";
+  return styles;
+}
+
+function matchesQuery(style, term) {
+  return !term || [style.name, style.family, style.group, ...style.path ?? [], ...style.moods ?? [], ...style.genres ?? []]
+    .join(" ").toLowerCase().includes(term);
+}
+
+function performanceList(render, selection, builtins, local, bands) {
+  const results = resultList(render, selection);
+  const families = find(".families"), sources = find(".sources");
+  const search = find("input[type=search]"), subgroup = find("#subgroup");
+  let source = "All", styles = [], path = [];
+
+  function filter() {
+    const term = search.value.trim().toLowerCase();
+    results.show(styles.filter(s => (!subgroup.value || s.group === subgroup.value) && matchesQuery(s, term)));
+  }
+  function collection(name, choices = []) {
+    source = name;
+    path = choices;
+    const collections = {
+      All:[builtins[0], ...patterns, ...builtins.slice(1), ...local, ...bands, ...bandExamples],
+      Library:patterns, "Built-in":builtins, Bands:[...bands, ...bandExamples],
+    };
+    if (local.length) collections.Local = local;
+    sources.innerHTML = Object.entries(collections).map(([key, values]) =>
+      `<button data-source="${key}" aria-pressed="${key === source}">${key}<small aria-hidden="true">${values.length}</small></button>`).join("");
+    styles = collections[source];
+    subgroup.hidden = true;
+    subgroup.replaceChildren();
+    if (source === "Bands") {
+      styles = bandFilters(families, styles, path);
+    } else {
+      const names = new Set(styles.filter(s => !s.path).map(s => s.family));
+      const family = path[0] || "";
+      families.innerHTML = ["", ...names].map(name => familyButton(name, family)).join("");
+      if (family) styles = styles.filter(s => s.family === family);
+      const groups = new Set(styles.filter(s => !s.path).map(s => s.group).filter(Boolean));
+      subgroup.hidden = !groups.size;
+      subgroup.innerHTML = options([["", "All subgroups"], ...[...groups].map(g => [g, g])], "");
+    }
+    filter();
+  }
+  function browse(name, choices) {
+    if (name !== source) search.value = "";
+    collection(name, choices);
+  }
+  sources.onclick = e => {
+    const button = e.target.closest("button");
+    if (button) browse(button.dataset.source);
+  };
+  families.onclick = e => {
+    const button = e.target.closest("button");
+    if (button) browse(source, [button.dataset.family]);
+  };
+  families.onchange = ({ target }) => {
+    const depth = Number(target.dataset.depth);
+    browse("Bands", path.slice(0, depth).concat(target.value || []));
+    families.querySelector(`[data-depth="${depth}"]`).focus({ preventScroll:true });
+    families.querySelector("label:last-of-type").scrollIntoView({ block:"nearest", inline:"nearest" });
+  };
+  search.oninput = subgroup.onchange = filter;
+  return {
+    collection, disconnect:results.disconnect,
+    setBank(key, entries) {
+      search.value = "";
+      if (key === "bands") {
+        bands = entries;
+        browse("Bands");
+      } else {
+        local = extraPatterns(entries);
+        browse(local.length ? "Local" : "Library");
+      }
+    },
+  };
 }
 
 function bindImports(engine, builtins, browser, selection) {
   const status = find('[role="status"]');
   const search = find("input[type=search]");
   const folder = find("[webkitdirectory]"), midi = find("[accept]");
-  find('[data-command="folder"]').onclick = () => folder.click();
+  for (const key of ["folder", "bands"]) find(`[data-command="${key}"]`).onclick = () => {
+    folder.dataset.key = key;
+    folder.click();
+  };
   find('[data-command="midi"]').onclick = () => midi.click();
   async function read(input) {
     if (!input.files.length) return;
@@ -216,11 +269,13 @@ function bindImports(engine, builtins, browser, selection) {
       stop();
       if (input === folder) {
         status.textContent = "Reading local performances…";
-        const result = await importBank(input.files, engine);
+        const key = folder.dataset.key;
+        const result = await (key === "bands" ? importBands : importBank)(input.files, engine);
         if (!input.isConnected || !dialog.open) return;
         search.value = "";
-        browser.setBank(result.entries);
-        status.textContent = result.saved ? "" : "This bank is available for this session only.";
+        browser.setBank(key, result.entries);
+        status.textContent = [result.skipped ? `Skipped ${result.skipped} unreadable MIDI files.` : "",
+          result.saved ? "" : "This bank is available for this session only."].join(" ").trim();
       } else {
         const file = input.files[0];
         const bytes = await readMidi(file, engine);
@@ -229,7 +284,7 @@ function bindImports(engine, builtins, browser, selection) {
         builtins.push(style);
         search.value = "";
         selection.select(style);
-        browser.collection(builtins, "Imported");
+        browser.collection("Built-in", ["Imported"]);
         selection.audition();
       }
     } catch (error) {
@@ -247,18 +302,27 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
   const reference = !lane.slots.some(c => c.pitches.length);
   const slots = reference ? [slot(engine.palette(lane, 0)[0], 8)] : lane.slots;
   const render = style => renderClip({ ...lane, slots, ...settings(style) });
+  dialog.innerHTML = `<h2 id="performance-title">Performances</h2><p>Opening library…</p>`;
+  const loading = dialog.firstChild;
+  dialog.showModal();
+  const [indexed, tracks] = await Promise.all([localBank("local"), localBank("bands")]);
+  if (!dialog.open || !loading.isConnected) return;
+  const local = extraPatterns(indexed);
   const builtins = [...catalog.styles];
-  if (lane.midi) builtins.push({ family:"Imported", name:lane.midiName, midi:lane.midi });
-  const saved = lane.performance === "import" ? builtins.at(-1) : builtins.find(s => s.id === lane.performance);
+  const imported = lane.midi && { family:"Imported", name:lane.midiName, midi:lane.midi,
+    drums:lane.midiDrums, midiPath:lane.midiPath };
+  const match = imported && [...tracks, ...library, ...local].find(s =>
+    sameMidi(s, imported) && (!lane.midiPath || s.path?.join("/") === lane.midiPath));
+  if (imported && !match) builtins.push(imported);
+  const saved = lane.performance === "import" ? match || imported : builtins.find(s => s.id === lane.performance);
   dialog.innerHTML = layout(lane, reference);
   const selection = previewSelection(render, book.bpm, reference ? -1 : index, apply);
-  const browser = performanceList(render, selection, builtins);
+  const browser = performanceList(render, selection, builtins, local, tracks);
   bindImports(engine, builtins, browser, selection);
   find('[data-command="apply"]').onclick = selection.commit;
   find('[data-command="preview"]').onclick = selection.audition;
   find('[data-command="stop"]').onclick = stop;
   find('[data-command="close"]').onclick = () => dialog.close();
-  const list = find(".styles");
   dialog.onclose = () => {
     if (dialog.open) return;
     stop();
@@ -266,9 +330,9 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
     dialog.replaceChildren();
     dialog.onclose = null;
   };
-  dialog.showModal();
+  find("input[type=search]").focus();
   selection.select(saved);
-  browser.collection(builtins);
-  const restored = await localBank();
-  if (dialog.open && list.isConnected && restored.length) browser.setBank(restored, saved);
+  if (saved.path) browser.collection("Bands", saved.path);
+  else if (local.includes(saved)) browser.collection("Local", [saved.family]);
+  else browser.collection("All");
 }

@@ -36,6 +36,44 @@ function sound(pitch, time, end, velocity) {
   voice.onended = () => sounding.delete(voice);
 }
 
+// Audition kit keys with short synthesized hits rather than pitched chords.
+let noise;
+function drum(key, time, end, velocity) {
+  if (end <= context.currentTime) return;
+  const kick = key === 35 || key === 36;
+  const tom = [41, 43, 45, 47, 48, 50].includes(key);
+  const metallic = key >= 42 && !tom;
+  const decay = key === 42 ? .055 : metallic ? .28 : .15;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(velocity / (kick || tom ? 440 : 620), time);
+  gain.gain.exponentialRampToValueAtTime(.0001, time + decay);
+  gain.connect(context.destination);
+  let hit;
+  if (kick || tom) {
+    hit = context.createOscillator();
+    const hz = kick ? 48 : 100 * 2 ** ((key - 41) / 12);
+    hit.frequency.setValueAtTime(hz * 3, time);
+    hit.frequency.exponentialRampToValueAtTime(hz, time + .045);
+    hit.connect(gain);
+  } else {
+    if (!noise) {
+      noise = context.createBuffer(1, Math.ceil(context.sampleRate * .3), context.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    hit = context.createBufferSource();
+    hit.buffer = noise;
+    const filter = context.createBiquadFilter();
+    filter.type = metallic ? "highpass" : "bandpass";
+    filter.frequency.value = metallic ? 6600 : 1450;
+    hit.connect(filter).connect(gain);
+  }
+  hit.start(time);
+  hit.stop(time + decay);
+  sounding.add(hit);
+  hit.onended = () => sounding.delete(hit);
+}
+
 export function audition(pitches, strum = false) {
   const time = start();
   pitches.forEach((pitch, i) => sound(pitch, time + (strum ? 0.04 * i : 0), time + 1.2, 88));
@@ -43,6 +81,7 @@ export function audition(pitches, strum = false) {
 
 export function play(clip, bpm, lane, playhead) {
   const time = start();
+  const strike = clip.drums ? drum : sound;
   const seconds = 60 / (bpm * clip.ppq);
   const keys = [...document.querySelectorAll("[data-key]")];
   const cells = [...document.querySelectorAll(`[data-lane="${lane}"][data-slot]`)];
@@ -52,7 +91,7 @@ export function play(clip, bpm, lane, playhead) {
     const horizon = (context.currentTime + 0.25 - time) / seconds;
     while (next < clip.events.length && clip.events[next][0] <= horizon) {
       const [on, off, pitch, velocity] = clip.events[next++];
-      sound(pitch, time + on * seconds, time + off * seconds, velocity);
+      strike(pitch, time + on * seconds, time + off * seconds, velocity);
     }
   }
   function update() {

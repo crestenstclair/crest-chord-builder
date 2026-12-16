@@ -300,7 +300,8 @@ function loadFile(midi) {
       if (!midi && file.size > 24*1024*1024) throw new Error("Project exceeds 24 MB.");
       if (!midi) return loadBook(parse(await file.text()));
       const bytes = Array.from(await readMidi(file, state.engine));
-      edit(row => Object.assign(row, { midi: bytes, midiName: file.name.slice(0,120), performance: "import", perform: true }));
+      edit(row => Object.assign(row, { midi: bytes, midiDrums: false, midiPath: undefined,
+        midiName: file.name.slice(0,120), performance: "import", perform: true }));
     } catch (error) {
       notify(error.message);
     }

@@ -40,7 +40,7 @@ Click the performance name under a row name (initially **Block chords**) or **Pe
 
 Use the power button beside **Perform** to bypass the pattern while keeping the assignment. Choose **Block chords** in the browser to reset it.
 
-Each row saves its own choice. Scaler Performance phrases advance through chord changes and rests. Row playback, MIDI export, and **Send Sketch Clips** use that row's performed notes.
+Each row saves its own choice. Performance phrases and drum grooves advance through chord changes and rests. Row playback, MIDI export, and **Send Sketch Clips** use that row's performed notes.
 
 During preview, **Position** tracks playback and the status bar shows the current chord name (or **Rest**). A highlight follows its slot independently of which slot you are editing.
 
@@ -70,7 +70,7 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 2. **Sketch** shows seven independent rows of eight slots. Click a row name to target it. Use the pencil beside the song name to change that row’s key and mode. **Views → Show chord pads** lets you audition degrees and drag chords straight onto the grid. Each row has its own play and octave buttons. **Copy to empty** duplicates the row in the first free sketch. Its `...` menu can copy to another sketch or to the optional eight-slot Main Track.
 3. Click a `+` or existing chord to open **Chord picker**. Search for a chord or select a voicing to hear alternatives. Double-click a chord or use **Add to slot / Replace slot** to commit. **Back** leaves the lane untouched. Inserting past an empty slot creates measured rests.
 4. The **Destination** strip is available on Sketch and Guitar Chords. Choose Main Track or a sketch, select slot length, reorder, add a rest or export directly. **Bind** lets a MIDI controller play that lane's chords using eight white keys, MIDI 36–48, independently of which lane you edit. Bound chords emit on channel 2; ordinary playback emits on channel 1. The keyboard shows chord and playback notes; **Guitar** switches it to a standard-tuning fretboard. **More…** opens guitar project exchange and custom MIDI import.
-5. **Perform** opens the [performance browser](Motions.md). **Built-in** includes 36 patterns. With a local bank installed, a row using Block chords opens at **Expressions → Performances → All subgroups**. This Mac’s index includes **233 Performances across 13 groups**.
+5. **Perform** opens the [performance browser](Motions.md) with 1,387 patterns. Choose **Library → Performances** for 233 patterns in 13 groups, or **Bands** to drill into an arrangement.
 6. Drag **Drag MIDI to DAW** onto a Live MIDI track or click **Save MIDI…**. The Main Track is optional; every sketch renders directly.
 
 **Try it:** A / Natural minor → click slot 1 and double-click Am9 → **Perform** → **Built-in** → **Arpeggios** → **Prism** → **Apply to Sketch 1** → click the row's **▶**.
@@ -78,7 +78,7 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 ## Banks and guitar parts
 
 - Crest includes 12 roots, eight modes/collections and 36 original playing styles. [Harmony rules](HARMONY.md) and [performance policies](PERFORMANCES.md).
-- The optional local index combines this Mac’s Scaler 3.4.0 and Scaler 2.8.1. It holds **1,335 unique motions**, including **233 Performances**, **113 voiced progressions** across 16 patterns, and **14 color sets**. The default location is `~/Library/Application Support/Crest Composer/Local Bank/`. These assets are generated from the local installation and not distributed with the plug-in. Reindex with `python3 composer/tools/index_scaler.py`. Unknown builds fail verification rather than guessing offsets.
+- **Library** includes 1,335 MIDI patterns. Existing indexed patterns at `~/Library/Application Support/Crest Composer/Local Bank/` are merged by ID. **Open Bands…** loads a folder of your own MIDI organized by band, song, part, section and instrument. See [folder layout and examples](Motions.md#bands).
 - **More… → Import guitar project (all rows)…** loads all Builder parts in order, starting at Sketch 1 for multi-part files. A single part still goes to the selected row. **Undo edit** undoes the whole import. **Save guitar parts…** exports each used lane containing chords, omitting rests, timing and motion. [Guitar exchange details](../docs/composer-guitar-projects.md).
 
 ## Build, test, install
@@ -108,8 +108,6 @@ From the repository root, with macOS Command Line Tools and CMake 3.22+:
 cmake -S composer -B composer/build -DCMAKE_BUILD_TYPE=Release
 cmake --build composer/build --parallel 4
 ctest --test-dir composer/build --output-on-failure
-python3 composer/tools/index_scaler.py          # optional local factory library
-python3 composer/tools/index_motion_tags.py     # actual genre and mood tags
 python3 composer/tools/install_composer.py
 ```
 
@@ -119,13 +117,12 @@ For an additional check against the actual locally generated library:
 
 ```sh
 composer/build/workflow_tests_artefacts/Release/workflow_tests --local-bank
-CREST_VERIFY_SCALER_BANK="$HOME/Library/Application Support/Crest Composer/Local Bank" python3 -B -m unittest discover -s composer/tests -p 'test_index_scaler.py'
 ```
 
 ## Engineering notes
 
 The plug-in editor and library are native JUCE controls. Music rules, performance transforms and SMF serialization are ordinary C++. File lookup, template parsing and render planning run off the audio callback. Audition swaps a prepared event sequence at a block boundary and emits note-offs when interrupted. Export is type-0 SMF, 480 PPQ, meter and tempo at tick zero, End of Track at the sketch boundary. Drag uses an OS file handoff; a host that does not accept the drag can import the saved `.mid`.
 
-The [original feature study](../docs/scaler-workflow.md) documents earlier interface versions and the pitch-mapping investigation. Old seven-lane saves read into the current sketchbook with an empty Main Track and no controller binding.
+Old seven-lane saves read into the current sketchbook with an empty Main Track and no controller binding.
 
-**Verified on this Mac:** the 0.3.0 VST3 passed signature verification and pluginval strictness 5, including opening the editor during playback and restoring host state. All six CTest suites passed. The workflow test imported all 1,335 local files, applied Accento through the editor, restored it from saved state, and compared audition MIDI with SMF note times, pitches and velocities for a test sketch. It also exercised the built-in browser without a local bank and checked that auditioning another row leaves the song untouched. The physical drag into Live and a side-by-side render with Scaler were not exercised.
+The workflow test renders the entire bundled collection, navigates a seven-level MIDI path, and checks drum mapping on recall. With `--local-bank` it also compares the installed Performances family against the browser, applies Accento through the editor, restores it from saved state, and compares audition MIDI with SMF note times, pitches and velocities for a test sketch.

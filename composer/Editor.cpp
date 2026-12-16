@@ -26,8 +26,6 @@ Editor::Editor(Processor &p) : AudioProcessorEditor(p), proc(p) {
     pageControls();
     workspaceControls();
     sync();
-    if (LocalBank::defaultFolder().getChildFile("index.json").existsAsFile())
-        loadBank();
     setResizable(true, true);
     setResizeLimits(1040, 690, 1900, 1250);
     setSize(1280, 800);

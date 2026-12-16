@@ -13,8 +13,12 @@ class Roll {
         auto stream = file.createInputStream();
         if (!stream || stream->getTotalLength() > 128 * 1024)
             return roll;
+        return read(*stream);
+    }
+    static Roll read(juce::InputStream &stream) {
+        Roll roll;
         juce::MidiFile midi;
-        if (!midi.readFrom(*stream, true))
+        if (!midi.readFrom(stream, true))
             return roll;
         roll.length = midi.getLastTimestamp();
         for (int i = 0; i < midi.getNumTracks(); ++i)

@@ -1,10 +1,10 @@
 # Sketch performances
 
-## Screenshot 7: observation and interpretation
+## Playing styles
 
-Screenshot 7 shows **performance selection as a separate choice from the harmony**: Expressions → Performances → Adagio → Accento. The [installed bank](../docs/scaler-installation.md) supplies the note-on times, gates, source pitches and velocities that the thumbnail alone cannot establish.
+Performance selection is separate from harmony. Try **Library → Performances → Adagio → Accento**. The MIDI template supplies note-on times, gates, source pitches and velocities.
 
-**Implementation decision:** Crest stores one stable performance ID per sketch. Selecting a performance changes how the slot pitches are played; it never changes the stored chord or inversion. Open **Perform** to audition the 36 original patterns by family. The following examples illustrate the different gestures. No factory performance MIDI is bundled.
+Each sketch stores a stable performance ID or the selected MIDI. Selecting a performance changes how the slot pitches are played; it never changes the stored chord or inversion. Open **Perform → Built-in** to audition the 36 original patterns by family. The following examples illustrate the different gestures.
 
 | Family | Choice | What to listen for |
 |---|---|---|
@@ -51,7 +51,7 @@ auto midiBytes = performanceMidi(clip);
 * Supply absolute MIDI pitches 0–127 and positive durations in quarter-note **beats**, including for empty/rest slots. To specify bars use `bars * timeSignature(meter).quarters()`. A 6/8 bar lasts three quarter notes (1,440 ticks), and a 5/4 bar lasts five (2,400 ticks). Slot ends are cumulatively rounded at 480 ticks per quarter. A slot must occupy at least one tick.
 * The original styles sort voicings and remove duplicate pitches. Their bass is the lowest **sounding** pitch, even in an inversion. Every original-style note belongs to the current slot's voicing. The timing motif begins afresh at a chord change; call/reply depends on the parity of the elapsed sketch bar. Final-beat figures move with the meter. Gates are clipped at the change, so rests really are silent.
 * `PerformanceRender::notes` is ordered by onset, then pitch. Ranges are `[startTick, endTick)`. Simultaneous attacks mapped to one key merge using the stronger velocity and later release. Reattacking a held key terminates it before the new attack. In an audition scheduler dispatch note-offs before note-ons at the same tick.
-* `performanceMidi()` returns a Standard MIDI File (type 0, channel 1) with tempo and 3/4, 4/4, 6/8 or 5/4 at tick zero. End of Track is at `totalTicks`, not at the last note-off. A sketch of only rests still exports its full duration. No instrument/program is forced on the recipient.
+* `performanceMidi()` returns a Standard MIDI File (type 0, channel 1 or channel 10 for drums) with tempo and 3/4, 4/4, 6/8 or 5/4 at tick zero. End of Track is at `totalTicks`, not at the last note-off. A sketch of only rests still exports its full duration. No instrument/program is forced on the recipient.
 
 ## Use your own MIDI performance
 
@@ -63,15 +63,15 @@ Call `importPerformanceMidi(bytes)`, then pass the result in place of the ID to 
 
 Domain limits: 4 MiB, 64 tracks and 65,536 attacks per template; 16,384 quarter notes and 262,144 generated attacks per render. The host can impose smaller project limits. SMPTE timecode, type 2, unclosed notes, and ordinary clips without a pitched note of positive duration are rejected.
 
-### Local bank: Performances and Rhythms
+For a **Bands → Drums** track, `importPerformanceMidi(bytes, true)` reads the file as a dedicated drum part. It preserves kit keys on all channels, advances the groove through chord changes and rests, and exports on channel 10. Ordinary pitched imports still ignore channel 10.
 
-When the [local indexer](tools/index_scaler.py) supplies `CRESTMAP1`, `importPerformanceMidi()` retains the original palette order, signed octave difference and raw event indices. Indexed **Performances** run from the beginning of the sketch, advancing through chords and rests and repeating at the template's own end. A held gate at a chord change is revoiced for its remaining duration. `renderPerformance()` builds the index-to-pitch lookup for each slot. The MIDI track remains independently playable in other software. Unmarked files still use ordinary rank mapping, including older bank indexes; regenerate those indexes to enable these selectors.
+### Library: Performances and Rhythms
+
+For files with `CRESTMAP1`, `importPerformanceMidi()` retains the original palette order, signed octave difference and raw event indices. Indexed **Performances** run from the beginning of the sketch, advancing through chords and rests and repeating at the template's own end. A held gate at a chord change is revoiced for its remaining duration. `renderPerformance()` builds the index-to-pitch lookup for each slot. The MIDI track remains independently playable in other software. Unmarked files use ordinary rank mapping.
 
 * **Performances** (also the indexer's `Grooves` alias): substitute the played chord's distinct pitch classes, in first-appearance order, into the source palette's grouped octave offsets. Use the first incoming note as octave reference; sort the generated note bytes, then select by raw event index. Small chords discard excess source classes; with three or more classes surplus occurrences fold into the retained groups. A larger chord does not invent missing source occurrences. Thus `12-8-8-Performance` on `[62,65,69]` opens on **62, 65, 74**.
 * **Rhythms:** select by direct index into the **supplied voicing order**, including octave doublings. If the voicing is wider than the source palette, extend eligible source keys upward by octaves, cloning their timing and velocity; sort the extended keys and reindex the hits. `Common-7` on `[62,65,69,74]` opens on **all four** notes, with a clone supplying the last hit.
 * For both families, add `12 * (octaveDiff + 1)` after selection. An index absent from the destination or a zero-duration hit contributes silence. The observed arithmetic stores note bytes; Crest omits any resulting byte above 127 from MIDI without shifting the other indices. **Velocity is the original event's MIDI velocity**, including clones. Crest does not implement the incoming-velocity blend in the source transform. Same-key collisions still use the shared render's merge/retrigger policy.
-
-See [the mapping report](../docs/scaler-performance-mapping.md) for the exact rules and their evidence. This implements the documented pitch selectors; timing retrigger, collision handling and velocity are Crest policies. The fixture expectations are selector predictions, not claims of identical DAW exports.
 
 **File contract:** a single `FF 7F` event at absolute tick 0, payload `CRESTMAP1` (9 ASCII bytes), family `u8` (1 Performances, 2 Rhythms), signed `i8 octaveDiff`, `u8` palette count (1–127), that many distinct MIDI keys in stored order, then a big-endian `u32` event count (1–65,536). Each record is `u32 start, u32 duration, u8 rawIndex, u8 velocity` with big-endian ticks in the SMF's PPQ. Raw indices must address the source palette, velocities are 1–127, and events must fit the loop end (latest End of Track). Zero gates remain valid but silent. A malformed recognized payload fails import; unrelated sequencer metadata is ignored. Ordinary export writes only the performed notes, tempo, meter and loop end.
 

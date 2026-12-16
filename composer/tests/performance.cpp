@@ -68,6 +68,18 @@ void importAndRevoiceUserClip() {
     check(revoiced.totalTicks == 3360, "Revoicing changed the slot lengths");
 }
 
+void drumKeysFollowTheGroove() {
+    auto original = renderPerformance({{{36,42},1},{{38},1},{{42},1},{{38,46},1}});
+    original.drums = true;
+    auto bytes = performanceMidi(original);
+    rejects([&] { importPerformanceMidi(bytes); }, "Drum kit entered ordinary chord matching");
+    auto kit = importPerformanceMidi(bytes, true);
+    auto clip = renderPerformance({{{60,64,67},1},{{55,59,62},1},{{},1},{{72},2}}, kit);
+    check(clip.drums && clip.notes.size() == 7, "Drum lane lost its kit or played through a rest");
+    check(same(clip.notes[2], {480,960,38,88}) && same(clip.notes[3], {1440,1920,38,88}) &&
+          same(clip.notes[5], {1920,2400,36,88}), "Drum keys changed or groove restarted at a chord change");
+}
+
 void appendWord(Bytes& bytes, std::uint32_t value) {
     for (int shift : {24,16,8,0}) bytes.push_back(static_cast<std::uint8_t>(value >> shift));
 }
@@ -304,6 +316,7 @@ int main(int argc, char** argv) {
     try {
         waltzMidiGolden();
         importAndRevoiceUserClip();
+        drumKeysFollowTheGroove();
         performance12_8_8();
         performance5_4_7AndFolding();
         rhythmCommon7();

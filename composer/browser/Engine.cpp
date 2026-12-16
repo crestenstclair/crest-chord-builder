@@ -143,7 +143,7 @@ val render(val lane, int bpm, int meter, bool exportMidi) {
         const auto id = perform ? lane["performance"].as<std::string>() : "block";
         auto notes = slots(lane, meter, speed);
         auto clip = id == "import"
-            ? renderPerformance(notes, importPerformanceMidi(vecFromJSArray<uint8_t>(lane["midi"])), bpm, meter)
+            ? renderPerformance(notes, importPerformanceMidi(vecFromJSArray<uint8_t>(lane["midi"]), lane["midiDrums"].isTrue()), bpm, meter)
             : renderPerformance(notes, id, bpm, meter);
         warpTime(clip, speed, lane["swing"].as<int>() / 100.);
         if (exportMidi) {
@@ -155,6 +155,7 @@ val render(val lane, int bpm, int meter, bool exportMidi) {
         for (auto &n : clip.notes)
             events.call<void>("push", val::array(std::vector<int>{n.startTick, n.endTick, n.pitch, n.velocity}));
         output.set("events", events);
+        output.set("drums", clip.drums);
         output.set("ticks", clip.totalTicks);
         output.set("slotStarts", val::array(clip.slotStarts));
         output.set("ppq", performancePPQ);
@@ -164,9 +165,9 @@ val render(val lane, int bpm, int meter, bool exportMidi) {
     return output;
 }
 
-std::string checkMidi(val bytes) {
+std::string checkMidi(val bytes, bool drums) {
     try {
-        importPerformanceMidi(vecFromJSArray<uint8_t>(bytes));
+        importPerformanceMidi(vecFromJSArray<uint8_t>(bytes), drums);
         return {};
     } catch (const std::exception &error) {
         return error.what();

@@ -28,6 +28,7 @@ class Audition {
         std::vector<Event> notes;
         std::vector<double> boundaries; // seconds, including the end of the last slot
         uint32_t id = 0;
+        int channel = 1;
     };
     uint32_t post(Sequence);
     void silence(juce::MidiBuffer &);
@@ -40,6 +41,7 @@ class Audition {
     static_assert(std::atomic<float>::is_always_lock_free);
     static_assert(std::atomic<Cursor>::is_always_lock_free);
     bool pending = false;
+    int soundingChannel = 1;
     std::array<std::atomic<bool>, 128> lit{};
     double rate = 48000;
     int64_t elapsed = 0;

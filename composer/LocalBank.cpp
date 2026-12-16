@@ -1,4 +1,7 @@
 #include "LocalBank.h"
+#include "Sketch.h"
+#include <BinaryData.h>
+#include <set>
 using namespace juce;
 namespace crest {
 namespace {
@@ -92,11 +95,97 @@ File LocalBank::defaultFolder() {
     return File::getSpecialLocation(File::userHomeDirectory)
         .getChildFile("Library/Application Support/Crest Composer/Local Bank");
 }
+std::vector<uint8_t> BankMotion::bytes() const {
+    MemoryBlock data;
+    if (embedded.isEmpty() && (midi.getSize() > maxTemplateBytes || !midi.loadFileAsData(data)))
+        throw std::runtime_error("Could not read pattern MIDI.");
+    const auto &source = embedded.isEmpty() ? data : embedded;
+    if (!source.getSize() || source.getSize() > maxTemplateBytes)
+        throw std::invalid_argument("Use a MIDI template under 128 KB.");
+    auto *begin = static_cast<const uint8_t *>(source.getData());
+    return {begin, begin + source.getSize()};
+}
+File BankMotion::dragFile() const {
+    if (embedded.isEmpty()) return midi;
+    const auto folder = File::getSpecialLocation(File::tempDirectory).getChildFile("Crest Composer MIDI");
+    if (folder.createDirectory().failed()) return {};
+    const auto file = folder.getChildFile(File::createLegalFileName(name) + "-" + id + ".mid");
+    return file.replaceWithData(embedded.getData(), embedded.getSize()) ? file : File{};
+}
+namespace {
+StringArray strings(const var &value) {
+    StringArray list;
+    if (auto *array = value.getArray())
+        for (const auto &s : *array) list.add(s.toString());
+    return list;
+}
+LocalBank bundledBank() {
+    const auto rows = JSON::parse(String::fromUTF8(ComposerFonts::patterns_json, ComposerFonts::patterns_jsonSize));
+    LocalBank bank;
+    for (const auto &row : items(rows, 10000)) {
+        MemoryOutputStream bytes;
+        if (!Base64::convertFromBase64(bytes, row["midi"].toString()))
+            throw std::runtime_error("Invalid bundled pattern.");
+        bank.motions.push_back({row["name"].toString(), row["family"].toString(), row["group"].toString(), {},
+                                strings(row["path"]), row["id"].toString(), bytes.getMemoryBlock(),
+                                strings(row["moods"]), strings(row["genres"])});
+    }
+    return bank;
+}
+BankMotion bandTrack(const File &folder, const File &file) {
+    const auto name = file.getFileNameWithoutExtension().trim().substring(0, 120);
+    auto path = StringArray::fromTokens(file.getParentDirectory().getRelativePathFrom(folder), "/", "");
+    if (path.size() < 4 || name.isEmpty()) return {};
+    const StringArray instruments{"Guitar", "Bass", "Drums", "Other"};
+    const int instrument = instruments.indexOf(path.size() == 4 ? name : path[4], true);
+    if (instrument < 0) path.insert(4, "Other");
+    else path.set(4, instruments[instrument]);
+    const auto key = "band-" + String::toHexString(file.getFullPathName().hashCode64());
+    return {name, "Bands", path[4], file, path, key};
+}
+} // namespace
+LocalBank LocalBank::library() {
+    static const LocalBank bundled = bundledBank();
+    return bundled;
+}
+void LocalBank::addLocal(const LocalBank &local) {
+    std::set<String> known;
+    for (const auto &m : motions) known.insert(m.id);
+    for (const auto &m : local.motions)
+        if (known.insert(m.id).second) motions.push_back(m);
+}
+File LocalBank::bandsPreference() {
+    return defaultFolder().getSiblingFile("Bands folder.txt");
+}
+void LocalBank::loadBands(const File &folder) {
+    std::vector<BankMotion> tracks;
+    int64 bytes = 0;
+    for (const auto &entry : RangedDirectoryIterator(folder, true, "*.mid;*.midi", File::findFiles | File::ignoreHiddenFiles,
+                                               File::FollowSymlinks::no)) {
+        const auto file = entry.getFile();
+        if (file.isSymbolicLink()) continue;
+        auto track = bandTrack(folder, file);
+        if (track.path.isEmpty()) continue;
+        bytes += file.getSize();
+        if (tracks.size() >= 10000 || bytes > 32 * 1024 * 1024)
+            throw std::invalid_argument("Use up to 10,000 MIDI files and 32 MB.");
+        try {
+            composer::importPerformanceMidi(track.bytes(), track.drums());
+            tracks.push_back(std::move(track));
+        } catch (const std::exception &) {
+            // An unreadable take shouldn't hide all other songs in the collection.
+        }
+    }
+    if (tracks.empty())
+        throw std::runtime_error("Choose a folder containing Band / Song / Part / Section / Instrument MIDI.");
+    std::erase_if(motions, [](const BankMotion &m) { return !m.path.isEmpty() && m.embedded.isEmpty(); });
+    motions.insert(motions.end(), std::make_move_iterator(tracks.begin()), std::make_move_iterator(tracks.end()));
+}
 LocalBank LocalBank::read(const File &directory) {
     auto file = directory.getChildFile("index.json");
     if (!file.existsAsFile())
         throw std::runtime_error(
-            "Local bank missing. Run python3 composer/tools/index_scaler.py, then reopen Local bank.");
+            "Local bank missing. Choose the folder containing index.json.");
     if (file.getSize() > 4 * 1024 * 1024)
         throw std::runtime_error("Local bank index exceeds size limit.");
     auto index = JSON::parse(file);
@@ -109,7 +198,8 @@ LocalBank LocalBank::read(const File &directory) {
         if (path != "motions/" + leaf || !leaf.endsWithIgnoreCase(".mid") || leaf.containsAnyOf(":\\"))
             throw std::invalid_argument("Invalid MIDI path in bank");
         bank.motions.push_back(
-            {m["name"].toString(), m["family"].toString(), m["group"].toString(), motionDir.getChildFile(leaf)});
+            {m["name"].toString(), m["family"].toString(), m["group"].toString(), motionDir.getChildFile(leaf),
+             {}, leaf.dropLastCharacters(4)});
     }
     for (auto &p : items(index["progressions"], 1000))
         bank.progressions.push_back(readSet(p));

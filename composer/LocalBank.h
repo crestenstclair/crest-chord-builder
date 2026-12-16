@@ -6,6 +6,13 @@ namespace crest {
 struct BankMotion {
     juce::String name, family, group;
     juce::File midi;
+    juce::StringArray path;
+    juce::String id;
+    juce::MemoryBlock embedded;
+    juce::StringArray moods, genres;
+    bool drums() const { return path[4] == "Drums"; }
+    std::vector<uint8_t> bytes() const;
+    juce::File dragFile() const;
 };
 struct BankSet {
     juce::String name, group;
@@ -17,6 +24,10 @@ struct BankSet {
 struct LocalBank {
     std::vector<BankMotion> motions;
     std::vector<BankSet> progressions, colors;
+    static LocalBank library();
+    void addLocal(const LocalBank &);
+    void loadBands(const juce::File &folder);
+    static juce::File bandsPreference();
     static LocalBank read(const juce::File &directory);
     static juce::File defaultFolder();
 };

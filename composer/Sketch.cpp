@@ -28,6 +28,8 @@ std::unique_ptr<XmlElement> saveSketch(const Sketch &sketch) {
     if (!sketch.templateMidi.empty()) {
         xml->setAttribute("template", Base64::toBase64(sketch.templateMidi.data(), sketch.templateMidi.size()));
         xml->setAttribute("templateName", sketch.templateName);
+        if (sketch.midiDrums) xml->setAttribute("midiDrums", 1);
+        if (sketch.midiPath.isNotEmpty()) xml->setAttribute("midiPath", sketch.midiPath);
     }
     for (const auto &slot : sketch.slots) {
         auto *item = xml->createNewChildElement("slot");
@@ -95,7 +97,9 @@ Sketch readSketch(const XmlElement &xml) {
                 "Invalid template data");
         auto *start = static_cast<const uint8_t *>(midi.getData());
         sketch.templateMidi.assign(start, start + midi.getDataSize());
-        composer::importPerformanceMidi(sketch.templateMidi);
+        sketch.midiDrums = xml.getBoolAttribute("midiDrums");
+        sketch.midiPath = xml.getStringAttribute("midiPath").substring(0, 4096);
+        composer::importPerformanceMidi(sketch.templateMidi, sketch.midiDrums);
         sketch.templateName = xml.getStringAttribute("templateName").substring(0, 120);
     }
     const auto &bank = composer::performanceCatalog();
@@ -149,7 +153,7 @@ composer::PerformanceRender render(const Sketch &sketch, double bpm, int meter) 
     }
     auto clip =
         sketch.perform && sketch.performance == "import"
-            ? composer::renderPerformance(slots, composer::importPerformanceMidi(sketch.templateMidi), bpm, meter)
+            ? composer::renderPerformance(slots, composer::importPerformanceMidi(sketch.templateMidi, sketch.midiDrums), bpm, meter)
             : composer::renderPerformance(slots, sketch.perform ? sketch.performance : "block", bpm, meter);
     if (speed == 1. && sketch.swing == 50)
         return clip;

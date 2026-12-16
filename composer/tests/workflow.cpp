@@ -701,6 +701,99 @@ void testBuiltInBrowser() {
     press(browser, "Apply to Verse");
     require(assigned == "arp-prism", "built-in selection lost without a local bank");
 }
+void chooseRow(Component &browser, String id, String name) {
+    auto *list = dynamic_cast<ListBox *>(visibleId(browser, id));
+    require(list != nullptr, "Performance column missing");
+    auto *model = list->getListBoxModel();
+    for (int i = 0; i < model->getNumRows(); ++i)
+        if (model->getNameForRow(i) == name) {
+            list->selectRow(i);
+            return;
+        }
+    throw std::runtime_error("Missing option: " + name.toStdString());
+}
+void chooseLevel(Component &browser, int depth, String name) {
+    auto *level = dynamic_cast<ComboBox *>(visibleId(browser, "bank.level." + String(depth)));
+    require(level != nullptr, "Band selector missing");
+    for (int i = 0; i < level->getNumItems(); ++i)
+        if (level->getItemText(i) == name) {
+            level->setSelectedItemIndex(i, sendNotificationSync);
+            return;
+        }
+    throw std::runtime_error("Missing band folder: " + name.toStdString());
+}
+void testBundledBrowser(const String &gallery) {
+    auto bank = LocalBank::library();
+    std::set<String> ids;
+    for (const auto &motion : bank.motions) {
+        auto source = composer::importPerformanceMidi(motion.bytes(), motion.drums());
+        auto clip = composer::renderPerformance({{{57,60,64},8}}, source);
+        require(clip.totalTicks == 3840 && !source.notes.empty(), "Unplayable bundled pattern");
+        require(ids.insert(motion.id).second, "Duplicate library identifier");
+    }
+    require(ids.size() == 1335 + 16, "Incomplete bundled library");
+    const auto folder = File::getSpecialLocation(File::tempDirectory).getNonexistentChildFile("Test Bands", "", false);
+    const auto riff = folder.getChildFile("Quarry/Tracks/Verse/Outro/Guitar/Room/Take 3/Riff.mid");
+    const auto midi = composer::performanceMidi(composer::renderPerformance({{{55,59,62},4}}, "arp-prism"));
+    require(riff.getParentDirectory().createDirectory().wasOk() && riff.replaceWithData(midi.data(), midi.size()), "create band fixture");
+    const auto other = folder.getChildFile("Quarry/Tracks/Verse/Outro/Guitar/Room/Take 1/Riff.mid");
+    require(other.getParentDirectory().createDirectory().wasOk() && riff.copyFileTo(other), "duplicate take fixture");
+    bank.loadBands(folder);
+    BankBrowser browser(std::move(bank));
+    browser.setSize(1120, 640);
+    auto book = composerExample();
+    auto &lane = book.sketches[0];
+    lane.performance = "block";
+    browser.showMotions(lane, 4);
+    auto *results = dynamic_cast<ListBox *>(visibleId(browser, "bank.items"));
+    auto *model = results ? results->getListBoxModel() : nullptr;
+    require(model && model->getNumRows() == 1389, "All did not include band takes, library and presets");
+    chooseRow(browser, "bank.categories", "Library");
+    require(model->getNumRows() == 1335, "Missing packaged motions without a local index");
+    chooseRow(browser, "bank.families", "Performances");
+    require(model->getNumRows() == 233, "Incomplete Performances family");
+    chooseRow(browser, "bank.groups", "Adagio");
+    require(model->getNumRows() == 21 && model->getNameForRow(0) == "Accento", "Wrong subgroup");
+    chooseRow(browser, "bank.categories", "Bands");
+    int depth = 0;
+    for (auto node : {"Quarry","Tracks","Verse","Outro","Guitar","Room","Take 3"}) chooseLevel(browser, depth++, node);
+    require(model->getNumRows() == 1 && model->getNameForRow(0) == "Riff", "Deep MIDI folder lost");
+    browser.onMotion = [&](const BankMotion &m, bool demo) {
+        if (demo) return;
+        lane.performance = "import";
+        lane.templateName = m.name;
+        lane.templateMidi = m.bytes();
+        lane.midiDrums = m.drums();
+        lane.midiPath = m.path.joinIntoString("/");
+    };
+    press(browser, "Apply to Verse");
+    browser.showMotions(decode(encode(book)).sketches[0], 4);
+    auto *take = dynamic_cast<ComboBox *>(visibleId(browser, "bank.level.6"));
+    require(take && take->getText() == "Take 3", "Identical files from different takes confused on recall");
+    chooseLevel(browser, 0, "Glass Harbor");
+    require(!visibleId(browser, "bank.level.2") && model->getNumRows() == 16, "Stale child after changing band");
+    depth = 1;
+    for (auto node : {"Breakwater", "Verse", "Opening", "Drums"}) chooseLevel(browser, depth++, node);
+    require(model->getNumRows() == 1 && model->getNameForRow(0) == "Dry backbeat", "Wrong band instrument");
+    capturePage(browser, gallery, "band-path");
+    press(browser, "Apply to Verse");
+    auto restored = decode(encode(book));
+    auto drumClip = render(restored.sketches[0], 100, 4);
+    require(drumClip.drums, "Lost drum mapping on restore");
+    Audition audition;
+    audition.prepare(48000);
+    audition.submit(drumClip);
+    MidiBuffer notes;
+    audition.process(128, notes);
+    require(!notes.isEmpty() && (*notes.begin()).getMessage().isForChannel(10), "Wrong audition channel for kit");
+    audition.stop();
+    audition.process(128, notes);
+    require(!notes.isEmpty() && (*notes.begin()).getMessage().isNoteOff() && (*notes.begin()).getMessage().isForChannel(10),
+            "Interrupted drum preview left kit notes sounding");
+    browser.showMotions(restored.sketches[0], 4);
+    require(model->getNumRows() == 1 && visibleId(browser, "bank.level.4"), "Band path not restored");
+    folder.deleteRecursively();
+}
 void testInstalledBank(const String &gallery) {
     auto bank = LocalBank::read(LocalBank::defaultFolder());
     size_t performances = 0, notes = 0;
@@ -735,6 +828,10 @@ void testInstalledBank(const String &gallery) {
     require(browser && browser->isVisible(), "local browser not visible");
     auto *results = dynamic_cast<ListBox *>(visibleId(*browser, "bank.items"));
     auto *model = results ? results->getListBoxModel() : nullptr;
+    require(model && model->getNumRows() >= 1387, "Perform did not open the full library");
+    chooseRow(*browser, "bank.categories", "Library");
+    require(model->getNumRows() == 1335, "Installed index duplicated the library");
+    chooseRow(*browser, "bank.families", "Performances");
     require(model && performances == 233 && model->getNumRows() == int(performances),
             "Performances must initially display all 233 indexed templates");
     std::set<String> displayed, expected;
@@ -769,12 +866,9 @@ void testInstalledBank(const String &gallery) {
     press(*browser, "Block chords");
     require(p.snapshot().first.sketches[1].performance == "block", "cannot remove a row performance");
     pressId(*editor, "browse-performances");
-    require(browser->isVisible() && model->getNumRows() == 233, "Perform did not reopen the indexed browser");
-    auto *categories = dynamic_cast<ListBox *>(visibleId(*browser, "bank.categories"));
-    require(categories, "missing performance categories");
-    categories->selectRow(0);
-    require(model->getNumRows() == int(composer::performanceCatalog().size()) + 1,
-            "built-ins and the lane MIDI must both be available");
+    require(browser->isVisible() && model->getNumRows() >= 1387, "Perform did not reopen the full browser");
+    chooseRow(*browser, "bank.categories", "Built-in");
+    require(model->getNumRows() == int(composer::performanceCatalog().size()), "Library pattern duplicated as an import");
     int prism = -1;
     for (int i = 0; i < model->getNumRows(); ++i)
         if (model->getNameForRow(i) == "Prism") prism = i;
@@ -862,6 +956,7 @@ int main(int argc, char **argv) {
         testBindingAndMigration();
         testBuiltInBrowser();
         const auto gallery = args.contains("--gallery") ? args[args.indexOf("--gallery") + 1] : String{};
+        testBundledBrowser(gallery);
         testSongSetup(gallery);
         testComposerDesignFlow(gallery);
         testPreviewIndicator(gallery);

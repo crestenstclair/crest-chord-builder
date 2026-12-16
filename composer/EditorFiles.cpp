@@ -91,14 +91,16 @@ void Editor::sendSketchClips() {
 }
 void Editor::importMotion() {
     chooseFile("Choose a MIDI performance template", "*.mid;*.midi", false, {},
-               [this](const File &file) { applyMotion(book.active, file, file.getFileNameWithoutExtension(), false); });
+                [this](const File &file) { applyMotion(book.active, {file.getFileNameWithoutExtension(), {}, {}, file}, false); });
 }
-void Editor::applyMotion(int lane, const File &file, const String &name, bool demo) {
-    auto bytes = readBytes(file, maxTemplateBytes);
-    composer::importPerformanceMidi(bytes);
+void Editor::applyMotion(int lane, const BankMotion &motion, bool demo) {
+    auto bytes = motion.bytes();
+    composer::importPerformanceMidi(bytes, motion.drums());
     auto applied = book.sketches[lane];
     applied.templateMidi = std::move(bytes);
-    applied.templateName = name;
+    applied.midiDrums = motion.drums();
+    applied.midiPath = motion.path.joinIntoString("/");
+    applied.templateName = motion.name;
     applied.performance = "import";
     usePerformance(lane, std::move(applied), demo);
 }
@@ -134,24 +136,26 @@ void Editor::usePerformance(int lane, Sketch applied, bool demo) {
     message((demo ? "Audition: " : "Assigned: ") + performanceName(playable) + "  /  " + playable.name +
             (!demo && playable.slots.empty() ? ". Add a chord to hear it." : ""));
 }
-void Editor::loadBank() {
-    try {
-        localBank = LocalBank::read(LocalBank::defaultFolder());
-    } catch (const std::exception &e) {
-        message(e.what());
-    }
-}
 void Editor::browseBank(int lane) {
     proc.audition.stop();
-    if (!localBank) localBank.emplace();
     if (!browser) {
-        browser = std::make_unique<BankBrowser>(*localBank);
+        auto bank = LocalBank::library();
+        const auto folder = LocalBank::defaultFolder();
+        try {
+            if (folder.getChildFile("index.json").existsAsFile())
+                bank.addLocal(LocalBank::read(folder));
+        } catch (const std::exception &e) { message(e.what()); }
+        const auto bands = LocalBank::bandsPreference().loadFileAsString().trim();
+        try {
+            if (File::isAbsolutePath(bands)) bank.loadBands(File(bands));
+        } catch (const std::exception &e) { message(e.what()); }
+        browser = std::make_unique<BankBrowser>(std::move(bank));
         addChildComponent(*browser);
         browser->onClose = [this] { closeBank(); };
     }
     browser->onMotion = [this, lane](const BankMotion &m, bool demo) {
         try {
-            applyMotion(lane, m.midi, m.name, demo);
+            applyMotion(lane, m, demo);
         } catch (const std::exception &e) {
             message(e.what());
         }
