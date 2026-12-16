@@ -19,6 +19,7 @@ String clipLabel(const Sketch &sketch, int index) {
     for (const auto &slot : sketch.slots)
         chords.add(slot.chord.pitches.empty() ? String("Rest") : String(slot.chord.name));
     const String style = shorten(performanceName(sketch), 32), separator = " | ";
+    if (chords.isEmpty()) return name + separator + style;
     const int chordBudget = 128 - name.length() - style.length() - 2 * separator.length();
     return name + separator + shorten(chords.joinIntoString(" - "), chordBudget) + separator + style;
 }
@@ -43,7 +44,7 @@ var clipRecord(const Sketch &sketch, int index, double bpm, int meter) {
 } // namespace
 bool TimelineSend::hasSketches(const Book &book) {
     return std::any_of(book.sketches.begin(), book.sketches.begin() + sketchCount,
-                       [](const Sketch &sketch) { return !sketch.slots.empty(); });
+                       [](const Sketch &sketch) { return sketch.hasContent(); });
 }
 String TimelineSend::sendSketches(const Book &book, double bpm) {
     if (pending())
@@ -61,7 +62,7 @@ String TimelineSend::sendSketches(const Book &book, double bpm) {
         return "CrestTimeline is not ready. Re-select the Control Surface in Live.";
     Array<var> clips;
     for (int i = 0; i < sketchCount; ++i)
-        if (!book.sketches[i].slots.empty())
+        if (book.sketches[i].hasContent())
             clips.add(clipRecord(book.sketches[i], i, bpm, book.meter));
     auto obj = std::make_unique<DynamicObject>();
     obj->setProperty("op", "session-sketches");

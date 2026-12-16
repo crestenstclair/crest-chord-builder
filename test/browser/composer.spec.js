@@ -315,6 +315,26 @@ test("bundled transcriptions are available without imports and reopen on the sam
   await expect(dialog.locator(".styles button")).toContainText("02 Main riff - Bass");
 });
 
+test("Never Meant auditions and exports the original guitar line without a reference chord", async ({ page }) => {
+  await page.goto("composer/");
+  const dialog = page.locator("#performances");
+  await page.locator('[data-act="performance"][data-lane="0"]').click();
+  await dialog.getByRole("button", {name:"Bands", exact:true}).click();
+  await browseFolders(dialog, "American Football", "Never Meant", "02 Opening theme");
+  await dialog.getByRole("button", {name:/02 Opening theme - Clean electric guitar/}).click();
+  await expect(dialog.locator(".preview-label")).toContainText("143.42 BPM");
+  expect((await dialog.locator("#current-roll path").last().getAttribute("d")).match(/M/g)).toHaveLength(222);
+  await dialog.getByRole("button", {name:"Apply to Sketch 1"}).click();
+  await page.reload();
+  const midi = await download(page, "Save MIDI…");
+  const attacks = bytes => Array.from(bytes.keys()).filter(i => bytes[i] === 0x90 && bytes[i+2] === 100)
+    .map(i => bytes[i+1]);
+  expect(attacks(midi)).toHaveLength(222);
+  expect(attacks(midi).slice(0, 9)).toEqual([64,62,60,55,57,60,64,60,59]);
+  await addChord(page);
+  expect(attacks(await download(page, "Save MIDI…"))).toEqual([64,62,60,55,57,60,64,60,59]);
+});
+
 test("Bands drills through the arrangement, resets descendants and keeps drum keys on export", async ({ page }) => {
   await page.setViewportSize({width:390, height:844});
   await page.goto("composer/");

@@ -7,11 +7,12 @@ import { play, stop } from "./player.js";
 
 const dialog = document.querySelector("#performances");
 const find = selector => dialog.querySelector(selector);
+const bandPath = style => style.path ? style.path.join("/") || "." : style.midiPath;
 
 function settings(style) {
   return style.midi
     ? { perform:true, performance:"import", midiName:style.name, midi:Array.from(style.midi),
-        midiDrums:!!style.drums, midiPath:style.path?.join("/") || style.midiPath }
+        midiDrums:!!style.drums, midiPath:bandPath(style) }
     : { perform:true, performance:style.id };
 }
 
@@ -34,10 +35,10 @@ function roll({ events, ticks, slotStarts }) {
     <path d="${notes}" stroke="currentColor" stroke-width="4"/></svg>`;
 }
 
-function layout(lane, reference) {
+function layout(lane) {
   return `<div class="row performance-heading">
       <h2 id="performance-title">Performances</h2>
-      <small>${esc(lane.name)}${reference ? " · Preview on a reference chord" : ""}</small>
+      <small class="preview-label">${esc(lane.name)}</small>
       <button class="end" data-command="close">Back</button>
     </div>
     <div class="row performance-search">
@@ -78,13 +79,14 @@ function row(style, index, selected) {
     ${icon("play_arrow")}</button>`;
 }
 
-function previewSelection(render, bpm, lane, apply) {
+function previewSelection(render, lane, index, reference, apply) {
   const status = find('[role="status"]');
   let selected, clip;
   function select(style) {
     stop();
     selected = style;
     clip = null;
+    find(".preview-label").textContent = lane.name;
     find(".performance-selection strong").textContent = style?.name ?? "";
     find("#current-roll").replaceChildren();
     status.textContent = "";
@@ -92,6 +94,9 @@ function previewSelection(render, bpm, lane, apply) {
       try {
         clip = render(style);
         find("#current-roll").innerHTML = roll(clip);
+        find(".preview-label").textContent = bandPath(style)
+          ? `Original MIDI · ${+clip.bpm.toFixed(2)} BPM · Apply uses sketch tempo`
+          : lane.name + (reference ? " · Preview on a reference chord" : "");
       } catch (error) {
         status.textContent = error.message;
       }
@@ -101,7 +106,7 @@ function previewSelection(render, bpm, lane, apply) {
   }
 
   function audition() {
-    if (clip?.events.length) play(clip, bpm, lane, find(".roll i"));
+    if (clip?.events.length) play(clip, clip.bpm, reference || bandPath(selected) ? -1 : index, find(".roll i"));
   }
 
   function commit() {
@@ -263,7 +268,12 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
   const lane = book.sketches[index];
   const reference = !lane.slots.some(c => c.pitches.length);
   const slots = reference ? [slot(engine.palette(lane, 0)[0], 8)] : lane.slots;
-  const render = style => renderClip({ ...lane, slots, ...settings(style) });
+  const render = style => {
+    if (!bandPath(style)) return renderClip({ ...lane, slots, ...settings(style) });
+    const clip = engine.previewBand(style.midi, !!style.drums);
+    if (clip.error) throw new Error(clip.error);
+    return clip;
+  };
   dialog.innerHTML = `<h2 id="performance-title">Performances</h2><p>Opening library…</p>`;
   const loading = dialog.firstChild;
   dialog.showModal();
@@ -275,11 +285,11 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
   const imported = lane.midi && { family:"Imported", name:lane.midiName, midi:lane.midi,
     drums:lane.midiDrums, midiPath:lane.midiPath };
   const match = imported && [...tracks, ...bundledBands, ...patterns, ...local].find(s =>
-    (!lane.midiPath || s.path?.join("/") === lane.midiPath) && sameMidi(s, imported));
+    (!lane.midiPath || bandPath(s) === lane.midiPath) && sameMidi(s, imported));
   if (imported && !match) builtins.push(imported);
   const saved = lane.performance === "import" ? match || imported : builtins.find(s => s.id === lane.performance);
-  dialog.innerHTML = layout(lane, reference);
-  const selection = previewSelection(render, book.bpm, reference ? -1 : index, apply);
+  dialog.innerHTML = layout(lane);
+  const selection = previewSelection(render, lane, index, reference, apply);
   const browser = performanceList(render, selection, builtins, local, tracks, bundledBands);
   bindImports(engine, builtins, browser, selection);
   find('[data-command="apply"]').onclick = selection.commit;

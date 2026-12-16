@@ -1,6 +1,6 @@
 import { esc } from "../ui.js";
 import { btn, numbered, select } from "./views.js";
-import { laneName, slot } from "./book.js";
+import { audible, laneName, slot } from "./book.js";
 import { icon } from "./appearance.js";
 
 const heading = name => `<div class="row"><h2>${esc(name)}</h2>${btn("close","Back",'class="end"')}</div>`;
@@ -18,7 +18,6 @@ export function more() {
       <a href="../NOTICE.txt" target="_blank">Notices</a><a href="../LICENSE.txt" target="_blank">AGPLv3 · No warranty</a></div>`;
 }
 export function exportMenu(book) {
-  const audible = row => row.slots.some(slot => slot.pitches.length);
   return `${heading("Export MIDI")}<div class="row">
     ${btn("midi", "Save MIDI…", audible(book.sketches[book.active]) ? "" : "disabled")}
     ${btn("clips", "Save sketch clips", book.sketches.some(audible) ? "" : "disabled")}</div>

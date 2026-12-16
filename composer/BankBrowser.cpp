@@ -191,7 +191,7 @@ void BankBrowser::showMotions(const Sketch &playable, int meter) {
     if (!playable.templateMidi.empty()) {
         current = std::find_if(bank.motions.begin(), bank.motions.end(), [&](const auto &m) {
             if (m.name != playable.templateName || m.drums() != playable.midiDrums) return false;
-            if (playable.midiPath.isNotEmpty() && playable.midiPath != m.path.joinIntoString("/")) return false;
+            if (playable.midiPath.isNotEmpty() && playable.midiPath != m.bandPath()) return false;
             try { return m.bytes() == playable.templateMidi; }
             catch (const std::exception &) { return false; }
         });
@@ -342,6 +342,9 @@ void BankBrowser::toggleHeart(int row) {
 void BankBrowser::use(int row, bool demo) {
     if (!isPositiveAndBelow(row, getNumRows())) return;
     const auto [i, preset] = matches[size_t(row)];
+    const bool band = !preset && bank.motions[i].isBand();
+    hint.setText(band ? "Original notes and tempo  |  Apply uses sketch tempo"
+                      : "Click to audition  |  Double-click to apply", dontSendNotification);
     if (preset) { if (onPreset) onPreset(presets[i].id, demo); }
     else if (onMotion) onMotion(bank.motions[i], demo);
 }

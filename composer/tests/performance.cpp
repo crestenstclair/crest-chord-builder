@@ -80,6 +80,21 @@ void drumKeysFollowTheGroove() {
           same(clip.notes[5], {1920,2400,36,88}), "Drum keys changed or groove restarted at a chord change");
 }
 
+void originalBandPart() {
+    PerformanceRender take{{{0,720,41,88}, {240,480,68,71}, {720,960,70,102}}, 1440, 96, 3, {0}};
+    const auto bytes = performanceMidi(take);
+    const auto preview = previewBandMidi(bytes, false);
+    check(preview.bpm == 96 && preview.totalTicks == 1440 &&
+          std::equal(take.notes.begin(), take.notes.end(), preview.notes.begin(), preview.notes.end(), same),
+          "Band audition must keep the entire take, including trailing silence");
+    const auto played = renderBandMidi(bytes, false, {{{60},1},{{54,57},1},{{},1},{{48},1}}, 110, 4);
+    check(played.totalTicks == 1920 && played.bpm == 110 && played.notes.size() == 5 &&
+          std::equal(take.notes.begin(), take.notes.end(), played.notes.begin(), same) &&
+          same(played.notes[3], {1440,1920,41,88}), "Band notes changed or retriggered across chords");
+    const auto muted = renderBandMidi(bytes, false, {{{},1},{{60},2}}, 120, 4);
+    check(muted.notes.size() == 2 && same(muted.notes[0], {480,720,41,88}), "Band playback restarted after a rest");
+}
+
 void appendWord(Bytes& bytes, std::uint32_t value) {
     for (int shift : {24,16,8,0}) bytes.push_back(static_cast<std::uint8_t>(value >> shift));
 }
@@ -317,6 +332,7 @@ int main(int argc, char** argv) {
         waltzMidiGolden();
         importAndRevoiceUserClip();
         drumKeysFollowTheGroove();
+        originalBandPart();
         performance12_8_8();
         performance5_4_7AndFolding();
         rhythmCommon7();

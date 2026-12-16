@@ -95,11 +95,14 @@ void Editor::importMotion() {
 }
 void Editor::applyMotion(int lane, const BankMotion &motion, bool demo) {
     auto bytes = motion.bytes();
-    composer::importPerformanceMidi(bytes, motion.drums());
+    if (demo && motion.isBand()) {
+        startPreview(composer::previewBandMidi(bytes, motion.drums()), {motion.name});
+        return;
+    }
     auto applied = book.sketches[lane];
     applied.templateMidi = std::move(bytes);
     applied.midiDrums = motion.drums();
-    applied.midiPath = motion.path.joinIntoString("/");
+    applied.midiPath = motion.bandPath();
     applied.templateName = motion.name;
     applied.performance = "import";
     usePerformance(lane, std::move(applied), demo);
@@ -134,7 +137,7 @@ void Editor::usePerformance(int lane, Sketch applied, bool demo) {
     if (!preview.notes.empty() && (demo || playable.performance != "block")) startLanePreview(preview, playable, lane);
     else proc.audition.stop();
     message((demo ? "Audition: " : "Assigned: ") + performanceName(playable) + "  /  " + playable.name +
-            (!demo && playable.slots.empty() ? ". Add a chord to hear it." : ""));
+            (!demo && !playable.hasContent() ? ". Add a chord to hear it." : ""));
 }
 void Editor::browseBank(int lane) {
     proc.audition.stop();

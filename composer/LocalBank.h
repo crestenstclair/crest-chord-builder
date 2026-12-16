@@ -12,6 +12,7 @@ struct BankMotion {
     juce::StringArray moods, genres;
     bool isBand() const { return family == "Bands"; }
     bool drums() const { return isBand() && group.equalsIgnoreCase("Drums"); }
+    juce::String bandPath() const { return isBand() && path.isEmpty() ? "." : path.joinIntoString("/"); }
     std::vector<uint8_t> bytes() const;
     juce::File dragFile() const;
 };

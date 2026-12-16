@@ -10,13 +10,15 @@ Click **Perform** or the performance name on a sketch. **All** searches 8,665 pa
 
 Click **Library → Performances** to see all 233 patterns and expand its 13 subfolders. Click **Adagio** to narrow the list to its 21 patterns. Click the arrow beside any open folder to collapse it. **All folders** returns to the full collection. Search matches pattern names, folders and linked mood or genre tags within the selected branch.
 
-Click a pattern to audition on the destination lane, then **Apply** or double-click to assign it. An empty lane uses a temporary reference chord. The song retains the chosen MIDI even on another device. Choose **Block chords** to reset the lane.
+Click a pattern to audition it, then **Apply** or double-click to assign it. **Library** and **Built-in** use a temporary reference chord for empty lanes. The song retains the chosen MIDI even on another device. Choose **Block chords** to reset the lane.
 
 ## Bands
 
 Choose **Perform → Bands** to browse the built-in transcriptions. There are 7,278 instrument tracks across 2,237 parts from 176 recordings and two excerpts, plus 16 Glass Harbor examples. Select a song, numbered part and bar range, then switch instruments to find the matching bass, drums, guitar and other tracks. **Other** includes vocals. Guitar labels marked **(mixed)** identify the instrument inferred for a mixed stem.
 
-Matching tracks share a start point and loop length, including rests. Applying them follows the sketch clock across chord changes. Pitched performances follow your chords, while drums keep their original kit keys. Drag a pattern from the plug-in to a DAW for the original MIDI pitches.
+Click a **Bands** track to hear the whole part at its original tempo. Try **American Football → Never Meant → 02 Opening theme → Guitar** for the opening riff. **01 Intro** contains the pre-roll and count-in.
+
+**Apply** keeps the original pitches at the sketch tempo. Apply matching instruments to empty lanes to play or export the whole part with a shared start and loop length. On a lane with chords, the slots set the length and rests mute the part. Chord changes do not retune or restart the notes. Drag a result from the plug-in to a DAW for the original MIDI file.
 
 **Open Bands…** reads `.mid` and `.midi` files in the selected folder and all its subfolders. Choose any layout. For example:
 
@@ -36,7 +38,7 @@ Bands/
           Other/Keys.mid
 ```
 
-Folders keep their names and can nest to any depth. A parent lists its own files alongside all tracks in its subfolders. Use a **Drums** folder or a **Drums.mid** file for dedicated kit parts: key numbers are preserved and exported on MIDI channel 10. The other parts follow the sketch's voicing.
+Folders keep their names and can nest to any depth. A parent lists its own files alongside all tracks in its subfolders. Use a **Drums** folder or a **Drums.mid** file for dedicated kit parts: key numbers are preserved and exported on MIDI channel 10. To map a single file onto your chords instead, use **Import MIDI…**.
 
 Use up to 10,000 files, 128 KB each and 32 MB total. Opening another Bands folder replaces the previous folder selection alongside the built-in songs. The [web app](browser/README.md#local-performances) stores the imported tracks locally in IndexedDB; the plug-in remembers the folder path. Reopen the folder to refresh the list after adding files.
 

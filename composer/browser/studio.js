@@ -4,7 +4,7 @@ import { downloadJSON } from "../ui.js";
 import { openChordEditor } from "../editor.js";
 import { mountCards } from "./cards.js";
 import {
-  builderChord, emptyGrip, fromBuilderChord, guitarProject, laneName, modes, newBook,
+  audible, builderChord, emptyGrip, fromBuilderChord, guitarProject, hasContent, laneName, modes, newBook,
   putSlot, readBook, rest, slot, storageKey, tuning,
 } from "./book.js";
 import { audition, play, stop } from "./player.js";
@@ -232,7 +232,7 @@ function renderClip(row, midi = false) {
 
 function playLane(row, index) {
   library?.stopAudio();
-  play(renderClip(row), state.book.bpm, index);
+  play(renderClip(row), state.book.bpm, row.slots.length ? index : -1);
 }
 
 function browsePerformances(index) {
@@ -255,7 +255,7 @@ function downloadMidi(data, name) {
 }
 
 function saveClips() {
-  const rows = state.book.sketches.filter(row => row.slots.some(c => c.pitches.length));
+  const rows = state.book.sketches.filter(audible);
   const files = rows.map(row => renderClip(row, true).midi);
   // All native SMFs share tempo, meter and PPQ. Keep the exact track chunks
   // (including their trailing rests) and use one format-1 header.
@@ -509,7 +509,7 @@ function action(button) {
     case "rest": return commit(rest());
     case "remove": return edit(row => row.slots.splice(state.index, 1));
     case "move-left": case "move-right": return move(act === "move-left" ? -1 : 1);
-    case "copy": return copyTo(state.book.sketches.findIndex((s, i) => i < 7 && i !== index && !s.slots.length && !s.card));
+    case "copy": return copyTo(state.book.sketches.findIndex((s, i) => i < 7 && i !== index && !hasContent(s) && !s.card));
     case "unpin": return edit(row => { delete row.card; });
     case "card": location.hash = `cards/${lane().card}`; return;
     case "back": case "builder": case "commit": case "preview": case "transpose": case "invert":

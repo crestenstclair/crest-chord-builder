@@ -1,6 +1,6 @@
 import { esc, options } from "../ui.js";
 import { NOTES, SCALES, scaleChords, pitchName } from "../music.js";
-import { laneName, meters, modes, slotCount } from "./book.js";
+import { audible, hasContent, laneName, meters, modes, slotCount } from "./book.js";
 import { appearance, icon, panorama } from "./appearance.js";
 
 export const select = (field, label, entries, value) =>
@@ -41,7 +41,7 @@ export function header({ book, page, history, picker }) {
       <label>Tempo<input aria-label="BPM" type="number" data-field="bpm" value="${book.bpm}" min="20" max="400"></label>
       <label>Meter${select("meter", "Meter", meters, book.meter)}</label>
       ${btn("stop", icon("stop"), 'aria-label="Stop" title="Stop"')}
-      ${btn("play", icon("play_arrow"), `aria-label="Play sketch" title="Play sketch" class="primary" ${lane.slots.length ? "" : "disabled"}`)}
+      ${btn("play", icon("play_arrow"), `aria-label="Play sketch" title="Play sketch" class="primary" ${hasContent(lane) ? "" : "disabled"}`)}
     </div>
   </section>`;
 }
@@ -77,12 +77,12 @@ function cells(lane, index, active, position) {
 
 function sketchRow(lane, i, state) {
   const active = state.book.active === i;
-  return `<div class="sketch-row ${active ? "active" : ""} ${lane.slots.length ? "occupied" : ""}">
+  return `<div class="sketch-row ${active ? "active" : ""} ${hasContent(lane) ? "occupied" : ""}">
     <div class="lane-head">
       ${btn("lane", `<small>${two(i+1)}</small>${esc(lane.name)}`, `class="lane-title" data-lane="${i}"`)}
       <div>${btn("shift", "−", `data-lane="${i}" data-shift="-12" aria-label="Octave down"`)}${btn("shift", "+", `data-lane="${i}" data-shift="12" aria-label="Octave up"`)}</div>
       ${btn("performance", `${icon("graphic_eq")}${esc(styleName(lane, state.catalog))}`, `class="style-name" data-lane="${i}" aria-haspopup="dialog" title="Choose a performance for ${esc(lane.name)}"`)}
-      ${btn("play", icon("play_arrow"), `aria-label="Play ${esc(lane.name)}" data-lane="${i}" ${lane.slots.length ? "" : "disabled"}`)}
+      ${btn("play", icon("play_arrow"), `aria-label="Play ${esc(lane.name)}" data-lane="${i}" ${hasContent(lane) ? "" : "disabled"}`)}
     </div>
     ${cells(lane, i, active, state.index)}
     <div class="row">
@@ -145,7 +145,7 @@ export function destination(state) {
         ${btn("lock", icon(state.lock ? "lock" : "lock_open"), `aria-label="Keys lock" aria-pressed="${state.lock}" title="Limit clicked instrument notes to this scale"`)}
         ${btn("groupVoices", icon("account_tree"), `aria-label="Voice grouping" title="Voice grouping" aria-pressed="${lane.groupVoices}"`)}
       </div>
-      ${btn("midi", icon("file_download")+"Save MIDI…", lane.slots.some(s => s.pitches.length) ? "" : "disabled")}
+      ${btn("midi", icon("file_download")+"Save MIDI…", audible(lane) ? "" : "disabled")}
     </div>
   </section>`;
 }

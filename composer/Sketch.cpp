@@ -151,10 +151,13 @@ composer::PerformanceRender render(const Sketch &sketch, double bpm, int meter) 
         }
         slots.push_back({std::move(notes), speed * composer::timeSignature(meter).quarters() * slot.quarterBars / 4.0});
     }
-    auto clip =
-        sketch.perform && sketch.performance == "import"
-            ? composer::renderPerformance(slots, composer::importPerformanceMidi(sketch.templateMidi, sketch.midiDrums), bpm, meter)
-            : composer::renderPerformance(slots, sketch.perform ? sketch.performance : "block", bpm, meter);
+    composer::PerformanceRender clip;
+    if (sketch.playsBand())
+        clip = composer::renderBandMidi(sketch.templateMidi, sketch.midiDrums, slots, bpm, meter);
+    else if (sketch.perform && sketch.performance == "import")
+        clip = composer::renderPerformance(slots, composer::importPerformanceMidi(sketch.templateMidi, sketch.midiDrums), bpm, meter);
+    else
+        clip = composer::renderPerformance(slots, sketch.perform ? sketch.performance : "block", bpm, meter);
     if (speed == 1. && sketch.swing == 50)
         return clip;
     clip.totalTicks = int(std::lround(clip.totalTicks / speed));

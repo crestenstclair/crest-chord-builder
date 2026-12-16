@@ -73,7 +73,7 @@ void SketchGrid::update(const Book &book, int selected) {
             button->setColour(TextButton::textColourOffId, i % 2 ? ui.peach : ui.accent);
         r.name.setColour(TextButton::textColourOffId, i == book.active || count ? ui.text : ui.dim);
         r.bind.setToggleState(book.bound == i, dontSendNotification);
-        r.play.setEnabled(count > 0);
+        r.play.setEnabled(lane.hasContent());
         r.down.setEnabled(count > 0);
         r.up.setEnabled(count > 0);
         r.down.setVisible(count > 0);

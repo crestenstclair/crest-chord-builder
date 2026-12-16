@@ -715,13 +715,45 @@ void chooseRow(Component &browser, String id, String name) {
 void chooseFolder(Component &browser, String name) {
     chooseRow(browser, "bank.folders", name);
 }
+void verifyOpeningTheme(const BankMotion &guitar) {
+    const auto preview = composer::previewBandMidi(guitar.bytes(), false);
+    const std::array riff{64,62,60,55,57,60,64,60,59,60,64,60};
+    require(preview.notes.size() == 222 && preview.totalTicks == 45720 && std::abs(preview.bpm - 143.41852) < .001,
+            "Never Meant preview lost its tempo or full length");
+    require(std::equal(riff.begin(), riff.end(), preview.notes.begin(), [](int p, auto note) { return p == note.pitch; }),
+            "Never Meant was reduced to chord tones");
+    Book book;
+    auto &lane = book.sketches[0];
+    lane.performance = "import";
+    lane.templateName = guitar.name;
+    lane.templateMidi = guitar.bytes();
+    lane.midiPath = guitar.bandPath();
+    auto restored = decode(encode(book));
+    const auto played = render(restored.sketches[0], 90, 4);
+    require(played.notes.size() == preview.notes.size() && played.totalTicks == preview.totalTicks &&
+            played.bpm == 90 && !played.drums && TimelineSend::hasSketches(restored),
+            "Band part needs a chord or fails to follow the sketch tempo");
+    require(std::equal(played.notes.begin(), played.notes.end(), preview.notes.begin(), [](auto a, auto b) {
+        return a.startTick == b.startTick && a.endTick == b.endTick && a.pitch == b.pitch && a.velocity == b.velocity;
+    }), "Applying and reopening changed the transcribed guitar part");
+}
 void testBundledBrowser(const String &gallery) {
     auto bank = LocalBank::library();
+    const auto opening = std::find_if(bank.motions.begin(), bank.motions.end(), [](const auto &motion) {
+        return motion.path[1] == "Never Meant" && motion.path[2] == "02 Opening theme" && motion.group == "Guitar";
+    });
+    require(opening != bank.motions.end(), "Opening guitar transcription missing");
+    verifyOpeningTheme(*opening);
     std::set<String> ids;
     for (const auto &motion : bank.motions) {
-        auto source = composer::importPerformanceMidi(motion.bytes(), motion.drums());
-        auto clip = composer::renderPerformance({{{57,60,64},8}}, source);
-        require(clip.totalTicks == 3840 && !source.notes.empty(), "Unplayable bundled pattern");
+        if (motion.isBand()) {
+            auto preview = composer::previewBandMidi(motion.bytes(), motion.drums());
+            require(!preview.notes.empty() && preview.drums == motion.drums(), "Unplayable band part");
+        } else {
+            auto source = composer::importPerformanceMidi(motion.bytes());
+            auto clip = composer::renderPerformance({{{57,60,64},8}}, source);
+            require(clip.totalTicks == 3840 && !source.notes.empty(), "Unplayable bundled pattern");
+        }
         require(ids.insert(motion.id).second, "Duplicate library identifier");
     }
     constexpr int bundledTracks = 1335 + 16 + 7278;

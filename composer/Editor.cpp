@@ -220,6 +220,10 @@ void Editor::startPreview(const composer::PerformanceRender &played, StringArray
     previewFirstSlot = firstSlot;
 }
 void Editor::startLanePreview(const composer::PerformanceRender &played, const Sketch &part, int lane) {
+    if (part.playsBand() && part.slots.empty()) {
+        startPreview(played, {part.templateName});
+        return;
+    }
     StringArray names;
     for (const auto &s : part.slots) names.add(slotName(s));
     startPreview(played, std::move(names), lane);
@@ -462,7 +466,7 @@ void Editor::moveSlot(int delta) {
 }
 void Editor::duplicateSketch() {
     for (int i = 0; i < sketchCount; ++i)
-        if (i != book.active && book.sketches[i].slots.empty()) {
+        if (i != book.active && !book.sketches[i].hasContent()) {
             auto copy = sketch();
             copy.name = "Sketch " + String(i + 1);
             book.sketches[i] = std::move(copy);

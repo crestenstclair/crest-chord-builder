@@ -36,7 +36,7 @@ Open **Play Guitar** in the top navigation to see one aligned row for each used 
 
 ### Set a performance on a Sketch row
 
-Click the performance name under a row name (initially **Block chords**) or **Perform** in the bottom strip. Browse by family or search by name. Click a result to audition it, then **Apply to Sketch 2**, for example, to assign it to that row. **Close** leaves the song untouched. Empty rows use a temporary chord for preview. Once assigned, the pattern plays the chords you add later.
+Click the performance name under a row name (initially **Block chords**) or **Perform** in the bottom strip. Browse by family or search by name. Click a result to audition it, then **Apply to Sketch 2**, for example, to assign it to that row. **Close** leaves the song untouched. **Bands** auditions the complete original MIDI at its source tempo. Apply it to an empty row to play the entire part at sketch tempo. Chord-based patterns use a temporary chord on empty rows.
 
 Use the power button beside **Perform** to bypass the pattern while keeping the assignment. Choose **Block chords** in the browser to reset it.
 

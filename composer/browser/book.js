@@ -12,6 +12,9 @@ export const meters = [[4, "4/4"], [3, "3/4"], [6, "6/8"], [5, "5/4"]];
 export const rest = () => ({ name: "Rest", root: 0, pitches: [], quarterBars: 4 });
 export const emptyGrip = () => tuning.map(() => -1);
 export const laneName = i => i === mainTrack ? "Main Track" : `Sketch ${i + 1}`;
+export const standaloneBand = lane => !lane.slots.length && lane.perform && lane.performance === "import" && !!lane.midiPath;
+export const hasContent = lane => lane.slots.length > 0 || standaloneBand(lane);
+export const audible = lane => standaloneBand(lane) || lane.slots.some(slot => slot.pitches.length);
 export const slot = ({ name, root, pitches }, quarterBars = 4) => ({ name, root, pitches, quarterBars });
 
 export function newBook() {

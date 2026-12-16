@@ -77,4 +77,10 @@ PerformanceRender renderPerformance(const std::vector<PerformanceSlot>& slots,
 std::vector<std::uint8_t> performanceMidi(const PerformanceRender& render);
 PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes, bool drums = false);
 
+// Bands are recordings of notes, not chord selectors. Audition the entire
+// source at its own tempo; in a sketch use its slots as a clock and rest mask.
+PerformanceRender previewBandMidi(const std::vector<std::uint8_t>& bytes, bool drums);
+PerformanceRender renderBandMidi(const std::vector<std::uint8_t>& bytes, bool drums,
+                                 const std::vector<PerformanceSlot>& slots, double bpm, int meter);
+
 } // namespace crest::composer

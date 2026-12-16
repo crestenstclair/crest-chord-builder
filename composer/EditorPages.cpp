@@ -211,6 +211,7 @@ void Editor::pageControls() {
     grid.onClear = [this](int i) {
         focusLane(i);
         sketch().slots.clear();
+        if (sketch().playsBand()) sketch().performance = "block";
         slot = 0;
         save();
         selectSlot(0, false);

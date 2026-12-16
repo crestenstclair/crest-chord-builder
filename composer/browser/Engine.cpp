@@ -135,30 +135,52 @@ void warpTime(PerformanceRender &clip, double speed, double swing) {
     }
 }
 
+val clipView(const PerformanceRender &clip) {
+    auto output = val::object(), events = val::array();
+    for (const auto &n : clip.notes)
+        events.call<void>("push", val::array(std::vector<int>{n.startTick, n.endTick, n.pitch, n.velocity}));
+    output.set("events", events);
+    output.set("drums", clip.drums);
+    output.set("ticks", clip.totalTicks);
+    output.set("slotStarts", val::array(clip.slotStarts));
+    output.set("ppq", performancePPQ);
+    output.set("bpm", clip.bpm);
+    return output;
+}
+
+val previewBand(val midi, bool drums) {
+    try {
+        return clipView(previewBandMidi(vecFromJSArray<uint8_t>(midi), drums));
+    } catch (const std::exception &error) {
+        auto output = val::object();
+        output.set("error", std::string(error.what()));
+        return output;
+    }
+}
+
+PerformanceRender laneClip(const val &lane, const std::string &id, const std::vector<PerformanceSlot> &notes,
+                           int bpm, int meter) {
+    if (id != "import") return renderPerformance(notes, id, bpm, meter);
+    const auto bytes = vecFromJSArray<uint8_t>(lane["midi"]);
+    const bool drums = lane["midiDrums"].isTrue();
+    if (lane["midiPath"].as<bool>()) return renderBandMidi(bytes, drums, notes, bpm, meter);
+    return renderPerformance(notes, importPerformanceMidi(bytes, drums), bpm, meter);
+}
+
 val render(val lane, int bpm, int meter, bool exportMidi) {
     auto output = val::object();
     try {
         const bool perform = lane["perform"].as<bool>();
         const double speed = perform ? lane["speed"].as<double>() : 1.;
         const auto id = perform ? lane["performance"].as<std::string>() : "block";
-        auto notes = slots(lane, meter, speed);
-        auto clip = id == "import"
-            ? renderPerformance(notes, importPerformanceMidi(vecFromJSArray<uint8_t>(lane["midi"]), lane["midiDrums"].isTrue()), bpm, meter)
-            : renderPerformance(notes, id, bpm, meter);
+        auto clip = laneClip(lane, id, slots(lane, meter, speed), bpm, meter);
         warpTime(clip, speed, lane["swing"].as<int>() / 100.);
         if (exportMidi) {
             const auto bytes = performanceMidi(clip);
             output.set("midi", val(emscripten::typed_memory_view(bytes.size(), bytes.data())).call<val>("slice"));
             return output;
         }
-        auto events = val::array();
-        for (auto &n : clip.notes)
-            events.call<void>("push", val::array(std::vector<int>{n.startTick, n.endTick, n.pitch, n.velocity}));
-        output.set("events", events);
-        output.set("drums", clip.drums);
-        output.set("ticks", clip.totalTicks);
-        output.set("slotStarts", val::array(clip.slotStarts));
-        output.set("ppq", performancePPQ);
+        return clipView(clip);
     } catch (const std::exception &error) {
         output.set("error", std::string(error.what()));
     }
@@ -187,6 +209,7 @@ EMSCRIPTEN_BINDINGS(crest) {
     emscripten::function("describe", &describe);
     emscripten::function("modeView", &modeView);
     emscripten::function("renderLane", &render);
+    emscripten::function("previewBand", &previewBand);
     emscripten::function("checkMidi", &checkMidi);
     emscripten::function("dynamic", &dynamic);
 }

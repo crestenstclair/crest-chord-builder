@@ -29,12 +29,12 @@ void checkClock(double bpm, int beatsPerBar) {
     timeSignature(beatsPerBar);
 }
 
-enum class VoicingOrder { LowToHigh, AsPlayed };
+enum class VoicingOrder { LowToHigh, AsPlayed, FixedKeys };
 
 std::vector<int> checkedVoicing(const std::vector<int>& pitches, VoicingOrder order) {
     require(pitches.size() <= 128, "Too many voices in a slot");
     for (int p : pitches) require(p >= 0 && p < 128, "Pitches must be MIDI numbers");
-    if (order == VoicingOrder::AsPlayed) return pitches;
+    if (order != VoicingOrder::LowToHigh) return pitches;
     auto voices = pitches;
     std::sort(voices.begin(), voices.end());
     voices.erase(std::unique(voices.begin(), voices.end()), voices.end());
@@ -87,7 +87,9 @@ PerformanceRender renderSlots(const std::vector<PerformanceSlot>& slots, double 
     checkClock(bpm, beatsPerBar);
     PerformanceRender result{{}, 0, bpm, beatsPerBar, {}};
     double exactEnd = 0;
-    for (const auto& slot : slots) {
+    int runStart = 0;
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        const auto& slot = slots[i];
         require(std::isfinite(slot.beats) && slot.beats > 0, "Slot length must be positive and finite");
         exactEnd += slot.beats * performancePPQ;
         require(exactEnd <= maxSketchTicks, "Sketch exceeds 16384 quarter notes");
@@ -95,7 +97,14 @@ PerformanceRender renderSlots(const std::vector<PerformanceSlot>& slots, double 
         require(end > result.totalTicks, "Slot length is shorter than the MIDI resolution");
         result.slotStarts.push_back(result.totalTicks);
         const auto voices = checkedVoicing(slot.pitches, order);
-        if (!voices.empty()) playSlot(SlotWindow{voices, result.totalTicks, end, result.notes});
+        // Consecutive chords form one uninterrupted window for recorded parts.
+        // Keep the slot markers for the playhead without reattacking held notes.
+        const bool continues = order == VoicingOrder::FixedKeys && i + 1 < slots.size() && !slots[i + 1].pitches.empty();
+        if (voices.empty()) runStart = end;
+        else if (!continues) {
+            playSlot(SlotWindow{voices, runStart, end, result.notes});
+            runStart = end;
+        }
         result.totalTicks = end;
     }
     reconcileKeys(result.notes);
@@ -646,12 +655,19 @@ void readMapping(Reader payload, int tick, std::optional<PerformanceTemplate>& m
     mapping = std::move(result); // validate indices, velocity and ranges against EOT after reading the tracks
 }
 
+struct MidiSource {
+    int ppq = 0, length = 0;
+    std::vector<PerformanceNote> notes;
+    std::optional<PerformanceTemplate> mapping;
+    std::map<int, int> tempos; // tick -> microseconds per quarter
+};
+
 // Notes are paired within each track/channel. Matching repeated key attacks
 // FIFO retains their individual durations until mapping resolves collisions.
 class TrackReader {
 public:
-    TrackReader(Reader data, std::vector<PerformanceNote>& notes, std::optional<PerformanceTemplate>& mapping, bool drums)
-        : data_(data), notes_(notes), mapping_(mapping), drums_(drums) {}
+    TrackReader(Reader data, MidiSource& source, bool drums, bool band)
+        : data_(data), source_(source), drums_(drums), band_(band) {}
 
     int parse() {
         while (!data_.empty()) {
@@ -670,9 +686,8 @@ public:
     }
 private:
     Reader data_;
-    std::vector<PerformanceNote>& notes_;
-    std::optional<PerformanceTemplate>& mapping_;
-    bool drums_;
+    MidiSource& source_;
+    bool drums_, band_;
     std::map<int, std::deque<std::size_t>> held_;
     int tick_ = 0, running_ = 0;
 
@@ -680,7 +695,11 @@ private:
         running_ = 0;
         int type = data_.dataByte(), length = data_.variableLength();
         auto payload = data_.take(length);
-        if (!drums_ && type == 0x7f) readMapping(payload, tick_, mapping_);
+        if (!drums_ && !band_ && type == 0x7f) readMapping(payload, tick_, source_.mapping);
+        if (band_ && type == 0x51 && length == 3) {
+            const int tempo = static_cast<int>(payload.bigEndian(3));
+            if (tempo > 0) source_.tempos[tick_] = tempo;
+        }
         if (type != 0x2f) return false;
         require(length == 0 && data_.empty(), "Malformed End of Track event");
         require(held_.empty(), "MIDI template contains notes without note-offs");
@@ -699,13 +718,13 @@ private:
         if ((!drums_ && (running_ & 15) == 9) || (type != 8 && type != 9)) return;
         int key = (running_ & 15) * 128 + first;
         if (type == 9 && second > 0) {
-            require(notes_.size() < maxTemplateNotes, "MIDI template exceeds 65536 note attacks");
-            held_[key].push_back(notes_.size());
-            notes_.push_back({tick_, tick_, first, second});
+            require(source_.notes.size() < maxTemplateNotes, "MIDI template exceeds 65536 note attacks");
+            held_[key].push_back(source_.notes.size());
+            source_.notes.push_back({tick_, tick_, first, second});
         } else {
             const auto held = held_.find(key);
             if (held == held_.end()) return; // stray release before the clip's first attack
-            notes_[held->second.front()].endTick = tick_;
+            source_.notes[held->second.front()].endTick = tick_;
             held->second.pop_front();
             if (held->second.empty()) held_.erase(held);
         }
@@ -741,7 +760,8 @@ std::vector<std::uint8_t> performanceMidi(const PerformanceRender& render) {
     return bytes;
 }
 
-PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes, bool drums) {
+namespace {
+MidiSource readMidi(const Bytes& bytes, bool drums, bool band) {
     require(bytes.size() <= 4 * 1024 * 1024, "MIDI template exceeds 4 MiB");
     Reader file(bytes);
     file.expectTag("MThd");
@@ -750,29 +770,106 @@ PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes
     require(format <= 1, "Template must be a type 0 or type 1 MIDI file");
     require(tracks >= 1 && tracks <= 64 && (format != 0 || tracks == 1), "Invalid MIDI track count (maximum 64)");
     require(ppq >= 1 && ppq <= 32767, "Template requires quarter-note time, not SMPTE");
-    std::vector<PerformanceNote> notes;
-    std::optional<PerformanceTemplate> mapping;
-    int length = 0;
+    MidiSource source;
+    source.ppq = static_cast<int>(ppq);
     for (unsigned i = 0; i < tracks; ++i) {
         file.expectTag("MTrk");
-        TrackReader track(file.take(file.bigEndian(4)), notes, mapping, drums);
-        length = std::max(length, track.parse());
+        TrackReader track(file.take(file.bigEndian(4)), source, drums, band);
+        source.length = std::max(source.length, track.parse());
     }
     require(file.empty(), "Unexpected bytes after MIDI tracks");
+    if (band) {
+        auto& notes = source.notes;
+        notes.erase(std::remove_if(notes.begin(), notes.end(), [](auto n) { return n.startTick == n.endTick; }), notes.end());
+        require(!notes.empty(), "Band MIDI has no playable notes");
+        std::sort(notes.begin(), notes.end(), byOnsetAndPitch);
+    }
+    return source;
+}
+
+// Preserve elapsed time through tempo changes (including the short pickup
+// before the first downbeat) on the audition scheduler's single clock.
+struct TempoSpan { int tick, tempo; double elapsed; };
+std::vector<TempoSpan> tempoSpans(const MidiSource& source) {
+    std::vector<TempoSpan> spans{{0, 500000, 0.}};
+    for (const auto& [tick, tempo] : source.tempos) {
+        const auto& prev = spans.back();
+        const double elapsed = prev.elapsed + (tick - prev.tick) * double(prev.tempo) / source.ppq;
+        spans.push_back({tick, tempo, elapsed});
+    }
+    return spans;
+}
+
+void playBandCycle(const SlotWindow& window, const MidiSource& source, std::int64_t offset) {
+    for (const auto& note : source.notes) {
+        const auto start = sourceToRenderTick(offset + note.startTick, source.ppq);
+        if (start >= window.end) break;
+        const auto end = sourceToRenderTick(offset + note.endTick, source.ppq);
+        if (start < window.start && end <= window.start) continue;
+        window.play(std::max(window.start, int(start)), int(std::min<std::int64_t>(end, window.end)), note.pitch, note.velocity);
+    }
+}
+} // namespace
+
+PerformanceRender previewBandMidi(const Bytes& bytes, bool drums) {
+    auto source = readMidi(bytes, drums, true);
+    const auto spans = tempoSpans(source);
+    const auto tickAt = [&](int tick) {
+        const auto& span = *std::prev(std::upper_bound(spans.begin(), spans.end(), tick,
+            [](int t, const TempoSpan& s) { return t < s.tick; }));
+        const double elapsed = span.elapsed + (tick - span.tick) * double(span.tempo) / source.ppq;
+        const double ticks = elapsed * performancePPQ / spans.back().tempo;
+        require(ticks <= maxSketchTicks, "Band preview is too long");
+        return int(std::lround(ticks));
+    };
+    const int end = std::max(1, tickAt(source.length));
+    for (auto& note : source.notes) {
+        note.startTick = std::min(tickAt(note.startTick), end - 1);
+        note.endTick = std::max(tickAt(note.endTick), note.startTick + 1);
+    }
+    return {std::move(source.notes), end, 60000000. / spans.back().tempo, 4, {0}, drums};
+}
+
+PerformanceRender renderBandMidi(const Bytes& bytes, bool drums, const std::vector<PerformanceSlot>& slots,
+                                 double bpm, int meter) {
+    const auto source = readMidi(bytes, drums, true);
+    if (slots.empty()) {
+        // No chord is needed to play or export the complete recording.
+        checkClock(bpm, meter);
+        const auto end = sourceToRenderTick(source.length, source.ppq);
+        require(end > 0 && end <= maxSketchTicks, "Invalid band part length");
+        PerformanceRender clip{{}, int(end), bpm, meter, {0}, drums};
+        playBandCycle({{}, 0, clip.totalTicks, clip.notes}, source, 0);
+        reconcileKeys(clip.notes);
+        return clip;
+    }
+    const auto play = [&](const SlotWindow& window) {
+        const auto elapsed = std::int64_t(window.start) * source.ppq / performancePPQ;
+        for (auto offset = elapsed / source.length * source.length;
+             sourceToRenderTick(offset, source.ppq) < window.end; offset += source.length)
+            playBandCycle(window, source, offset);
+    };
+    auto clip = renderSlots(slots, bpm, meter, VoicingOrder::FixedKeys, play);
+    clip.drums = drums;
+    return clip;
+}
+
+PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes, bool drums) {
+    auto source = readMidi(bytes, drums, false);
     if (drums) {
-        PerformanceTemplate kit{static_cast<int>(ppq), length, 128, {}, TemplateMapping::Drums};
-        for (auto n : notes)
+        PerformanceTemplate kit{source.ppq, source.length, 128, {}, TemplateMapping::Drums};
+        for (auto n : source.notes)
             if (n.endTick > n.startTick) kit.notes.push_back({n.startTick, n.endTick, n.pitch, n.velocity});
         checkTemplate(kit);
         return kit;
     }
-    if (mapping) {
-        mapping->ticksPerQuarter = static_cast<int>(ppq);
-        mapping->loopTicks = length;
-        checkTemplate(*mapping);
-        return std::move(*mapping);
+    if (source.mapping) {
+        source.mapping->ticksPerQuarter = source.ppq;
+        source.mapping->loopTicks = source.length;
+        checkTemplate(*source.mapping);
+        return std::move(*source.mapping);
     }
-    return rankTemplate(notes, static_cast<int>(ppq), length);
+    return rankTemplate(source.notes, source.ppq, source.length);
 }
 
 } // namespace crest::composer
