@@ -33,8 +33,7 @@ body { padding: 0 var(--pad); }
 .global { gap: 12px 18px; min-height: 62px; margin-bottom: 4px; }
 .global nav a { display: flex; align-items: center; justify-content: center; }
 .band { padding: 10px; background: var(--band); border-radius: 4px; border: 1px solid var(--line); }
-.scale-band { padding: 7px 15px; display: grid; gap: 14px; grid-template-columns: auto 1fr auto; align-items: center; }
-.scale-band>div:first-child small { display: block; }
+.scale-band { padding: 7px 15px; display: grid; gap: 14px; grid-template-columns: minmax(0,1fr) auto; align-items: center; }
 .degrees { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
 #studio .degrees button, #studio .cell, :is(#tools,#studio) .chart {
   display: flex; flex-direction: column; align-items: start; justify-content: space-between;
@@ -151,8 +150,6 @@ body:has(#cards-panel:not([hidden])) #studio, #cards-panel { width: 100%; }
   .grip-panel>small { grid-column: 1/-1; }
   .grip-preview { grid-row: 2/4; justify-content: start; }
   .charts, .choices { grid-template-columns: repeat(4,minmax(0,1fr)); }
-  .scale-band { grid-template-columns: 1fr auto; }
-  .degrees { grid-column: 1/-1; grid-row: 2; }
   .global .transport { margin: 0; }
   .page-title { gap: 10px; }
 }
@@ -179,6 +176,8 @@ body:has(#cards-panel:not([hidden])) #studio, #cards-panel { width: 100%; }
   .grip-preview { justify-content: space-around; }
   .rows, .scale-band, .destination { padding: 8px; }
   .degrees { gap: 2px; }
+  .scale-band { grid-template-columns: minmax(0,1fr); }
+  .scale-band>.row { justify-content: end; }
   #studio .degrees button { padding: 7px 4px; height: 50px; }
   #studio .degrees strong { font-size: 13px; }
   #studio .cell { padding: 7px; }
@@ -190,9 +189,6 @@ body:has(#cards-panel:not([hidden])) #studio, #cards-panel { width: 100%; }
   body:has(#cards-panel:not([hidden])) { height: auto; }
 }
 @media (max-width: 490px) {
-  .scale-band { grid-template-columns: minmax(0,1fr); }
-  .scale-band>div:first-child { display: flex; gap: 8px; align-items: center; }
-  .scale-band>div:last-child { grid-row: 3; }
   #studio .scale-band [data-field="recipe"] { width: 160px; }
   .page-title p { display: none; }
   .page-title .row { width: 100%; }

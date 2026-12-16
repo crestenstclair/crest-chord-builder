@@ -17,7 +17,6 @@ export function header({ book, page, history, picker }) {
   const view = appearance(book.appearance);
   const lane = book.sketches[book.active];
   const compact = picker || page !== "sketch";
-  const heading = compact ? picker ? "Chord picker" : pageNames[page] : book.title;
   const tabs = Object.entries(pageNames).map(([key, name]) =>
     `<a href="#${key}" aria-label="${name}" ${page === key ? 'aria-current="page"' : ""}>
       ${icon(pageIcons[key])}${key === "cards" ? "Cards" : name}</a>`).join("");
@@ -28,19 +27,16 @@ export function header({ book, page, history, picker }) {
       ${btn("new", icon("add")+"New song", 'class="quick-new"')}
       ${btn("undo", icon("undo"), `aria-label="Undo edit" title="Undo edit" ${history.length ? "" : "disabled"}`)}
       ${btn("save", icon("save"), 'title="Save JSON" aria-label="Save JSON"')}
-      ${btn("themes", icon("palette")+"Themes")}
-      ${btn("light", view.light ? icon("dark_mode")+"Dark" : icon("light_mode")+"Light")}
       ${btn("export", icon("file_download")+"Export MIDI"+icon("expand_more"), 'class="primary"')}
     </div>
   </header>
   <section class="session ${compact ? "compact" : ""}">
     <div class="identity">
-      ${compact ? `<small>${esc(book.title)} &nbsp; / &nbsp; ${esc(lane.name)}</small>` : ""}
-      ${picker ? `<h1 class="song-title">${heading}</h1>` :
-        btn("more", esc(heading), `class="song-title ${heading.length > 12 ? "long" : ""}" title="${esc(book.title)} · Sketchbook & files"`)}
-      ${compact ? "" : `<div class="row">${btn("random-title", icon("shuffle")+"Title")}${btn("random-banner",icon("shuffle")+"Banner")}${btn("gallery","Gallery")}</div>`}
+      <div class="row"><span class="song-title ${book.title.length > 12 ? "long" : ""}" title="${esc(book.title)}">${esc(book.title)}</span>
+        ${btn("song", icon("edit"), 'aria-label="Edit song" title="Edit song" aria-haspopup="dialog"')}</div>
+      <small>${esc(lane.name)} &nbsp; / &nbsp; ${NOTES[lane.tonic % 12]} ${SCALES[modes[lane.mode]].name}</small>
     </div>
-    ${btn("gallery", panorama(view), 'class="artwork" aria-label="Title and banner"')}
+    <div class="artwork">${panorama(view)}</div>
     <div class="row transport">
       <label>Tempo<input aria-label="BPM" type="number" data-field="bpm" value="${book.bpm}" min="20" max="400"></label>
       <label>Meter${select("meter", "Meter", meters, book.meter)}</label>
@@ -57,10 +53,7 @@ export function scaleBar({ book, catalog, palette, recipe, degree }) {
   const recipes = numbered(catalog.recipes).filter(([, title]) => title);
   recipes[0][1] = "Triads";
   recipes[1][1] = "7ths";
-  return `<section class="scale-band band">
-    <div><small>Scale</small><div class="row">
-      ${select("root", "Scale root", numbered(NOTES), root)}
-      ${select("mode", "Scale", numbered(modes.map(id => SCALES[id].name)), lane.mode)}</div></div>
+  return `<section class="scale-band band" aria-label="Chord pads">
     <div class="degrees">${palette.map((chord, i) => btn("degree",
       `<strong>${esc(chord.name)}</strong><small>${esc(romans[i].roman)}${chord.inKey ? "" : " •"}</small>`,
       `data-degree="${i}" aria-pressed="${degree === i}" title="Hear ${esc(chord.name)}"`)).join("")}</div>

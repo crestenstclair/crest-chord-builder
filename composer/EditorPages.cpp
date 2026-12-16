@@ -23,7 +23,7 @@ composer::PerformanceRender gripPreview(const guitar::Grip &grip) {
 }
 }
 void Editor::workspaceControls() {
-    for (auto *b : {&views,&themes,&light,&newSong,&randomTitle,&randomBanner,&gallery})
+    for (auto *b : {&views, &newSong, &editSong})
         addAndMakeVisible(*b);
     addAndMakeVisible(position);
     position.setText("001:01:00", dontSendNotification);
@@ -31,6 +31,8 @@ void Editor::workspaceControls() {
     position.setBorderSize({});
     addChildComponent(song);
     song.onAccept = [this](const Book &draft, bool creating) {
+        const auto scale = draft.sketches[draft.active].scale;
+        const bool scaleChanged = sketch().scale.tonic != scale.tonic || sketch().scale.mode != scale.mode;
         if (creating) {
             proc.audition.stop();
             showPage(Page::sketch);
@@ -40,28 +42,25 @@ void Editor::workspaceControls() {
             stack.setSelectedId(1, dontSendNotification);
             book = draft;
         } else {
+            if (!scaleChanged && book.title == draft.title && book.appearance == draft.appearance) return;
             book.title = draft.title;
             book.appearance = draft.appearance;
+            sketch().scale = scale;
+            if (scaleChanged) degree = 1;
         }
-        if (!save(creating ? Change::composition : Change::appearance)) return;
+        if (!save(creating || scaleChanged ? Change::composition : Change::appearance)) return;
         if (creating) {
             selectSlot(0, false);
             message("Select + to add the first chord.");
+        } else if (scaleChanged) {
+            keyboard.setNotes(scale, candidate.pitches);
+            if (picker && builderReady) builder.setScale(scale);
+            if (activePage == Page::playGuitar) practice.open(book, slot);
+            message("Updated the key and scale for " + sketch().name + ".");
         }
     };
     newSong.onClick = [this] { openSong(SongDialog::Mode::create); };
-    themes.onClick = [this] { openSong(SongDialog::Mode::themes); };
-    gallery.onClick = [this] { openSong(SongDialog::Mode::gallery); };
-    light.onClick = [this] {
-        book.appearance.light = !book.appearance.light;
-        save(Change::appearance, false);
-    };
-    randomTitle.onClick = [this] { book.title = studio::randomTitle(book.title); save(Change::appearance); };
-    randomBanner.onClick = [this] {
-        auto &scene = book.appearance.scene;
-        scene = studio::cycleScene(scene, 1 + Random::getSystemRandom().nextInt(scene < 31 ? 30 : 7));
-        save(Change::appearance);
-    };
+    editSong.onClick = [this] { openSong(SongDialog::Mode::edit); };
     setupViews();
     studio::primary(play);
     studio::primary(writeMidi);
@@ -72,6 +71,7 @@ void Editor::workspaceControls() {
     icon(play, 0xe037);
     icon(stop, 0xe047);
     icon(undo, 0xe166);
+    icon(editSong, 0xe3c9);
     icon(remove, 0xe872);
     setWantsKeyboardFocus(true);
 }
@@ -84,7 +84,6 @@ void Editor::refreshTheme() {
     if (currentLook == book.appearance) return;
     currentLook = book.appearance;
     look.apply(*currentLook);
-    light.setButtonText(book.appearance.light ? "Dark" : "Light");
     for (auto *label : {&title, &detail, &nowPlaying}) label->setColour(Label::textColourId, look.accent);
     status.setColour(Label::textColourId, look.dim);
     summary.setColour(Label::textColourId, look.dim);
@@ -118,6 +117,10 @@ void Editor::setupViews() {
         {"Import performance", [this, sketchView] { sketchView(); importMotion(); }},
         {"Files and export...", [this, sketchView] { sketchView(); actionsMenu(); }},
     });
+    viewIndex.addToggle("chord pads", sketchPads, [this, sketchView] {
+        sketchView();
+        updatePage();
+    });
     viewIndex.addGroup("Guitar & session", 0xe030, {
         {"Guitar Chords", [this] { showPage(Page::guitarChords); }},
         {"Play Guitar", [this] { showPage(Page::playGuitar); }},
@@ -126,9 +129,7 @@ void Editor::setupViews() {
     });
     viewIndex.addGroup("Sketchbook", 0xe02f, {
         {"New song", newSong.onClick},
-        {"Title & banner", gallery.onClick},
-        {"Color themes", themes.onClick},
-        {"Switch light / dark", light.onClick},
+        {"Edit song", editSong.onClick},
     });
 }
 void Editor::pageControls() {
@@ -180,7 +181,9 @@ void Editor::pageControls() {
     stack.setSelectedId(1, dontSendNotification);
     stack.onChange = [this] { selectDegree(degree); };
     scaleOct.addItemList({"Oct 2", "Oct 3", "Oct 4"}, 1);
-    scaleOct.onChange = root.onChange;
+    scaleOct.onChange = [this] {
+        setPaletteScale({(scaleOct.getSelectedId() + 2) * 12 + sketch().scale.tonic % 12, sketch().scale.mode});
+    };
     scaleOct.setTooltip("Register of the current scale palette");
     destination.onChange = [this] { focusLane(destination.getSelectedId() - 1); };
     bind.onClick = [this] { bindLane(book.active); };
@@ -305,21 +308,21 @@ void Editor::showPage(Page page) {
 void Editor::updatePage() {
     const bool practising = activePage == Page::playGuitar;
     const bool workshop = picker && building, gallery = guitarOpen() && guitarPage.isBrowsing();
-    Component *const editingControls[]{&undo, &play, &host, &meter, &bpm, &menu, &root, &mode, &stack, &scaleOct,
+    const bool sketchPage = activePage == Page::sketch && !picker;
+    const bool showPads = !practising && !gallery && (!sketchPage || sketchPads);
+    Component *const editingControls[]{&undo, &play, &host, &meter, &bpm, &menu,
         &keyboard, &keysView, &guitarView, &perform, &bankButton, &speed, &swing, &keyLock, &voiceGroup,
         &summary, &destination, &bind, &sendClips, &drag, &writeMidi, &length, &earlier, &later, &rest, &remove};
     for (auto *c : editingControls) c->setVisible(!practising);
-    for (auto &c : degrees) c.setVisible(!practising && !gallery);
+    for (auto &c : degrees) c.setVisible(showPads);
+    for (auto *box : {&stack, &scaleOct}) box->setVisible(showPads);
     for (auto &c : slots) c.setVisible(!practising && !gallery && !workshop &&
                                       (picker || book.active == mainLane || guitarOpen()));
     if (gallery || workshop) {
         for (auto *c : std::initializer_list<Component*>{&keyboard,&keysView,&guitarView,&perform,&bankButton,&speed,&swing,&keyLock,&voiceGroup,&destination,&bind,&sendClips,&drag,&writeMidi,&length,&earlier,&later,&rest,&remove}) c->setVisible(false);
     }
-    if (gallery) for (auto *c : {&root,&mode,&stack,&scaleOct}) c->setVisible(false);
     status.setVisible(!gallery && !workshop && !practising);
-    const bool sketchPage = activePage == Page::sketch && !picker;
-    for (auto *c : std::initializer_list<Component *>{&position,&randomTitle,&randomBanner,&this->gallery})
-        c->setVisible(sketchPage);
+    position.setVisible(sketchPage);
     bind.setVisible(!practising && !gallery && !workshop && book.active == mainLane);
     for (auto &n : nav) {
         n.setToggleState(n.page == activePage, dontSendNotification);
@@ -437,7 +440,7 @@ void Editor::actionsMenu() {
     PopupMenu m;
     m.setLookAndFeel(&look);
     m.addItem(9, "New song...");
-    m.addItem(10, "Title & banner...");
+    m.addItem(10, "Edit song...");
     m.addSeparator();
     m.addItem(1, "Import performance MIDI...");
     m.addSeparator();
@@ -467,7 +470,7 @@ void Editor::actionsMenu() {
                             return;
                          switch (id) {
                         case 9: case 10:
-                             self->openSong(id == 9 ? SongDialog::Mode::create : SongDialog::Mode::gallery);
+                             self->openSong(id == 9 ? SongDialog::Mode::create : SongDialog::Mode::edit);
                             break;
                         case 1:
                             self->importMotion();

@@ -26,14 +26,14 @@ void Editor::layoutTransport(Rectangle<int> r) {
         right(menu, r, 76);
         right(undo, r, 39);
     }
-    right(light, r, 78);
-    right(themes, r, 82);
     right(newSong, r, 100);
     auto controls = session.reduced(20, 0);
-    auto actions = controls.removeFromLeft(275).withTrimmedBottom(16).removeFromBottom(34);
-    left(randomTitle, actions, 74);
-    left(randomBanner, actions, 90);
-    left(gallery, actions, 85);
+    auto identity = controls.removeFromLeft(308);
+    const bool compact = !position.isVisible();
+    const int titleWidth = GlyphArrangement::getStringWidthInt(studio::pixel(compact ? 28 : 39), book.title);
+    songTitle = identity.withSizeKeepingCentre(jmin(titleWidth + 2, 258), compact ? 32 : 46)
+                        .withX(identity.getX()).translated(0, compact ? -9 : -12);
+    editSong.setBounds(songTitle.getRight() + 8, songTitle.getCentreY() - 17, 34, 34);
     if (activePage != Page::playGuitar) right(play, controls, 54);
     right(stop, controls, 46);
     if (activePage != Page::playGuitar) {
@@ -55,15 +55,11 @@ void Editor::layoutTransport(Rectangle<int> r) {
 void Editor::layoutScale(Rectangle<int> r) {
     sectionB = r;
     r.reduce(14, 8);
-    auto settings = r.removeFromLeft(210);
-    settings.removeFromTop(16);
-    left(root, settings, 54);
-    left(mode, settings, 140);
     right(scaleOct, r, 92);
     right(stack, r, 96);
     for (int i = 0; i < 7; ++i) {
         auto cell = r.removeFromLeft(r.getWidth() / (7 - i));
-        degrees[i].setBounds(cell.withSizeKeepingCentre(jmin(128, cell.getWidth() - 6), cell.getHeight()));
+        degrees[i].setBounds(cell.reduced(3, 0));
     }
 }
 void Editor::layoutDestination(Rectangle<int> r) {
@@ -154,8 +150,10 @@ void Editor::resized() {
         guitarPage.setBounds(r);
         return;
     }
-    layoutScale(r.removeFromTop(66));
-    r.removeFromTop(sketchPage ? 8 : 12);
+    if (degrees.front().isVisible()) {
+        layoutScale(r.removeFromTop(66));
+        r.removeFromTop(sketchPage ? 8 : 12);
+    }
     if (!picker || !building) {
         keyboard.setBounds(r.removeFromBottom(61));
         r.removeFromBottom(10);
@@ -186,7 +184,9 @@ void Editor::paint(Graphics &g) {
     look.panorama(g, artwork);
     g.setColour(look.text);
     g.setFont(studio::pixel(position.isVisible() ? 39 : 28));
-    g.drawFittedText(book.title, session.reduced(20, 0).removeFromLeft(265).removeFromTop(62), Justification::centredLeft, 1);
+    g.drawText(book.title, songTitle, Justification::centredLeft);
+    look.caption(g, sketch().name.toUpperCase() + "  /  " + guitar::scaleTitle(sketch().scale).toUpperCase(),
+                 {songTitle.getX(), songTitle.getBottom(), 300, 20});
     if (position.isVisible())
         look.caption(g, "POSITION", position.getBounds().translated(0,-28));
     look.caption(g, ">_", footer, look.accent);
@@ -195,8 +195,7 @@ void Editor::paint(Graphics &g) {
     if (activePage == Page::playGuitar || (browser && browser->isVisible()) ||
         (guitarOpen() && guitarPage.isBrowsing()))
         return;
-    look.surface(g, sectionB);
-    look.caption(g, "SCALE", sectionB.reduced(14, 5).removeFromTop(18));
+    if (degrees.front().isVisible()) look.surface(g, sectionB);
     if (!(picker && building)) {
         look.surface(g, sectionC);
         if (slots.front().isVisible())

@@ -20,6 +20,17 @@ class ViewIndex final : public juce::Component {
             group.items.push_back(std::move(button));
         }
     }
+    void addToggle(juce::String label, bool &visible, std::function<void()> run) {
+        auto button = std::make_unique<juce::TextButton>("Show " + label);
+        button->onClick = [this, item = button.get(), label, &visible, run] {
+            setVisible(false);
+            visible = !visible;
+            item->setButtonText((visible ? "Hide " : "Show ") + label);
+            run();
+        };
+        addAndMakeVisible(*button);
+        groups.back().items.push_back(std::move(button));
+    }
     void open() {
         setVisible(true);
         toFront(false);

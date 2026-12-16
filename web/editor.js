@@ -80,8 +80,9 @@ function switchToPicker() {
   const draft = session;
   requestVersion++;
   dialog.close();
-  draft.onPicker(() => {
+  draft.onPicker(({ keyNotes, scaleName }) => {
     session = draft;
+    Object.assign(session, scaleContext(keyNotes, scaleName));
     renderEditor();
     dialog.showModal();
     if (draft.busy) suggestGrip({ choose: draft.chooseSuggestion });
@@ -413,6 +414,14 @@ dialog.addEventListener("close", () => {
   requestVersion++;
 });
 
+function scaleContext(keyNotes, scaleName) {
+  return {
+    keyTones: keyNotes.map((note) => note.pc),
+    spelling: Object.assign([...NOTES], Object.fromEntries(keyNotes.map((note) => [note.pc, note.name]))),
+    scaleName,
+  };
+}
+
 export function openChordEditor(
   chord,
   tuning,
@@ -432,9 +441,7 @@ export function openChordEditor(
     frets,
     onSave,
     onPicker,
-    keyTones: keyNotes.map((note) => note.pc),
-    spelling: Object.assign([...NOTES], Object.fromEntries(keyNotes.map((note) => [note.pc, note.name]))),
-    scaleName,
+    ...scaleContext(keyNotes, scaleName),
     partName,
     isNew,
     nameFromNotes,

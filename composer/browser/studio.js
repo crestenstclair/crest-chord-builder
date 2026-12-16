@@ -9,7 +9,7 @@ import {
 } from "./book.js";
 import { audition, play, stop } from "./player.js";
 import { destination, header, keyboard, scaleBar, sketchPage, statusBar } from "./views.js";
-import { appearance, cycleScene, paintTheme, randomTitle } from "./appearance.js";
+import { appearance, paintTheme } from "./appearance.js";
 import { songDialog } from "./song.js";
 import { invert, pageSize, pickerPage, pickerResults, selected, startPicker, transpose, withBass } from "./picker.js";
 import { assigned, gallery, guitarPage, hearGrip, neck, saveGrip, workshop } from "./guitar.js";
@@ -21,7 +21,7 @@ const $ = selector => document.querySelector(selector);
 const studio = $("#studio"), tools = $("#tools"), cardsPanel = $("#cards-panel");
 const state = {
   book: newBook(), history: [], cards: [], page: "sketch", index: 0, length: 4,
-  bind: -1, neck: false, lock: false, recipe: 0, degree: 0, picker: null,
+  bind: -1, neck: false, lock: false, recipe: 0, degree: 0, picker: null, sketchPads: false,
   labels: "intervals", upper: false, pins: null, match: null, exploreRoot: null,
 };
 const lane = () => state.book.sketches[state.book.active];
@@ -100,7 +100,8 @@ function renderContent() {
   const chord = chosen();
   const instrument = state.neck ?
     neck(state, chord?.root ?? lane().tonic, assigned(state.engine, chord)) : keyboard(chord?.pitches ?? []);
-  return `${scaleBar(state)}${content}${destination(state)}<div id="instrument">${instrument}</div>`;
+  const pads = state.picker || state.page === "guitar" || state.sketchPads;
+  return `${pads ? scaleBar(state) : ""}${content}${destination(state)}<div id="instrument">${instrument}</div>`;
 }
 
 function draw() {
@@ -186,14 +187,15 @@ function selectSlot(index, position) {
 function openBuilder() {
   const picker = state.picker;
   const scale = SCALES[modes[lane().mode]];
+  const context = { keyNotes:scaleNotes(lane().tonic % 12, scale), scaleName:scale.name };
   stop();
   if (picker.resumeBuilder) {
     const resume = picker.resumeBuilder;
     picker.resumeBuilder = null;
-    return resume();
+    return resume(context);
   }
   openChordEditor(builderChord(picker.chord), tuning, chord => commit(fromBuilderChord(chord)), {
-    keyNotes: scaleNotes(lane().tonic % 12, scale), scaleName: scale.name,
+    ...context,
     partName: `${lane().name} · Slot ${state.index+1}`, isNew: !item(),
     toggleTheme: switchMode,
     onPicker(resume) {
@@ -363,7 +365,7 @@ function toolAction(action, button) {
   stop();
   switch (action) {
     case "new": return newSong();
-    case "gallery": return customize(action);
+    case "song": return editSong();
     case "midi": return downloadMidi([renderClip(lane(), true).midi], lane().name);
     case "clips": return saveClips();
     case "open": case "import-midi": return loadFile(action === "import-midi");
@@ -400,8 +402,21 @@ function switchMode() {
   applyAppearance({ appearance:view }, false);
 }
 
-function customize(mode) {
-  songDialog(mode, state.book, applyAppearance);
+function editSong() {
+  songDialog("edit", state.book, (song, scale) => {
+    if (scale.tonic === lane().tonic && scale.mode === lane().mode) return applyAppearance(song);
+    edit(row => {
+      Object.assign(state.book, song);
+      Object.assign(row, scale);
+      state.degree = 0;
+      state.exploreRoot = null;
+      if (state.picker) {
+        state.picker.scale = state.engine.modeView(row, row.tonic).inScale;
+        state.picker.chord = { ...state.picker.chord, inKey:undefined };
+        state.picker.offset = 0;
+      }
+    }, { keepDraft:true });
+  });
 }
 
 function goTo(page) {
@@ -459,18 +474,14 @@ function action(button) {
   switch (act) {
     case "undo": return undo();
     case "play": return playLane(state.book.sketches[index], index);
-    case "more": return show(more(state.book));
+    case "more": return show(more());
     case "new": return newSong();
-    case "views": return show(allViews());
+    case "views": return show(allViews(state.sketchPads));
+    case "pads":
+      state.sketchPads = !state.sketchPads;
+      return state.page === "sketch" && !state.picker ? draw() : goTo("sketch");
     case "export": return show(exportMenu(state.book));
-    case "themes": case "gallery": return customize(act);
-    case "light": return switchMode();
-    case "random-title": return applyAppearance({ title:randomTitle(state.book.title) });
-    case "random-banner": {
-      const view = appearance(state.book.appearance);
-      view.scene = cycleScene(view.scene, 1 + Math.floor(Math.random() * (view.scene < 31 ? 30 : 7)));
-      return applyAppearance({ appearance:view });
-    }
+    case "song": return editSong();
     case "open-builder": startPicker(state); draw(); return openBuilder();
     case "save": return downloadJSON(state.book);
     case "midi": return downloadMidi([renderClip(lane(), true).midi], lane().name);
@@ -512,8 +523,6 @@ function change(input) {
     case "bpm": case "meter":
       if (!input.value || !input.validity.valid) return draw();
       return edit(() => { state.book[field] = n; }, { keepDraft:true });
-    case "title": return edit(() => { state.book.title = input.value.trim() || "Crest sketchbook"; });
-    case "root": return edit(row => { row.tonic += n - row.tonic % 12; state.degree = 0; });
     case "octave": return edit(row => { row.tonic = (n+1)*12 + row.tonic%12; });
     case "lane": target(n); persist(); return draw();
     case "length":
@@ -521,7 +530,6 @@ function change(input) {
       if (item()) edit(() => { item().quarterBars = n; });
       return;
     case "recipe": state.recipe = n; return draw();
-    case "mode": return edit(row => { row.mode = n; });
     case "speed": case "swing": return edit(row => { row[field] = n; }, { keepDraft:true });
   }
 }

@@ -51,7 +51,7 @@ void Editor::controls() {
     nowPlaying.setComponentID("preview-chord");
     nowPlaying.setName("Now playing");
     labelStyle(nowPlaying, 19, look.accent, true);
-    for (auto *box : {&root, &mode, &meter, &length})
+    for (auto *box : {&meter, &length})
         addAndMakeVisible(*box);
     for (auto *b : {&play, &stop, &clone, &undo, &add, &rest, &remove, &earlier, &later, &openGuitar,
                     &writeGuitar, &openMotion, &writeMidi})
@@ -64,14 +64,8 @@ void Editor::controls() {
     bankButton.onClick = [this] { browseBank(book.active); };
     bankButton.setComponentID("browse-performances");
     bankButton.setTooltip("Browse performance shapes and audition them on this lane");
-    for (int n = 0; n < 12; ++n)
-        root.addItem(harmony::noteName(n), n + 1);
-    for (auto &m : modes())
-        mode.addItem(m.name, int(m.mode) + 1);
     for (int i = 0; i < int(lengths.size()); ++i)
         length.addItem(String(lengths[i] * 0.25) + (lengths[i] == 4 ? " bar" : " bars"), lengths[i]);
-    root.setTooltip("Scale root. Saved chords keep their pitches.");
-    mode.setTooltip("Scale for degree pads and new chords");
     studio::primary(add);
     drag.setTooltip("Drag this button into Live. Save MIDI is the file-based equivalent.");
     clone.onClick = [this] { duplicateSketch(); };
@@ -123,10 +117,6 @@ void Editor::sketchControls() {
         };
         slots[i].onDrop = [this, i](const auto &chord) { dropChord(book.active, i, chord); };
     }
-    root.onChange = mode.onChange = [this] {
-        setPaletteScale({(scaleOct.getSelectedId() + 2) * 12 + root.getSelectedId() - 1,
-                         static_cast<harmony::Mode>(mode.getSelectedId() - 1)});
-    };
     length.onChange = [this] {
         if (slot < int(sketch().slots.size())) {
             sketch().slots[slot].quarterBars = length.getSelectedId();
@@ -201,6 +191,7 @@ bool Editor::save(Change change, bool undoable) {
     ++generation;
     if (change == Change::appearance) {
         refreshTheme();
+        resized();
         undo.setEnabled(undoBook.has_value());
         grid.update(book, slot);
         repaint();
@@ -304,8 +295,6 @@ void Editor::refresh() {
     refreshTheme();
     refreshSlots();
     bankButton.setButtonText("Perform: " + assignedPerformanceName(sketch()));
-    root.setSelectedId(sketch().scale.tonic % 12 + 1, dontSendNotification);
-    mode.setSelectedId(int(sketch().scale.mode) + 1, dontSendNotification);
     bpm.setValue(book.bpm, dontSendNotification);
     host.setToggleState(book.hostTempo, dontSendNotification);
     host.setButtonText(book.hostTempo ? String::fromUTF8("Host BPM · ") + String(roundToInt(proc.tempo(book))) : "Host BPM");
@@ -354,7 +343,10 @@ void Editor::selectSlot(int index, bool sound) {
     } else {
         if (sound && slot < int(s.slots.size()) && !s.slots[slot].chord.pitches.empty())
             preview(candidate, book.active, slot);
-        message("Slot " + String(slot + 1) + ": pick a degree, audition a color, then " + add.getButtonText() + ".");
+        if (picker)
+            message("Slot " + String(slot + 1) + ": pick a degree, audition a color, then " + add.getButtonText() + ".");
+        else
+            message("Select a slot to edit, or + to add a chord.");
     }
 }
 void Editor::saveGuitarGrip(guitar::Grip grip) {

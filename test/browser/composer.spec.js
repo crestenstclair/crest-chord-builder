@@ -116,6 +116,54 @@ test("New song previews are reversible and MIDI matches the saved time signature
   expect(await download(page, "Save MIDI…")).toEqual(odd);
 });
 
+test("Song previews are isolated, and applying changes edits only the active lane's scale", async ({ page }) => {
+  await page.goto("composer/");
+  const press = name => page.getByRole("button", { name, exact:true }).click();
+  const dialog = page.getByRole("dialog", { name:"Song", exact:true });
+  const choose = name => dialog.getByRole("radio", { name, exact:true }).check();
+  await addChord(page);
+  await press("Copy to empty");
+  const original = JSON.parse(await download(page, "Save JSON"));
+  expect(original.active).toBe(1);
+  const midi = await download(page, "Save MIDI…");
+  await page.locator(".session").getByRole("img").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("region", { name:"Chord pads" })).toHaveCount(0);
+  await press("Edit song");
+  await expect(dialog.getByRole("group", { name:/Key · Sketch 2/ })).toBeVisible();
+  await choose("C");
+  await press("Random title");
+  await press("Random banner");
+  await press("Light");
+  await press("Cancel");
+  expect(JSON.parse(await download(page, "Save JSON"))).toEqual(original);
+  await press("Edit song");
+  await dialog.getByLabel("Song name").fill("Low water");
+  await choose("F");
+  await choose("Dorian");
+  await choose("2");
+  await press("Themes");
+  await press("Nord");
+  await press("Banners");
+  await press("Whiteout");
+  await press("Apply");
+  const expected = structuredClone(original);
+  expected.title = "Low water";
+  expected.appearance = { theme:4, light:false, scene:expect.any(Number) };
+  Object.assign(expected.sketches[1], { tonic:41, mode:1 });
+  expect(JSON.parse(await download(page, "Save JSON"))).toEqual(expected);
+  expect(await download(page, "Save MIDI…")).toEqual(midi);
+  await press("Views");
+  await press("Show chord pads");
+  await expect(page.getByRole("region", { name:"Chord pads" }).getByRole("button").first()).toContainText("Fm");
+  await press("Views");
+  await press("Hide chord pads");
+  await press("Edit song");
+  await press("Apply");
+  await press("Undo edit");
+  expect(JSON.parse(await download(page, "Save JSON"))).toEqual(original);
+});
+
 test("theme and artwork previews preserve the current chord draft and exported music", async ({ page }) => {
   await page.goto("composer/");
   const press = name => page.getByRole("button", { name, exact: true }).click();
@@ -124,12 +172,14 @@ test("theme and artwork previews preserve the current chord draft and exported m
   await press("Sketch 1, slot 1: Am");
   await page.getByRole("button", { name: /^Am7 / }).click();
   await press("Inv +");
+  await press("Edit song");
   await press("Themes");
   await press("Nord");
   await press("Apply");
   await expect(page.locator("#selection b")).toContainText("Am7/C");
   await expect(page.getByRole("img", { name: "Fjord Light" })).toBeVisible();
-  await press("Title and banner");
+  await press("Edit song");
+  await press("Banners");
   await press("Whiteout");
   await press("Apply");
   await expect(page.locator("#selection b")).toContainText("Am7/C");
@@ -150,8 +200,12 @@ test("slot editor switches between independent picker and builder drafts without
   await dialog.getByPlaceholder("Chord label").fill("My chord");
   await dialog.getByRole("button", { name:"Chord picker" }).click();
   await expect(page.locator("#selection b")).toContainText("Am7/C");
+  await press("Edit song");
+  await dialog.getByRole("radio", { name:"Dorian" }).check();
+  await press("Apply");
   await press("Chord builder");
   await expect(dialog.getByPlaceholder("Chord label")).toHaveValue("My chord");
+  await expect(dialog.locator(".editor-scale-context")).toContainText("Dorian");
   await dialog.getByRole("button", { name:"Chord picker" }).click();
   await press("Back to Sketch");
   expect(JSON.parse(await download(page, "Save JSON")).sketches[0].slots).toEqual([]);
@@ -265,7 +319,10 @@ test("the picker groups chords by the active scale before paging, including sear
   expect(labels).toContain("Outside scale");
   expect(labels).toEqual([...labels].sort());
 
-  await page.getByRole("combobox", { name: "Scale", exact: true }).selectOption({ label: "Major" });
+  await page.getByRole("button", { name:"Edit song" }).click();
+  await page.getByRole("radio", { name:"Major", exact:true }).check();
+  await page.getByRole("button", { name:"Apply", exact:true }).click();
+  await page.getByRole("button", { name:"Back to Sketch" }).click();
   await open();
   await expect(choices.getByRole("button").first()).toHaveAccessibleName(/^A .*In scale/);
   await expect(choices.getByRole("button", { name: /^Am .*Outside scale/ }).locator(".foreign-note")).toHaveText("C4");

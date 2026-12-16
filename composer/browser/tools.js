@@ -5,10 +5,9 @@ import { icon } from "./appearance.js";
 
 const heading = name => `<div class="row"><h2>${esc(name)}</h2>${btn("close","Back",'class="end"')}</div>`;
 
-export function more(book) {
+export function more() {
   return `${heading("Sketchbook")}
-    <label>Sketchbook name<input maxlength="120" data-field="title" value="${esc(book.title)}"></label>
-    <div class="row">${btn("open", "Open JSON…")}${btn("save", "Save JSON")}${btn("new", "New song", 'class="primary"')}${btn("gallery","Title & banner")}</div>
+    <div class="row">${btn("open", "Open JSON…")}${btn("save", "Save JSON")}${btn("new", "New song", 'class="primary"')}${btn("song","Edit song")}</div>
     <h3>Load Parts Zoo study into this lane</h3>
     <div class="row">${btn("opening", "Misty forest · opening")}${btn("ending", "Misty forest · ending")}</div>
     <h3>Exchange</h3>
@@ -31,16 +30,16 @@ function viewGroup([name, glyph, entries]) {
     btn(act, `${label}${icon("chevron_right")}`, "data-route")).join("")}</section>`;
 }
 
-export function allViews() {
+export function allViews(showPads) {
   const groups = [
     ["Harmony", "piano", [["sketch","Sketch"],["picker","Chord picker"],["Discover","Discover"],
       ["Voicings","Voicings"],["Substitutions","Substitutions"],["open-builder","Chord builder"]]],
     ["Compose", "graphic_eq", [["performance","Performances"],
-      ["import-midi","Import performance"],["lane-settings","Lane settings"],["export","Export MIDI"]]],
+      ["import-midi","Import performance"],["lane-settings","Lane settings"],["export","Export MIDI"],
+      ["pads",showPads ? "Hide chord pads" : "Show chord pads"]]],
     ["Guitar & session", "library_music", [["guitar","Guitar chords"],["play-guitar","Play guitar"],
       ["export-guitar","Save guitar parts…"],["more","Sketchbook files"],["open","Open JSON…"]]],
-    ["Songwriting", "menu_book", [["new","New song"],["cards","Songwriting cards"],
-      ["gallery","Title & banner"],["themes","Color themes"],["light","Switch light / dark"]]],
+    ["Songwriting", "menu_book", [["new","New song"],["song","Edit song"],["cards","Songwriting cards"]]],
   ];
   return `${heading("All views")}<div class="view-index">${groups.map(viewGroup).join("")}</div>`;
 }

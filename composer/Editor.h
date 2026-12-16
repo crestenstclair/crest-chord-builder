@@ -123,10 +123,10 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     std::optional<Appearance> currentLook;
     SongDialog song;
     ViewIndex viewIndex;
-    juce::TextButton views{"Views"}, themes{"Themes"}, light{"Light"}, newSong{"New song"},
-        randomTitle{"Title"}, randomBanner{"Banner"}, gallery{"Gallery"};
+    juce::TextButton views{"Views"}, newSong{"New song"}, editSong{"Edit song"};
+    bool sketchPads = false;
     juce::Label position;
-    juce::Rectangle<int> session, artwork, footer;
+    juce::Rectangle<int> session, songTitle, artwork, footer;
     juce::TooltipWindow tips{this, 500};
     float workspaceZoom = 1.f;
     juce::Rectangle<int> sectionB, sectionC, pageHeading, selectionBar, slotModes;
@@ -148,7 +148,7 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
         keysView{"Keys"}, guitarView{"Guitar"};
     juce::ToggleButton perform{"Enable performance"}, keyLock{"Keys lock"}, voiceGroup{"Voice grouping"};
     bool picker = false;
-    juce::ComboBox root, mode, meter, length;
+    juce::ComboBox meter, length;
     juce::Label title, summary, status, detail, nowPlaying;
     juce::Slider bpm;
     juce::ToggleButton host{"Host BPM"};

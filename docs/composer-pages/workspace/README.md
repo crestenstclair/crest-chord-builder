@@ -2,7 +2,7 @@
 
 These are captures of the built JUCE editor. The [terminal workspace in Figma](https://www.figma.com/design/E5NKIADXhokkjiM1rmT1tq/?node-id=3-2) is the design reference.
 
-[All views](all-views.png) · [New song](new-song.png) · [Light mode](empty-song-daybreak.png) · [Color themes](color-themes.png) · [Banner gallery](banner-gallery.png)
+[All views](all-views.png) · [New song](new-song.png) · [Edit song](song.png) · [Light mode](empty-song-daybreak.png) · [Color themes](color-themes.png) · [Banner gallery](banner-gallery.png)
 
 | Write | Voice | Play |
 | --- | --- | --- |

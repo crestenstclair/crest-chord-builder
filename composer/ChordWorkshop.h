@@ -9,6 +9,7 @@ class ChordWorkshop final : public juce::Component {
     ChordWorkshop();
     void open(harmony::Scale, const harmony::Chord &, std::optional<guitar::Grip>, juce::String lane, int slot,
               bool replacing);
+    void setScale(harmony::Scale s) { scale = s; refresh(false); }
     std::function<void()> onBack;
     std::function<void(const harmony::Chord &)> onPreview;
     std::function<void(const harmony::Chord &, std::optional<guitar::Grip>)> onApply;
