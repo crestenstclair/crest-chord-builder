@@ -9,7 +9,7 @@ namespace crest {
 class Audition {
   public:
     struct Cursor { uint32_t preview = 0; int slot = -1; };
-    uint32_t submit(const composer::PerformanceRender &);
+    uint32_t submit(const composer::PerformanceRender &, bool sample = false);
     Cursor cursor() const { return published.load(std::memory_order_relaxed); }
     double seconds() const { return position.load(std::memory_order_relaxed); }
     void stop();
@@ -29,6 +29,7 @@ class Audition {
         std::vector<double> boundaries; // seconds, including the end of the last slot
         uint32_t id = 0;
         int channel = 1;
+        double start = 0;
     };
     uint32_t post(Sequence);
     void silence(juce::MidiBuffer &);

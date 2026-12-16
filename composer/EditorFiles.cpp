@@ -91,21 +91,10 @@ void Editor::sendSketchClips() {
 }
 void Editor::importMotion() {
     chooseFile("Choose a MIDI performance template", "*.mid;*.midi", false, {},
-                [this](const File &file) { applyMotion(book.active, {file.getFileNameWithoutExtension(), {}, {}, file}, false); });
+                [this](const File &file) { applyMotion(book.active, {file.getFileNameWithoutExtension(), {}, {}, file}); });
 }
-void Editor::applyMotion(int lane, const BankMotion &motion, bool demo) {
-    auto bytes = motion.bytes();
-    if (demo && motion.isBand()) {
-        startPreview(composer::previewBandMidi(bytes, motion.drums()), {motion.name});
-        return;
-    }
-    auto applied = book.sketches[lane];
-    applied.templateMidi = std::move(bytes);
-    applied.midiDrums = motion.drums();
-    applied.midiPath = motion.bandPath();
-    applied.templateName = motion.name;
-    applied.performance = "import";
-    usePerformance(lane, std::move(applied), demo);
+void Editor::applyMotion(int lane, const BankMotion &motion) {
+    usePerformance(lane, motion.assignedTo(book.sketches[lane]));
 }
 Sketch Editor::performancePreview(int lane, const Sketch &source) const {
     auto playable = source;
@@ -118,26 +107,23 @@ Sketch Editor::performancePreview(int lane, const Sketch &source) const {
     }
     return playable;
 }
-void Editor::usePerformance(int lane, Sketch applied, bool demo) {
+void Editor::usePerformance(int lane, Sketch applied) {
     applied.perform = true;
-    const auto playable = demo ? performancePreview(lane, applied) : applied;
-    const auto preview = render(playable, proc.tempo(book), book.meter);
-    if (!demo) {
-        const bool switchLane = lane != book.active;
-        if (switchLane && applied.slots.empty()) applied.scale = sketch().scale;
-        book.active = lane;
-        sketch() = std::move(applied);
-        if (!save()) return;
-        if (switchLane) {
-            degree = 1;
-            selectSlot(0, false);
-        }
-        closeBank();
+    const auto preview = render(applied, proc.tempo(book), book.meter);
+    const bool switchLane = lane != book.active;
+    if (switchLane && applied.slots.empty()) applied.scale = sketch().scale;
+    book.active = lane;
+    sketch() = std::move(applied);
+    if (!save()) return;
+    if (switchLane) {
+        degree = 1;
+        selectSlot(0, false);
     }
-    if (!preview.notes.empty() && (demo || playable.performance != "block")) startLanePreview(preview, playable, lane);
+    closeBank();
+    if (!preview.notes.empty() && sketch().performance != "block") startLanePreview(preview, sketch(), lane);
     else proc.audition.stop();
-    message((demo ? "Audition: " : "Assigned: ") + performanceName(playable) + "  /  " + playable.name +
-            (!demo && !playable.hasContent() ? ". Add a chord to hear it." : ""));
+    message("Assigned: " + performanceName(sketch()) + "  /  " + sketch().name +
+            (!sketch().hasContent() ? ". Add a chord to hear it." : ""));
 }
 void Editor::browseBank(int lane) {
     proc.audition.stop();
@@ -155,19 +141,26 @@ void Editor::browseBank(int lane) {
         browser = std::make_unique<BankBrowser>(std::move(bank));
         addChildComponent(*browser);
         browser->onClose = [this] { closeBank(); };
+        browser->onStop = stop.onClick;
     }
-    browser->onMotion = [this, lane](const BankMotion &m, bool demo) {
+    browser->onPreview = [this, lane](motion::Preview &part, bool sample) {
+        if (!part.original) part.clip.bpm = proc.tempo(book);
+        startPreview(part.clip, part.names, part.original ? -1 : lane, 0, sample);
+        message((sample ? "Short preview  /  " : "Full preview  /  ") + book.sketches[lane].name);
+        return previewId;
+    };
+    browser->onMotion = [this, lane](const BankMotion &m) {
         try {
-            applyMotion(lane, m, demo);
+            applyMotion(lane, m);
         } catch (const std::exception &e) {
             message(e.what());
         }
     };
-    browser->onPreset = [this, lane](const std::string &id, bool demo) {
+    browser->onPreset = [this, lane](const std::string &id) {
         try {
             auto applied = book.sketches[lane];
             applied.performance = id;
-            usePerformance(lane, std::move(applied), demo);
+            usePerformance(lane, std::move(applied));
         } catch (const std::exception &e) {
             message(e.what());
         }

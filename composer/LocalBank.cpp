@@ -105,6 +105,15 @@ std::vector<uint8_t> BankMotion::bytes() const {
     auto *begin = static_cast<const uint8_t *>(source.getData());
     return {begin, begin + source.getSize()};
 }
+Sketch BankMotion::assignedTo(Sketch lane) const {
+    lane.performance = "import";
+    lane.perform = true;
+    lane.templateMidi = bytes();
+    lane.templateName = name;
+    lane.midiDrums = drums();
+    lane.midiPath = bandPath();
+    return lane;
+}
 File BankMotion::dragFile() const {
     if (embedded.isEmpty()) return midi;
     const auto folder = File::getSpecialLocation(File::tempDirectory).getChildFile("Crest Composer MIDI");
@@ -159,6 +168,14 @@ BankMotion bandTrack(const File &folder, const File &file) {
 LocalBank LocalBank::library() {
     static const LocalBank bundled = bundledBank();
     return bundled;
+}
+std::vector<uint8_t> LocalBank::matchingGuitar(const BankMotion &track) const {
+    if (!track.isBand() || track.embedded.isEmpty() || track.path.isEmpty() || track.group == "Guitar") return {};
+    auto path = track.path;
+    path.set(path.size() - 1, "Guitar");
+    for (const auto &m : motions)
+        if (!m.embedded.isEmpty() && m.isBand() && m.group == "Guitar" && m.path == path) return m.bytes();
+    return {};
 }
 void LocalBank::addLocal(const LocalBank &local) {
     std::set<String> known;

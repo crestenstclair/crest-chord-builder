@@ -210,9 +210,9 @@ void Editor::timerCallback() {
     keyboard.setSounding(lit);
     updatePreviewDisplay();
 }
-void Editor::startPreview(const composer::PerformanceRender &played, StringArray names, int lane, int firstSlot) {
+void Editor::startPreview(const composer::PerformanceRender &played, StringArray names, int lane, int firstSlot, bool sample) {
     jassert(played.slotStarts.size() == size_t(names.size()));
-    previewId = proc.audition.submit(played);
+    previewId = proc.audition.submit(played, sample);
     previewBpm = played.bpm;
     previewMeter = played.beatsPerBar;
     previewNames = std::move(names);
@@ -230,6 +230,7 @@ void Editor::startLanePreview(const composer::PerformanceRender &played, const S
 }
 void Editor::updatePreviewDisplay() {
     const auto cursor = proc.audition.cursor();
+    if (browser && browser->isVisible()) browser->updatePlayback(cursor.preview, cursor.slot, proc.audition.seconds());
     const bool showing = cursor.preview == previewId && isPositiveAndBelow(cursor.slot, previewNames.size());
     const String name = showing ? previewNames[cursor.slot] : String{};
     const auto meterInfo = composer::timeSignature(previewMeter);

@@ -257,6 +257,8 @@ test("performance rolls preview without editing; only Apply assigns the selected
   await dialog.getByRole("searchbox").fill("prism");
   await dialog.getByRole("button", {name:/Prism/}).click();
   await expect(shape).not.toHaveAttribute("d", block);
+  await expect(dialog.locator(".roll-chords .playing")).toHaveText("Am");
+  await expect(dialog.locator(".preview-label")).toContainText("Reference chord");
   await expect(dialog.locator(".roll i")).toBeVisible();
   await page.keyboard.press("Escape");
   expect(await download(page, "Save JSON")).toEqual(original);
@@ -293,6 +295,43 @@ test("performance rolls preview without editing; only Apply assigns the selected
   await expect(dialog.getByRole("button", {name:/Accento/})).toHaveAttribute("aria-pressed","true");
 });
 
+test("row samples skip a lead-in and stop in three seconds; the roll plays every written slot", async ({page}) => {
+  await page.goto("composer/");
+  await page.getByRole("button", {name:/^Perform /}).waitFor();
+  await page.evaluate(async () => {
+    const {newBook, storageKey, rest} = await import("./book.js");
+    const book = newBook();
+    book.bpm = 120;
+    book.sketches[0].slots = [
+      {...rest(), quarterBars:2},
+      {name:"Am9", root:57, pitches:[57,60,64,67,71], quarterBars:4},
+      {name:"F/A", root:53, pitches:[57,60,65], quarterBars:4},
+      {name:"G7", root:55, pitches:[55,59,62,65], quarterBars:4},
+    ];
+    localStorage.setItem(storageKey, JSON.stringify(book));
+  });
+  await page.reload();
+  const original = await download(page, "Save JSON");
+  await page.getByRole("button", {name:/^Perform /}).click();
+  const dialog = page.locator("#performances");
+  const labels = dialog.locator(".roll-chords span");
+  const playing = dialog.locator(".roll-chords .playing");
+  await expect(labels).toHaveText(["Rest", "Am9", "F/A", "G7"]);
+  await dialog.getByRole("button", {name:/Prism/}).click();
+  await expect(playing).toHaveText("Am9");
+  await expect(playing).toHaveText("F/A");
+  await expect(playing).toHaveCount(0, {timeout:2000});
+  await dialog.locator("#current-roll").click();
+  await expect(playing).toHaveText("Rest");
+  await expect(playing).toHaveText("Am9");
+  await expect(playing).toHaveText("F/A");
+  await expect(playing).toHaveText("G7");
+  await dialog.getByRole("button", {name:"Stop"}).click();
+  await expect(playing).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  expect(await download(page, "Save JSON")).toEqual(original);
+});
+
 test("bundled transcriptions are available without imports and reopen on the same song part", async ({ page }) => {
   await page.goto("composer/");
   await addChord(page);
@@ -323,7 +362,14 @@ test("Never Meant auditions and exports the original guitar line without a refer
   await browseFolders(dialog, "American Football", "Never Meant", "02 Opening theme");
   await dialog.getByRole("button", {name:/02 Opening theme - Clean electric guitar/}).click();
   await expect(dialog.locator(".preview-label")).toContainText("143.42 BPM");
+  await expect(dialog.locator(".preview-label")).toContainText("Estimated chords");
+  const chords = await dialog.locator(".roll-chords span").allTextContents();
+  expect(chords.length).toBeGreaterThan(1);
+  await expect(dialog.locator(".roll-chords .playing")).toHaveText(chords[0]);
   expect((await dialog.locator("#current-roll path").last().getAttribute("d")).match(/M/g)).toHaveLength(222);
+  await dialog.getByRole("button", {name:/02 Opening theme - Drums/}).click();
+  await expect(dialog.locator(".roll-chords span")).toHaveText(chords);
+  await dialog.getByRole("button", {name:/02 Opening theme - Clean electric guitar/}).click();
   await dialog.getByRole("button", {name:"Apply to Sketch 1"}).click();
   await page.reload();
   const midi = await download(page, "Save MIDI…");

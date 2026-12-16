@@ -8,17 +8,24 @@ uint32_t Audition::post(Sequence clip) {
     pending = true;
     return serial;
 }
-uint32_t Audition::submit(const composer::PerformanceRender &clip) {
+uint32_t Audition::submit(const composer::PerformanceRender &clip, bool sample) {
     const double secondsPerTick = 60.0 / (clip.bpm * composer::performancePPQ);
     Sequence sequence;
     sequence.channel = clip.drums ? 10 : 1;
-    for (int tick : clip.slotStarts) sequence.boundaries.push_back(tick * secondsPerTick);
-    sequence.boundaries.push_back(clip.totalTicks * secondsPerTick);
+    // A quick listen starts on the first attack. Retain absolute times and
+    // earlier slot boundaries so the full roll still highlights the right chord.
+    if (sample && !clip.notes.empty()) sequence.start = clip.notes.front().startTick * secondsPerTick;
+    double end = clip.totalTicks * secondsPerTick;
+    if (sample) end = std::min(end, sequence.start + 3.);
+    for (int tick : clip.slotStarts)
+        if (tick * secondsPerTick < end) sequence.boundaries.push_back(tick * secondsPerTick);
+    sequence.boundaries.push_back(end);
     auto &events = sequence.notes;
     events.reserve(2 * clip.notes.size());
     for (const auto &note : clip.notes) {
+        if (secondsPerTick * note.startTick >= end) break;
         events.push_back({secondsPerTick * note.startTick, note.pitch, note.velocity});
-        events.push_back({secondsPerTick * note.endTick, note.pitch, 0});
+        events.push_back({std::min(end, secondsPerTick * note.endTick), note.pitch, 0});
     }
     std::sort(events.begin(), events.end(), [](const auto &a, const auto &b) {
         return std::tie(a.seconds, a.velocity) < std::tie(b.seconds, b.velocity);
@@ -68,7 +75,7 @@ void Audition::process(int numSamples, juce::MidiBuffer &midi) {
     if (replaced) {
         silence(midi);
         soundingChannel = playing.channel;
-        elapsed = 0;
+        elapsed = std::llround(playing.start * rate);
         next = nextBoundary = 0;
         published.store(Cursor{}, std::memory_order_relaxed);
     }

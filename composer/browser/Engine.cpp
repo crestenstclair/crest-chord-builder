@@ -1,6 +1,7 @@
 #include "ColorRecipes.h"
 #include "GuitarGrip.h"
 #include "Performance.h"
+#include "PreviewHarmony.h"
 #include <emscripten/bind.h>
 #include <algorithm>
 #include <cmath>
@@ -148,9 +149,15 @@ val clipView(const PerformanceRender &clip) {
     return output;
 }
 
-val previewBand(val midi, bool drums) {
+val previewBand(val midi, bool drums, bool labelChords, val guitar) {
     try {
-        return clipView(previewBandMidi(vecFromJSArray<uint8_t>(midi), drums));
+        auto clip = previewBandMidi(vecFromJSArray<uint8_t>(midi), drums);
+        if (!labelChords) return clipView(clip);
+        const auto names = guitar.isUndefined() ? labelBandPreview(clip)
+                                               : labelBandPreview(clip, vecFromJSArray<uint8_t>(guitar));
+        auto output = clipView(clip);
+        output.set("chords", val::array(names));
+        return output;
     } catch (const std::exception &error) {
         auto output = val::object();
         output.set("error", std::string(error.what()));

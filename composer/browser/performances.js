@@ -63,8 +63,12 @@ function layout(lane) {
       </div>
     </div>
     <div class="performance-selection">
-      <div class="roll"><div id="current-roll"></div><i></i></div>
-      <div class="row"><strong></strong><button class="end" data-command="preview">${icon("play_arrow")}Audition</button>
+      <button class="roll" aria-label="Play full performance" aria-describedby="roll-chords" title="Play the full performance from the beginning">
+        <span class="roll-chords" id="roll-chords"></span><span id="current-roll"></span><i></i>
+      </button>
+      <div class="row"><button class="performance-name" aria-label="Play selected performance" aria-describedby="selected-pattern"
+          title="Play the full performance"><strong id="selected-pattern"></strong></button>
+        <button class="end" data-command="preview">${icon("play_arrow")}Play full</button>
         <button data-command="stop">Stop</button>
         <button data-command="apply" class="primary">Apply to ${esc(lane.name)}</button></div>
       <p role="status"></p>
@@ -74,13 +78,23 @@ function layout(lane) {
 function row(style, index, selected) {
   const detail = foldersFor(style, "All").join(" / ");
   const subtitle = style.path ? [...new Set([style.group, style.path[1] || style.path[0]])].filter(Boolean).join(" · ") : style.group;
-  return `<button data-index="${index}" aria-pressed="${selected}" title="${esc(detail)}">
+  return `<button data-index="${index}" aria-pressed="${selected}" title="3-second preview · ${esc(detail)}">
     <span class="thumbnail"></span><span>${esc(style.name)}</span><small>${esc(subtitle || style.family)}</small>
     ${icon("play_arrow")}</button>`;
 }
 
-function previewSelection(render, lane, index, reference, apply) {
+function chordStrip(clip, names) {
+  return names.map((name, i) => {
+    const duration = (clip.slotStarts[i+1] ?? clip.ticks) - clip.slotStarts[i];
+    return `<span style="flex-grow:${duration}" title="${esc(name)}">${esc(name)}</span>`;
+  }).join("");
+}
+
+function previewSelection(render, lane, index, slots, apply) {
   const status = find('[role="status"]');
+  const timeline = find(".roll"), chords = find(".roll-chords");
+  const reference = slots !== lane.slots;
+  const names = slots.map(s => s.pitches.length ? s.name : "Rest");
   let selected, clip;
   function select(style) {
     stop();
@@ -89,24 +103,29 @@ function previewSelection(render, lane, index, reference, apply) {
     find(".preview-label").textContent = lane.name;
     find(".performance-selection strong").textContent = style?.name ?? "";
     find("#current-roll").replaceChildren();
+    chords.replaceChildren();
+    chords.scrollLeft = 0;
     status.textContent = "";
     if (style) {
       try {
-        clip = render(style);
+        clip = render(style, true);
+        const original = bandPath(style);
+        const labels = original ? clip.chords : names;
+        if (labels?.length) chords.innerHTML = chordStrip(clip, labels);
         find("#current-roll").innerHTML = roll(clip);
-        find(".preview-label").textContent = bandPath(style)
-          ? `Original MIDI · ${+clip.bpm.toFixed(2)} BPM · Apply uses sketch tempo`
-          : lane.name + (reference ? " · Preview on a reference chord" : "");
+        find(".preview-label").textContent = original
+          ? `Original MIDI · ${+clip.bpm.toFixed(2)} BPM${labels?.length ? " · Estimated chords" : ""} · Apply uses sketch tempo`
+          : lane.name + (reference ? " · Reference chord" : "") + " · Click a row for a 3s preview";
       } catch (error) {
         status.textContent = error.message;
       }
     }
     find('[data-command="apply"]').disabled = !clip;
-    find('[data-command="preview"]').disabled = !clip?.events.length;
+    timeline.disabled = find(".performance-name").disabled = find('[data-command="preview"]').disabled = !clip?.events.length;
   }
 
-  function audition() {
-    if (clip?.events.length) play(clip, clip.bpm, reference || bandPath(selected) ? -1 : index, find(".roll i"));
+  function audition({ sample = false } = {}) {
+    if (clip?.events.length) play(clip, clip.bpm, reference || bandPath(selected) ? -1 : index, { roll:timeline, sample });
   }
 
   function commit() {
@@ -163,13 +182,21 @@ function resultList(render, selection) {
     button.setAttribute("aria-pressed", "true");
     selection.select(matches[button.dataset.index]);
     if (event.detail === 2) return selection.commit();
-    selection.audition();
+    selection.audition({sample:true});
   };
   return { show, disconnect:() => thumbnails.disconnect() };
 }
 
 const bandExamples = library.filter(s => s.path);
 const patterns = library.filter(s => !s.path);
+
+// Only the bundled instrument stems are known to be synchronized.
+function matchingGuitar(style, bundled) {
+  if (!style.id || !style.path?.length || style.group === "Guitar") return;
+  const folder = style.path.slice(0, -1);
+  return bundled.find(t => t.group === "Guitar" && t.path.length === style.path.length &&
+    folder.every((part, i) => t.path[i] === part))?.midi;
+}
 
 function matchesQuery(style, term) {
   return !term || [style.name, style.family, style.group, ...style.path ?? [], ...style.moods ?? [], ...style.genres ?? []]
@@ -268,9 +295,10 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
   const lane = book.sketches[index];
   const reference = !lane.slots.some(c => c.pitches.length);
   const slots = reference ? [slot(engine.palette(lane, 0)[0], 8)] : lane.slots;
-  const render = style => {
+  const render = (style, selected = false) => {
     if (!bandPath(style)) return renderClip({ ...lane, slots, ...settings(style) });
-    const clip = engine.previewBand(style.midi, !!style.drums);
+    const guitar = selected ? matchingGuitar(style, bundledBands) : undefined;
+    const clip = engine.previewBand(style.midi, !!style.drums, selected, guitar);
     if (clip.error) throw new Error(clip.error);
     return clip;
   };
@@ -289,11 +317,12 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
   if (imported && !match) builtins.push(imported);
   const saved = lane.performance === "import" ? match || imported : builtins.find(s => s.id === lane.performance);
   dialog.innerHTML = layout(lane);
-  const selection = previewSelection(render, lane, index, reference, apply);
+  const selection = previewSelection(render, lane, index, slots, apply);
   const browser = performanceList(render, selection, builtins, local, tracks, bundledBands);
   bindImports(engine, builtins, browser, selection);
   find('[data-command="apply"]').onclick = selection.commit;
-  find('[data-command="preview"]').onclick = selection.audition;
+  for (const control of dialog.querySelectorAll('.roll, .performance-name, [data-command="preview"]'))
+    control.onclick = () => selection.audition();
   find('[data-command="stop"]').onclick = stop;
   find('[data-command="close"]').onclick = () => dialog.close();
   dialog.onclose = () => {

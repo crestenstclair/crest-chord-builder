@@ -38,7 +38,7 @@ function sound(pitch, time, end, velocity) {
 
 // Audition kit keys with short synthesized hits rather than pitched chords.
 let noise;
-function drum(key, time, end, velocity) {
+function drum(key, time, end, velocity, cutoff = Infinity) {
   if (end <= context.currentTime) return;
   const kick = key === 35 || key === 36;
   const tom = [41, 43, 45, 47, 48, 50].includes(key);
@@ -69,7 +69,7 @@ function drum(key, time, end, velocity) {
     hit.connect(filter).connect(gain);
   }
   hit.start(time);
-  hit.stop(time + decay);
+  hit.stop(Math.min(time + decay, cutoff));
   sounding.add(hit);
   hit.onended = () => sounding.delete(hit);
 }
@@ -79,27 +79,39 @@ export function audition(pitches, strum = false) {
   pitches.forEach((pitch, i) => sound(pitch, time + (strum ? 0.04 * i : 0), time + 1.2, 88));
 }
 
-export function play(clip, bpm, lane, playhead) {
-  const time = start();
+export function play(clip, bpm, lane, { roll, sample = false } = {}) {
   const strike = clip.drums ? drum : sound;
   const seconds = 60 / (bpm * clip.ppq);
+  // Keep the roll on the full timeline, even when sampling a late first attack.
+  const from = sample && clip.events.length ? clip.events[0][0] : 0;
+  const until = sample ? Math.min(clip.ticks, from + 3 / seconds) : clip.ticks;
+  const time = start() - from * seconds;
+  const cutoff = time + until * seconds;
+  const playhead = roll?.querySelector("i");
+  const labels = roll?.querySelectorAll(".roll-chords span");
   const keys = [...document.querySelectorAll("[data-key]")];
   const cells = [...document.querySelectorAll(`[data-lane="${lane}"][data-slot]`)];
-  let next = 0, first = 0;
+  let next = 0, first = 0, previous = -1;
   document.body.classList.add("running");
   function schedule() {
     const horizon = (context.currentTime + 0.25 - time) / seconds;
-    while (next < clip.events.length && clip.events[next][0] <= horizon) {
+    while (next < clip.events.length && clip.events[next][0] < until && clip.events[next][0] <= horizon) {
       const [on, off, pitch, velocity] = clip.events[next++];
-      strike(pitch, time + on * seconds, time + off * seconds, velocity);
+      strike(pitch, time + on * seconds, Math.min(time + off * seconds, cutoff), velocity, cutoff);
     }
   }
   function update() {
-    const tick = (context.currentTime - time) / seconds;
-    if (tick >= clip.ticks) return stop();
-    if (playhead) playhead.style.left = `${100 * Math.max(0, tick) / clip.ticks}%`;
+    const tick = Math.max(from, (context.currentTime - time) / seconds);
+    if (tick >= until) return stop();
+    if (playhead) playhead.style.left = `${100 * tick / clip.ticks}%`;
     const current = clip.slotStarts.findLastIndex(t => t <= tick);
-    cells.forEach(el => el.classList.toggle("playing", Number(el.dataset.slot) === current));
+    if (current !== previous) {
+      cells.forEach(el => el.classList.toggle("playing", Number(el.dataset.slot) === current));
+      labels?.[previous]?.classList.remove("playing");
+      labels?.[current]?.classList.add("playing");
+      labels?.[current]?.scrollIntoView({block:"nearest", inline:"nearest"});
+      previous = current;
+    }
     while (first < next && clip.events[first][1] <= tick) first++;
     const notes = clip.events.slice(first, next).filter(([on, off]) => on <= tick && off > tick);
     keys.forEach(key => key.classList.toggle("playing", notes.some(n => n[2] === Number(key.dataset.key))));

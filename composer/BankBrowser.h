@@ -1,8 +1,7 @@
 #pragma once
 #include "MotionFilter.h"
 #include "MotionFolders.h"
-#include "MotionRoll.h"
-#include "Sketch.h"
+#include "MotionPreview.h"
 
 namespace crest {
 class BankBrowser final : public juce::Component, private juce::ListBoxModel {
@@ -10,8 +9,11 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     explicit BankBrowser(LocalBank);
     ~BankBrowser() override;
     std::function<void()> onClose;
-    std::function<void(const BankMotion &, bool previewOnly)> onMotion;
-    std::function<void(const std::string &, bool previewOnly)> onPreset;
+    std::function<void(const BankMotion &)> onMotion;
+    std::function<void(const std::string &)> onPreset;
+    std::function<uint32_t(motion::Preview &, bool sample)> onPreview;
+    std::function<void()> onStop;
+    void updatePlayback(uint32_t id, int slot, double seconds);
     void showMotions(const Sketch &playable, int meter);
     void resized() override;
     void paint(juce::Graphics &) override;
@@ -26,16 +28,16 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     void updateHeadings();
     juce::String emptyMessage() const;
     void toggleHeart(int row);
-    void use(int row, bool previewOnly);
+    void assign(int row);
+    void audition(bool sample);
+    void stopPlayback();
+    motion::Preview renderSelection(int row) const;
     int getNumRows() override { return int(matches.size()); }
     juce::String getNameForRow(int) override;
     void paintListBoxItem(int, juce::Graphics &, int, int, bool) override {}
     juce::Component *refreshComponentForRow(int, bool, juce::Component *) override;
-    void returnKeyPressed(int row) override { use(row, false); }
-    void selectedRowsChanged(int row) override {
-        favourite.setEnabled(juce::isPositiveAndBelow(row, getNumRows()) && !matches[size_t(row)].preset);
-        repaint();
-    }
+    void returnKeyPressed(int row) override { assign(row); }
+    void selectedRowsChanged(int row) override;
 
     LocalBank bank;
     motion::Catalogue catalogue;
@@ -43,7 +45,11 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     std::vector<composer::PerformanceInfo> presets;
     std::vector<motion::Roll> rolls;
     motion::Filter filter;
-    juce::String targetName;
+    Sketch destination;
+    int previewMeter = 4;
+    uint32_t playbackId = 0;
+    motion::PreviewRoll timeline;
+    motion::PreviewName selectionName;
     std::vector<motion::Result> matches;
     motion::Folders folders;
     juce::TextButton openBands{"Open Bands..."};
@@ -55,7 +61,7 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     std::array<juce::Label, 3> headers;
     std::array<juce::Rectangle<int>,3> wells;
     juce::TextButton favourite{juce::String::fromUTF8("♡ Favourite")};
-    juce::TextButton close{"Close"}, apply{"Use in sketch"}, preview{"Audition"};
+    juce::TextButton close{"Close"}, apply{"Use in sketch"}, preview{"Play full"}, stop{"Stop"};
     juce::TextButton block{"Block chords"};
 };
 } // namespace crest

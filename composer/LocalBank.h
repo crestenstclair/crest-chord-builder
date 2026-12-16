@@ -3,6 +3,7 @@
 #include <juce_core/juce_core.h>
 
 namespace crest {
+struct Sketch;
 struct BankMotion {
     juce::String name, family, group;
     juce::File midi;
@@ -14,6 +15,7 @@ struct BankMotion {
     bool drums() const { return isBand() && group.equalsIgnoreCase("Drums"); }
     juce::String bandPath() const { return isBand() && path.isEmpty() ? "." : path.joinIntoString("/"); }
     std::vector<uint8_t> bytes() const;
+    Sketch assignedTo(Sketch) const;
     juce::File dragFile() const;
 };
 struct BankSet {
@@ -27,6 +29,7 @@ struct LocalBank {
     std::vector<BankMotion> motions;
     std::vector<BankSet> progressions, colors;
     static LocalBank library();
+    std::vector<uint8_t> matchingGuitar(const BankMotion &) const;
     void addLocal(const LocalBank &);
     void loadBands(const juce::File &folder);
     static juce::File bandsPreference();

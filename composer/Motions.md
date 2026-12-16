@@ -10,13 +10,17 @@ Click **Perform** or the performance name on a sketch. **All** searches 8,665 pa
 
 Click **Library → Performances** to see all 233 patterns and expand its 13 subfolders. Click **Adagio** to narrow the list to its 21 patterns. Click the arrow beside any open folder to collapse it. **All folders** returns to the full collection. Search matches pattern names, folders and linked mood or genre tags within the selected branch.
 
-Click a pattern to audition it, then **Apply** or double-click to assign it. **Library** and **Built-in** use a temporary reference chord for empty lanes. The song retains the chosen MIDI even on another device. Choose **Block chords** to reset the lane.
+Click a result to hear up to three seconds from its first note. Click the large piano roll below the results, the selected name, or **Play full** to start at the beginning, including any leading silence. Click another result to switch immediately, or **Stop** to end playback.
+
+The strip above the notes shows each chord and rest in order and highlights the current one. **Library** and **Built-in** use a temporary reference chord for empty lanes. Choose **Apply** or double-click a result to assign it. The song retains the chosen MIDI even on another device. Choose **Block chords** to reset the lane.
 
 ## Bands
 
 Choose **Perform → Bands** to browse the built-in transcriptions. There are 7,278 instrument tracks across 2,237 parts from 176 recordings and two excerpts, plus 16 Glass Harbor examples. Select a song, numbered part and bar range, then switch instruments to find the matching bass, drums, guitar and other tracks. **Other** includes vocals. Guitar labels marked **(mixed)** identify the instrument inferred for a mixed stem.
 
-Click a **Bands** track to hear the whole part at its original tempo. Try **American Football → Never Meant → 02 Opening theme → Guitar** for the opening riff. **01 Intro** contains the pre-roll and count-in.
+Both preview lengths play the original notes at the recording's tempo. Try **American Football → Never Meant → 02 Opening theme → Guitar** for the opening riff. **01 Intro** contains the pre-roll and count-in.
+
+**Estimated chords** are inferred from the MIDI when possible. Synchronized instruments in the bundled library share the guitar part's chord labels. Only the selected instrument plays. Estimates are for listening and never change the song or export.
 
 **Apply** keeps the original pitches at the sketch tempo. Apply matching instruments to empty lanes to play or export the whole part with a shared start and loop length. On a lane with chords, the slots set the length and rests mute the part. Chord changes do not retune or restart the notes. Drag a result from the plug-in to a DAW for the original MIDI file.
 
@@ -50,4 +54,4 @@ The web app can also open an indexed folder containing `index.json` and `motions
 
 In the VST3, drag a MIDI pattern to a DAW track for its original notes. Click its heart to save a favourite in `motion-favourites.txt` independently of song state. **Moods** and **Genres** use the 754 patterns with linked tags. **No linked tag** covers the other 581. **Expressions** and **Articulations** remain available as alternate views.
 
-`BankBrowser::showMotions(playable, meter)` prepares the browser. `onMotion` receives a MIDI record and `onPreset` a stable built-in ID; the boolean distinguishes preview from application. `onClose` dismisses the browser. GUI automation can use `bank.search`, `bank.categories`, `bank.folders`, `bank.items` and `bank.heart`.
+`BankBrowser::showMotions(playable, meter)` prepares the browser. `onPreview` starts a sample or full playback, `onStop` stops it and `onClose` dismisses the browser. For assignments, `onMotion` receives a MIDI record and `onPreset` a stable built-in ID. GUI automation can use `bank.search`, `bank.categories`, `bank.folders`, `bank.items`, `bank.heart`, `bank.roll`, `bank.selection` and `bank.stop`.

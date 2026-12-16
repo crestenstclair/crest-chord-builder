@@ -64,7 +64,8 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void moveSlot(int);
     void duplicateSketch();
     void preview(const harmony::Chord &, int lane = -1, int column = -1);
-    void startPreview(const composer::PerformanceRender &, juce::StringArray chordNames, int lane = -1, int firstSlot = 0);
+    void startPreview(const composer::PerformanceRender &, juce::StringArray chordNames, int lane = -1,
+                      int firstSlot = 0, bool sample = false);
     void startLanePreview(const composer::PerformanceRender &, const Sketch &, int lane);
     void updatePreviewDisplay();
     void playSketch();
@@ -81,8 +82,8 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void exportGuitarSheet(int firstFret, guitar::LabelMode);
     void browseBank(int lane);
     void closeBank();
-    void applyMotion(int lane, const BankMotion &, bool preview);
-    void usePerformance(int lane, Sketch, bool preview);
+    void applyMotion(int lane, const BankMotion &);
+    void usePerformance(int lane, Sketch);
     Sketch performancePreview(int lane, const Sketch &) const;
     void pageControls();
     void workspaceControls();

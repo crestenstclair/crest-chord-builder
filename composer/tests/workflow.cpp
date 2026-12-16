@@ -103,6 +103,18 @@ void testPreviewIndicator(const String &gallery) {
     process(600 * 50); checkDisplay(-1,{});
     pressId(*editor, "sketch-3-play"); process(64); checkDisplay(1,"Am9");
     press(*editor, "Stop"); process(64); checkDisplay(-1,{});
+    const auto before = encode(p.snapshot().first);
+    pressId(*editor, "sketch-3-performance");
+    auto *roll = dynamic_cast<motion::PreviewRoll *>(visibleId(*editor, "bank.roll"));
+    require(roll && roll->isEnabled() && roll->selection.names == StringArray{"Am9", "Rest", "F/A"},
+            "Browser roll lost an inversion or a rest");
+    roll->onClick();
+    process(420 * 50); checkDisplay(1,"Am9");
+    process(1); checkDisplay(2,"Rest");
+    process(420 * 50); checkDisplay(3,"F/A");
+    capturePage(*editor, gallery, "performance-playing");
+    pressId(*editor, "bank.stop"); process(64); checkDisplay(-1,{});
+    require(encode(p.snapshot().first) == before, "Playing the full roll assigned a pattern");
 }
 TextButton *matchingPad(Component &parent, const String &symbol) {
     for (auto *child : parent.getChildren())
@@ -288,6 +300,20 @@ void testMidiHandoff() {
         }
     }
     require(played == exported, "preview MIDI and saved MIDI differ");
+    // Row samples skip the lead-in, stop held notes at 3 s, and omit later attacks.
+    const auto longClip = composer::renderPerformance({{{},4}, {{60},8}, {{65},4}}, "block", 120, 4);
+    audio.submit(longClip, true);
+    audio.process(144000, midi);
+    require(midi.getNumEvents() == 1 && (*midi.begin()).samplePosition == 0 && (*midi.begin()).getMessage().isNoteOn()
+            && audio.cursor().slot == 1, "Short preview did not start on the first attack");
+    audio.process(144000, midi);
+    require(midi.getNumEvents() == 1 && (*midi.begin()).samplePosition == 0 && (*midi.begin()).getMessage().isNoteOff()
+            && !audio.sounding(60) && !audio.cursor().preview, "Short preview leaked notes past three seconds");
+    audio.submit(longClip);
+    audio.process(96000, midi);
+    require(midi.isEmpty() && audio.cursor().slot == 0, "Full playback skipped the leading rest");
+    audio.process(192001, midi);
+    require(audio.sounding(65) && audio.cursor().slot == 2, "Full playback ended at the sample boundary");
 }
 void clickFret(Component &neck, int string, int fret) {
     auto p = guitar::NeckMap{neck.getLocalBounds().toFloat(), 0}.cell(string, fret).getCentre();
@@ -694,10 +720,22 @@ void testBuiltInBrowser() {
             "opening Perform without a local bank must offer all built-in patterns");
     require(model->getNameForRow(results->getSelectedRow()) == "Prism",
             "bypassing a performance lost the assigned style");
-    String preview, assigned;
-    browser.onPreset = [&](const auto &id, bool demo) { (demo ? preview : assigned) = id; };
-    press(browser, "Audition");
-    require(preview == "arp-prism" && assigned.isEmpty(), "built-in audition changed the assignment");
+    String assigned;
+    std::vector<bool> samples;
+    browser.onPreset = [&](const auto &id) { assigned = id; };
+    browser.onPreview = [&](auto &part, bool sample) {
+        require(!part.clip.notes.empty() && !part.original, "Missing preset audition");
+        samples.push_back(sample);
+        return 1u;
+    };
+    auto *row = results->getComponentForRowNumber(results->getSelectedRow());
+    require(row != nullptr, "Selected performance has no clickable row");
+    auto now = Time::getCurrentTime();
+    row->mouseUp({Desktop::getInstance().getMainMouseSource(), {10,10}, ModifierKeys::leftButtonModifier,
+                  1, 0, 0, 0, 0, row, row, now, {10,10}, now, 1, false});
+    press(browser, "Play full");
+    pressId(browser, "bank.selection");
+    require(samples == std::vector<bool>{true, false, false} && assigned.isEmpty(), "Wrong sample/full audition handling");
     press(browser, "Apply to Verse");
     require(assigned == "arp-prism", "built-in selection lost without a local bank");
 }
@@ -737,7 +775,25 @@ void verifyOpeningTheme(const BankMotion &guitar) {
         return a.startTick == b.startTick && a.endTick == b.endTick && a.pitch == b.pitch && a.velocity == b.velocity;
     }), "Applying and reopening changed the transcribed guitar part");
 }
+void testPreviewHarmony() {
+    // One rest, a broken C chord, a strummed F/A and a G7.
+    auto clip = composer::renderPerformance({{{},2}, {{60,64,67},2}, {{57,60,65},2}, {{55,59,62,65},2}});
+    clip.notes[1].startTick += 240;
+    clip.notes[2].startTick += 480;
+    const auto midi = composer::performanceMidi(clip);
+    const auto chords = composer::labelBandPreview(clip);
+    require(chords == std::vector<std::string>{"Rest","C","F/A","G7"} &&
+            clip.slotStarts == std::vector<int>{0,960,1920,2880}, "Chord estimates lost the arpeggio, bass or timing");
+    require(composer::performanceMidi(clip) == midi, "Estimating chords changed the notes");
+    auto kit = composer::renderPerformance({{{36,40,43},8}});
+    kit.drums = true;
+    require(composer::labelBandPreview(kit).empty(), "Kit keys were mistaken for a chord");
+    const auto drumMidi = composer::performanceMidi(kit);
+    require(composer::labelBandPreview(kit, midi) == chords && kit.slotStarts == clip.slotStarts &&
+            composer::performanceMidi(kit) == drumMidi, "The guitar guide changed the drum playback");
+}
 void testBundledBrowser(const String &gallery) {
+    testPreviewHarmony();
     auto bank = LocalBank::library();
     const auto opening = std::find_if(bank.motions.begin(), bank.motions.end(), [](const auto &motion) {
         return motion.path[1] == "Never Meant" && motion.path[2] == "02 Opening theme" && motion.group == "Guitar";
@@ -802,18 +858,16 @@ void testBundledBrowser(const String &gallery) {
     require(model->getNumRows() == 4, "Bundled song parts lost when opening a local folder");
     chooseFolder(browser, "Bass");
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "02 Verse 1 - Bass", "Missing bundled bass");
+    auto *roll = dynamic_cast<motion::PreviewRoll *>(visibleId(browser, "bank.roll"));
+    require(roll && roll->selection.estimated && roll->selection.names.size() > 1, "Missing synchronized chord labels");
+    const auto bassGuide = roll->selection.names;
+    chooseFolder(browser, "Guitar");
+    require(roll->selection.names == bassGuide, "Switching instruments changed the harmony");
     chooseFolder(browser, "Foxing");
     folders->keyPressed(left);
     for (auto node : {"Quarry","Tracks","Verse","Outro","Guitar","Room","Take 3"}) chooseFolder(browser, node);
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "Riff", "Deep MIDI folder lost");
-    browser.onMotion = [&](const BankMotion &m, bool demo) {
-        if (demo) return;
-        lane.performance = "import";
-        lane.templateName = m.name;
-        lane.templateMidi = m.bytes();
-        lane.midiDrums = m.drums();
-        lane.midiPath = m.path.joinIntoString("/");
-    };
+    browser.onMotion = [&](const BankMotion &m) { lane = m.assignedTo(lane); };
     press(browser, "Apply to Verse");
     browser.showMotions(decode(encode(book)).sketches[0], 4);
     require(folders->path().joinIntoString("/") == "Quarry/Tracks/Verse/Outro/Guitar/Room/Take 3",
@@ -895,7 +949,7 @@ void testInstalledBank(const String &gallery) {
             query->onTextChange();
         }
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "Accento", "scoped Accento search");
-    press(*browser, "Audition");
+    press(*browser, "Play full");
     require(p.revision() == beforeBrowse, "browsing another row changed the song before Apply");
     press(*browser, "Apply to Sketch 2");
     require(p.snapshot().first.sketches[1].slots.empty(), "Assigning a performance must not invent chords");
@@ -926,7 +980,7 @@ void testInstalledBank(const String &gallery) {
     results->selectRow(prism);
     capturePage(*editor, gallery, "built-in-performances");
     auto before = p.snapshot().first;
-    press(*browser, "Audition");
+    press(*browser, "Play full");
     require(encode(before) == encode(p.snapshot().first), "audition edited the composition");
     press(*browser, "Apply to Sketch 2");
     before.sketches[1].performance = "arp-prism";

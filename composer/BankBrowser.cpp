@@ -112,9 +112,9 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
     }
     void mouseUp(const MouseEvent &e) override {
         if (!dragging && e.getNumberOfClicks() == 1 && getLocalBounds().contains(e.getPosition()))
-            browser.use(row, true);
+            browser.audition(true);
     }
-    void mouseDoubleClick(const MouseEvent &) override { browser.use(row, false); }
+    void mouseDoubleClick(const MouseEvent &) override { browser.assign(row); }
 
   private:
     BankBrowser &browser;
@@ -128,7 +128,8 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
 
 BankBrowser::BankBrowser(LocalBank source) : bank(std::move(source)), catalogue(bank) {
     for (auto *c : std::initializer_list<Component*>{&categories, &folders, &results, &query, &heading,
-                                                       &count, &hint, &empty, &close, &preview, &apply})
+                                                       &count, &hint, &empty, &close, &timeline, &preview, &stop, &apply,
+                                                       &selectionName})
         addAndMakeVisible(*c);
     for (auto &h : headers) { addAndMakeVisible(h); styleLabel(h, 13.f, true); }
     heading.setFont(studio::pixel(36));
@@ -147,11 +148,15 @@ BankBrowser::BankBrowser(LocalBank source) : bank(std::move(source)), catalogue(
     results.setModel(this);
     close.onClick = [this] { if (onClose) onClose(); };
     studio::primary(apply);
-    apply.onClick = [this] { use(results.getSelectedRow(), false); };
+    apply.onClick = [this] { assign(results.getSelectedRow()); };
     addChildComponent(block);
     addChildComponent(favourite); favourite.onClick=[this]{toggleHeart(results.getSelectedRow());};
-    block.onClick = [this] { if (onPreset) onPreset("block", false); };
-    preview.onClick = [this] { use(results.getSelectedRow(), true); };
+    block.onClick = [this] { if (onPreset) onPreset("block"); };
+    selectionName.setComponentID("bank.selection");
+    selectionName.setMouseCursor(MouseCursor::PointingHandCursor);
+    preview.onClick = timeline.onClick = selectionName.onClick = [this] { audition(false); };
+    stop.setComponentID("bank.stop");
+    stop.onClick = [this] { stopPlayback(); };
     folders.onSelect = [this] { rebuildItems(); };
     addAndMakeVisible(openBands);
     openBands.onClick = [this] { chooseBands(); };
@@ -185,7 +190,9 @@ void BankBrowser::chooseBands() {
         });
 }
 void BankBrowser::showMotions(const Sketch &playable, int meter) {
-    targetName = playable.name;
+    destination = playable;
+    destination.perform = true;
+    previewMeter = meter;
     presets = composer::performanceCatalog();
     auto current = bank.motions.end();
     if (!playable.templateMidi.empty()) {
@@ -209,7 +216,7 @@ void BankBrowser::showMotions(const Sketch &playable, int meter) {
             rolls.emplace_back();
         }
     }
-    apply.setButtonText(targetName.isEmpty() ? "Use in sketch" : "Apply to " + targetName);
+    apply.setButtonText(playable.name.isEmpty() ? "Use in sketch" : "Apply to " + playable.name);
     apply.setTooltip(apply.getButtonText());
     filter = {};
     query.setText({}, false);
@@ -293,9 +300,7 @@ void BankBrowser::rebuildItems() {
                   + (matches.size() == 1 ? "" : "s"), dontSendNotification);
     empty.setText(matches.empty() ? emptyMessage() : String{}, dontSendNotification);
     empty.setVisible(matches.empty());
-    apply.setEnabled(!matches.empty());
-    preview.setEnabled(!matches.empty());
-    favourite.setEnabled(!matches.empty() && !matches.front().preset);
+    if (matches.empty()) selectedRowsChanged(-1);
     updateHeadings();
     resized();repaint();
 }
@@ -316,7 +321,6 @@ void BankBrowser::updateHeadings() {
     auto path = folders.path();
     path.insert(0, filter.category);
     headers[2].setText(path.joinIntoString("  /  "), dontSendNotification);
-    hint.setText("Click to audition  |  Double-click to apply", dontSendNotification);
 }
 String BankBrowser::getNameForRow(int row) {
     if (!isPositiveAndBelow(row, getNumRows())) return {};
@@ -339,18 +343,67 @@ void BankBrowser::toggleHeart(int row) {
     if (filter.category == "Favourites") rebuildFolders(folders.path());
     else results.updateContent();
 }
-void BankBrowser::use(int row, bool demo) {
+motion::Preview BankBrowser::renderSelection(int row) const {
+    const auto [index, preset] = matches[size_t(row)];
+    if (!preset) {
+        const auto &track = bank.motions[index];
+        return motion::Preview::forSketch(track.assignedTo(destination), previewMeter, bank.matchingGuitar(track));
+    }
+    auto lane = destination;
+    lane.performance = presets[index].id;
+    return motion::Preview::forSketch(lane, previewMeter);
+}
+void BankBrowser::selectedRowsChanged(int row) {
+    stopPlayback();
+    const bool valid = isPositiveAndBelow(row, getNumRows());
+    favourite.setEnabled(valid && !matches[size_t(row)].preset);
+    String help = "Click a row for a 3s preview  |  Click the roll to play in full";
+    try {
+        timeline.display(valid ? renderSelection(row) : motion::Preview{});
+        const auto &part = timeline.selection;
+        if (part.original) {
+            help = "Original MIDI  /  " + String(part.clip.bpm, 2) + " BPM";
+            if (part.estimated) help += "  /  Estimated chords";
+            help += "  |  Click the roll to play in full";
+        }
+    } catch (const std::exception &e) {
+        timeline.display({});
+        help = e.what();
+    }
+    hint.setText(help, dontSendNotification);
+    selectionName.setButtonText(getNameForRow(row));
+    selectionName.setTooltip("Play full performance: " + getNameForRow(row));
+    selectionName.setEnabled(timeline.isEnabled());
+    preview.setEnabled(timeline.isEnabled());
+    apply.setEnabled(valid && timeline.selection.clip.totalTicks > 0);
+    repaint();
+}
+void BankBrowser::audition(bool sample) {
+    if (!timeline.isEnabled() || !onPreview) return;
+    playbackId = onPreview(timeline.selection, sample);
+}
+void BankBrowser::stopPlayback() {
+    if (playbackId && onStop) onStop();
+    playbackId = 0;
+    timeline.setPosition(-1, -1);
+}
+void BankBrowser::updatePlayback(uint32_t id, int slot, double seconds) {
+    if (!id || id != playbackId) {
+        timeline.setPosition(-1, -1);
+        return;
+    }
+    const auto tick = roundToInt(seconds * timeline.selection.clip.bpm * composer::performancePPQ / 60.);
+    timeline.setPosition(slot, tick);
+}
+void BankBrowser::assign(int row) {
     if (!isPositiveAndBelow(row, getNumRows())) return;
     const auto [i, preset] = matches[size_t(row)];
-    const bool band = !preset && bank.motions[i].isBand();
-    hint.setText(band ? "Original notes and tempo  |  Apply uses sketch tempo"
-                      : "Click to audition  |  Double-click to apply", dontSendNotification);
-    if (preset) { if (onPreset) onPreset(presets[i].id, demo); }
-    else if (onMotion) onMotion(bank.motions[i], demo);
+    if (preset) { if (onPreset) onPreset(presets[i].id); }
+    else if (onMotion) onMotion(bank.motions[i]);
 }
 bool BankBrowser::keyPressed(const KeyPress &k) {
     if (k == KeyPress::escapeKey) { if (onClose) onClose(); return true; }
-    if (k == KeyPress::spaceKey) { use(results.getSelectedRow(), true); return true; }
+    if (k == KeyPress::spaceKey) { audition(false); return true; }
     return false;
 }
 void BankBrowser::resized() {
@@ -362,8 +415,13 @@ void BankBrowser::resized() {
     hint.setBounds(search);hint.setJustificationType(Justification::centredRight);
     area.removeFromTop(12);auto foot=area.removeFromBottom(34);area.removeFromBottom(12);
     block.setBounds(foot.removeFromRight(120).reduced(2,0));
-    apply.setBounds(foot.removeFromRight(165).reduced(2,0));preview.setBounds(foot.removeFromRight(90).reduced(2,0));
+    apply.setBounds(foot.removeFromRight(165).reduced(2,0));
+    stop.setBounds(foot.removeFromRight(66).reduced(2,0));
+    preview.setBounds(foot.removeFromRight(96).reduced(2,0));
     if(!builtIn()) favourite.setBounds(foot.removeFromRight(110).reduced(2,0));
+    selectionName.setBounds(foot.withTrimmedLeft(89).withTrimmedRight(8));
+    timeline.setBounds(area.removeFromBottom(jlimit(82, 130, area.getHeight() / 5)));
+    area.removeFromBottom(12);
     const int w = area.getWidth();
     int widths[]{w * 16 / 100, w * 32 / 100, w};
     ListBox *columns[]{&categories, &folders, &results};
@@ -383,9 +441,8 @@ void BankBrowser::resized() {
 void BankBrowser::paint(Graphics &g) {
     const auto &ui = studio::theme(*this);
     g.fillAll(ui.bg);
-    ui.caption(g,"PERFORMANCE BROWSER   /   TARGET: "+targetName.toUpperCase(),getLocalBounds().removeFromTop(16),ui.accent);
+    ui.caption(g,"PERFORMANCE BROWSER   /   TARGET: "+destination.name.toUpperCase(),getLocalBounds().removeFromTop(16),ui.accent);
     for(auto well:wells) if(!well.isEmpty()) ui.surface(g,well);
-    auto foot=getLocalBounds().removeFromBottom(34);ui.caption(g,"SELECTION",foot.removeFromLeft(89));
-    g.setFont(studio::sans(24,true));g.setColour(ui.accent);g.drawText(getNameForRow(results.getSelectedRow()),foot.withWidth(foot.getWidth()/2),Justification::centredLeft);
+    ui.caption(g,"SELECTION",getLocalBounds().removeFromBottom(34).removeFromLeft(89));
 }
 } // namespace crest
