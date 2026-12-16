@@ -17,9 +17,9 @@ The sketchbook saves locally in the browser. **Save JSON** backs up all lanes, g
 
 ### Local performances
 
-**Library → Performances** has 233 patterns in 13 subgroups. **Bands** includes 7,278 [transcribed instrument tracks](../Motions.md#bands) and 16 Glass Harbor examples. Try **Foxing → The Medic → 02 Verse 1** and select the same bar range to compare bass, drums, guitar and vocals.
+Expand **Library → Performances** to see 233 patterns in 13 subfolders. Select a folder to see all patterns inside it, or click a name in the path above the results to jump back. **Bands** includes 7,278 [transcribed instrument tracks](../Motions.md#bands) and 16 Glass Harbor examples. Try **Foxing → The Medic → 02 Verse 1** and select the same bar range to compare bass, drums, guitar and vocals.
 
-Use **Open Bands…** to select your own [Bands folder](../Motions.md#bands), **Import MIDI…** for one template (up to 128 KB), or **Open local bank…** for an indexed folder containing `index.json` and `motions/`. The two collections are remembered separately in this browser when IndexedDB is available. The selected MIDI travels with the song.
+Use **Open Bands…** for your own [MIDI folders](../Motions.md#bands) at any depth, **Import MIDI…** for one template (up to 128 KB), or **Open local bank…** for an indexed folder containing `index.json` and `motions/`. The two collections are remembered separately in this browser when IndexedDB is available. The selected MIDI travels with the song.
 
 The web app compiles Composer's C++ harmony, color, fingering and performance engines to WebAssembly. Playback uses Web Audio. The native plug-in handles Ableton host sync, controller routing and sending clips directly to Live.
 

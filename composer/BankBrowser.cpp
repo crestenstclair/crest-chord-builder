@@ -87,16 +87,12 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
             g.drawText("No MIDI preview", thumbnail, Justification::centredLeft);
         }
         box.removeFromLeft(13);
-        const bool showPath = browser.bands() || browser.filter.byTag() || browser.filter.branch == "All families"
-                           || browser.filter.group == "All subgroups";
         g.setColour(ui.text);
         g.setFont(studio::sans(18,true));
-        g.drawText(name, showPath ? box.removeFromTop(21) : box, Justification::centredLeft);
-        if (showPath) {
-            g.setColour(ui.dim);
-            g.setFont(studio::mono());
-            g.drawText(detail, box, Justification::centredLeft);
-        }
+        g.drawText(name, box.removeFromTop(21), Justification::centredLeft);
+        g.setColour(ui.dim);
+        g.setFont(studio::mono());
+        g.drawText(detail, box, Justification::centredLeft);
     }
     void mouseDown(const MouseEvent &) override {
         dragging = false;
@@ -131,7 +127,7 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
 };
 
 BankBrowser::BankBrowser(LocalBank source) : bank(std::move(source)), catalogue(bank) {
-    for (auto *c : std::initializer_list<Component*>{&categories, &branches, &groups, &results, &query, &heading,
+    for (auto *c : std::initializer_list<Component*>{&categories, &folders, &results, &query, &heading,
                                                        &count, &hint, &empty, &close, &preview, &apply})
         addAndMakeVisible(*c);
     for (auto &h : headers) { addAndMakeVisible(h); styleLabel(h, 13.f, true); }
@@ -156,32 +152,15 @@ BankBrowser::BankBrowser(LocalBank source) : bank(std::move(source)), catalogue(
     addChildComponent(favourite); favourite.onClick=[this]{toggleHeart(results.getSelectedRow());};
     block.onClick = [this] { if (onPreset) onPreset("block", false); };
     preview.onClick = [this] { use(results.getSelectedRow(), true); };
-    addChildComponent(bandViewport);
-    bandViewport.setViewedComponent(&bandPath, false);
-    bandViewport.setScrollBarsShown(true, false);
-    bandViewport.setScrollBarThickness(6);
-    bandPath.onSelect = [this](StringArray path) {
-        filter.path = std::move(path);
-        rebuildBranches();
-        bandViewport.setViewPosition(0, bandPath.getHeight());
-    };
+    folders.onSelect = [this] { rebuildItems(); };
     addAndMakeVisible(openBands);
     openBands.onClick = [this] { chooseBands(); };
-    openBands.setTooltip("Choose a folder containing Band / Song / Part / Section / Instrument MIDI");
+    openBands.setTooltip("Choose a MIDI folder and browse all its subfolders");
     categories.onSelect = [this](String value) {
         query.setText({}, false);
-        filter = {value, value == "Articulations" ? "Passages" : String{}, {}};
+        filter.category = value;
         if (value == "Favourites") catalogue.reloadFavourites();
-        rebuildBranches();
-    };
-    branches.onSelect = [this](String value) {
-        filter.branch = value;
-        filter.group.clear();
-        rebuildGroups();
-    };
-    groups.onSelect = [this](String value) {
-        filter.group = value;
-        rebuildItems();
+        rebuildFolders(value == "Articulations" ? StringArray{"Passages"} : StringArray{});
     };
     setOpaque(true);
     setWantsKeyboardFocus(true);
@@ -236,14 +215,15 @@ void BankBrowser::showMotions(const Sketch &playable, int meter) {
     query.setText({}, false);
     query.setTextToShowWhenEmpty("Search this collection...", studio::theme(*this).dim);
     catalogue.reloadFavourites();
-    if (playable.performance == "import" && current != bank.motions.end() && !current->path.isEmpty()) {
-        filter.category = "Bands";
-        filter.path = current->path;
+    StringArray initial;
+    if (playable.performance == "import" && current != bank.motions.end()) {
+        filter.category = current->isBand() ? "Bands" : "Library";
+        initial = filter.foldersFor(*current);
     } else if (bank.motions.empty()) {
         filter.category = "Built-in";
     }
     categories.setChoices(motion::categories, filter.category);
-    rebuildBranches();
+    rebuildFolders(initial);
     for (int row = 0; row < getNumRows(); ++row) {
         const auto [i, preset] = matches[size_t(row)];
         const bool assigned = preset ? presets[i].id == playable.performance
@@ -252,57 +232,58 @@ void BankBrowser::showMotions(const Sketch &playable, int meter) {
     }
     resized();
 }
-void BankBrowser::rebuildBranches() {
-    favourite.setVisible(!builtIn());
-    block.setVisible(true);
-    if (bands()) {
-        bandPath.show(bank, filter.path);
-        rebuildItems();
+void BankBrowser::addMotion(size_t i) {
+    const auto &m = bank.motions[i];
+    if (!filter.acceptsCategory(m, catalogue)) return;
+    auto path = filter.foldersFor(m);
+    if (!filter.byTag()) {
+        folders.add(path, {i});
         return;
     }
-    StringArray families = builtIn() ? StringArray{"All families"} : filter.branches(bank, catalogue);
-    if (builtIn() || filter.category == "All")
-        for (const auto &style : presets) families.addIfNotAlreadyThere(style.family);
-    filter.branch = branches.setChoices(families, filter.branch);
-    rebuildGroups();
+    path.insert(0, {});
+    for (const auto &tag : filter.tagsFor(catalogue.tags(m))) {
+        path.set(0, tag);
+        folders.add(path, {i});
+    }
 }
-void BankBrowser::rebuildGroups() {
-    filter.group = builtIn() ? "All subgroups" : groups.setChoices(filter.groups(bank, catalogue), filter.group);
-    if (filter.group.isEmpty()) filter.group = "All subgroups";
-    rebuildItems();
+void BankBrowser::rebuildFolders(const StringArray &initial) {
+    favourite.setVisible(!builtIn());
+    block.setVisible(true);
+    folders.reset();
+    if (filter.category == "Articulations")
+        for (const auto &name : motion::articulations) folders.addFolder(name);
+    if (builtIn() || filter.category == "All")
+        for (size_t i = 0; i < presets.size(); ++i) folders.add({String(presets[i].family)}, {i, true});
+    if (!builtIn())
+        for (size_t i = 0; i < bank.motions.size(); ++i) addMotion(i);
+    folders.show(initial);
 }
 void BankBrowser::rebuildItems() {
     matches.clear();
     const auto term = query.getText().trim();
-    if (builtIn() || (filter.category == "All" && filter.group == "All subgroups")) {
-        for (size_t i = 0; i < presets.size(); ++i) {
-            const auto &p = presets[i];
-            if ((filter.branch == "All families" || filter.branch == String(p.family)) &&
-                (term.isEmpty() || String(p.name + " " + p.family).containsIgnoreCase(term)))
-                matches.push_back({i, true});
-        }
+    for (const auto &item : folders.items()) {
+        if (term.isNotEmpty() && item.preset) {
+            const auto &p = presets[item.index];
+            if (!String(p.name + " " + p.family).containsIgnoreCase(term)) continue;
+        } else if (term.isNotEmpty() && !filter.matches(bank.motions[item.index], catalogue, term)) continue;
+        matches.push_back(item);
     }
     if (!builtIn()) {
-        const auto start = matches.size();
-        for (size_t i = 0; i < bank.motions.size(); ++i)
-            if (filter.accepts(bank.motions[i], catalogue, term)) matches.push_back({i});
-        std::stable_sort(matches.begin() + start, matches.end(), [this](Result left, Result right) {
+        const auto start = std::find_if(matches.begin(), matches.end(), [](auto item) { return !item.preset; });
+        std::stable_sort(start, matches.end(), [this](motion::Result left, motion::Result right) {
             const auto &a = bank.motions[left.index], &b = bank.motions[right.index];
-            if (bands()) {
-                // Keep all instruments for one passage together in song order.
-                for (int level = 0; level < 4; ++level)
-                    if (const int order = a.path[level].compareNatural(b.path[level]))
-                        return order < 0;
-            }
-            if (a.family != b.family && filter.branch == "All families") {
+            if (a.family != b.family) {
                 if (a.family == "Performances" || b.family == "Performances") return a.family == "Performances";
                 return a.family < b.family;
             }
-            if (filter.group=="All subgroups" && a.group != b.group) return a.group.compareNatural(b.group)<0;
+            if (a.isBand() && a.path != b.path)
+                return std::lexicographical_compare(a.path.begin(), a.path.end(), b.path.begin(), b.path.end(),
+                    [](const auto &x, const auto &y) { return x.compareNatural(y) < 0; });
+            if (a.group != b.group) return a.group.compareNatural(b.group) < 0;
             return a.name.compareNatural(b.name) < 0;
         });
-        if (start > 1 && filter.category == "All" && filter.branch == "All families" && term.isEmpty())
-            std::rotate(matches.begin() + 1, matches.begin() + start, matches.end());
+        if (start - matches.begin() > 1 && filter.category == "All" && folders.path().isEmpty() && term.isEmpty())
+            std::rotate(matches.begin() + 1, start, matches.end());
     }
     results.updateContent();
     results.deselectAllRows();
@@ -321,8 +302,9 @@ void BankBrowser::rebuildItems() {
 String BankBrowser::emptyMessage() const {
     if (filter.byTag() && !catalogue.hasTagIndex())
         return "No tags available.";
-    if (filter.category == "Articulations" && filter.branch != "Passages")
-        return filter.branch + " is a playback articulation.\nNo source MIDI template in this bank.";
+    const auto path = folders.path();
+    if (filter.category == "Articulations" && !path.isEmpty() && path[0] != "Passages")
+        return path[0] + " is a playback articulation.\nNo source MIDI template in this bank.";
     if (filter.category == "Favourites" && query.isEmpty())
         return "No favourites here yet.\nClick a heart beside a motion to keep it.";
     return "No matches. Try a different name or category.";
@@ -330,9 +312,10 @@ String BankBrowser::emptyMessage() const {
 void BankBrowser::updateHeadings() {
     heading.setText("Performances", dontSendNotification);
     headers[0].setText("BROWSE", dontSendNotification);
-    headers[1].setText(filter.byTag() ? filter.category.toUpperCase() : "FAMILY", dontSendNotification);
-    headers[2].setText(filter.byTag() ? "FAMILY" : "SUBGROUP", dontSendNotification);
-    headers[3].setText("PREVIEW   /   PERFORMANCE", dontSendNotification);
+    headers[1].setText("FOLDERS", dontSendNotification);
+    auto path = folders.path();
+    path.insert(0, filter.category);
+    headers[2].setText(path.joinIntoString("  /  "), dontSendNotification);
     hint.setText("Click to audition  |  Double-click to apply", dontSendNotification);
 }
 String BankBrowser::getNameForRow(int row) {
@@ -353,7 +336,7 @@ void BankBrowser::toggleHeart(int row) {
         hint.setText("Could not save favourites to the local bank.", dontSendNotification);
         return;
     }
-    if (filter.category == "Favourites") rebuildBranches();
+    if (filter.category == "Favourites") rebuildFolders(folders.path());
     else results.updateContent();
 }
 void BankBrowser::use(int row, bool demo) {
@@ -379,29 +362,17 @@ void BankBrowser::resized() {
     apply.setBounds(foot.removeFromRight(165).reduced(2,0));preview.setBounds(foot.removeFromRight(90).reduced(2,0));
     if(!builtIn()) favourite.setBounds(foot.removeFromRight(110).reduced(2,0));
     const int w = area.getWidth();
-    const bool showGroups = !builtIn() && !bands() && groups.getListBoxModel()->getNumRows() > 0;
-    int widths[]{w * 16 / 100, bands() ? 0 : w * 17 / 100, showGroups ? w * 18 / 100 : 0, w};
-    bandViewport.setVisible(bands());
-    Component *columns[]{&categories, &branches, &groups, &results};
-    for (int i = 0; i < 4; ++i) {
-        bool visible = widths[i] != 0;
-        columns[i]->setVisible(visible);
-        headers[size_t(i)].setVisible(visible);
-        if (i == 1 && bands()) {
-            wells[1] = area.removeFromLeft(w * 26 / 100).withTrimmedRight(12);
-            bandViewport.setBounds(wells[1].reduced(12));
-            bandPath.setSize(bandViewport.getWidth() - 8, bandPath.getHeight());
-            continue;
-        }
+    int widths[]{w * 16 / 100, w * 32 / 100, w};
+    ListBox *columns[]{&categories, &folders, &results};
+    for (int i = 0; i < 3; ++i) {
         auto column = area.removeFromLeft(jmin(widths[i], area.getWidth()));
-        if (i != 3) column.removeFromRight(12);
-        auto *list=static_cast<ListBox*>(columns[i]);
-        auto *model=list->getListBoxModel();
-        if(i!=3 && model) column.setHeight(jmin(column.getHeight(), 49+list->getRowHeight()*model->getNumRows()));
+        if (i != 2) column.removeFromRight(12);
+        auto *list = columns[i];
+        if (i == 0) column.setHeight(jmin(column.getHeight(), 49 + list->getRowHeight() * list->getListBoxModel()->getNumRows()));
         wells[i]=column;column.reduce(14,12);
         headers[size_t(i)].setBounds(column.removeFromTop(22));
         columns[i]->setBounds(column);
-        if (visible && column.getHeight() > 0 && list->getSelectedRow() >= 0)
+        if (column.getHeight() > 0 && list->getSelectedRow() >= 0)
             list->scrollToEnsureRowIsOnscreen(list->getSelectedRow());
     }
     empty.setBounds(results.getBounds().reduced(12));

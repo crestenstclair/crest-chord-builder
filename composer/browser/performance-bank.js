@@ -3,10 +3,9 @@ import patterns from "./patterns.json" with { type: "json" };
 // Keep the shared MIDI out of song state until a particular pattern is applied.
 function unpack({ midi, ...style }) {
   const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(midi) : Uint8Array.from(atob(midi), c => c.charCodeAt(0));
-  return { ...style, drums:style.path?.[4] === "Drums", midi:bytes };
+  return { ...style, drums:style.family === "Bands" && /^drums$/i.test(style.group), midi:bytes };
 }
 export const library = patterns.map(unpack);
-export const instruments = ["Guitar", "Bass", "Drums", "Other"];
 const banks = new Map();
 
 // Load the same archive as the plug-in, once, on first opening Perform.
@@ -111,15 +110,13 @@ export async function importBank(files, engine) {
 function bandTrack(file) {
   const path = file.webkitRelativePath.split("/").slice(1);
   const leaf = path.pop();
-  if (path.length < 4 || !/\.midi?$/i.test(leaf) || leaf.startsWith(".") || path.some(p => p.startsWith("."))) return;
+  if (!/\.midi?$/i.test(leaf) || leaf.startsWith(".") || path.some(p => p.startsWith("."))) return;
   const name = leaf.replace(/\.midi?$/i, "").trim().slice(0, 120);
   if (!name) return;
-  // Both Section/Guitar.mid and Section/Guitar/Take 2/Riff.mid are valid.
-  const instrument = (path[4] || name).toLowerCase();
-  const group = instruments.find(label => label.toLowerCase() === instrument);
-  if (group) path[4] = group;
-  else path.splice(4, 0, "Other");
-  return { name, path, group:path[4], family:"Bands", drums:path[4] === "Drums" };
+  // Instrument hints affect playback, never the names or depth of the tree.
+  const instrument = /^(guitar|bass|drums|other)$/i;
+  const group = path.findLast(part => instrument.test(part)) || (instrument.test(name) ? name : path.at(-1) || "");
+  return { name, path, group, family:"Bands", drums:/^drums$/i.test(group) };
 }
 
 export async function importBands(files, engine) {
@@ -137,6 +134,6 @@ export async function importBands(files, engine) {
       skipped++;
     }
   }
-  if (!entries.length) throw new Error("Choose a Bands folder with MIDI under Band / Song / Part / Section / Instrument.");
+  if (!entries.length) throw new Error("Choose a folder containing playable .mid or .midi files.");
   return { ...await saveBank("bands", entries), skipped };
 }

@@ -7,23 +7,37 @@
 .performance-heading { gap: 14px; }
 .performance-heading small { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .performance-search input { flex: 1; }
-.performance-library { display: grid; grid-template-columns: clamp(212px,22vw,256px) minmax(0,1fr); gap: 12px; }
+.performance-library { display: grid; grid-template-columns: clamp(255px,31vw,334px) minmax(0,1fr); gap: 12px; }
 .performance-library > div {
   border: 1px solid var(--line); border-radius: 5px; background: var(--surface);
   padding: 12px; min-height: 0; min-width: 0;
 }
-.performance-filters { display: grid; grid-template-rows: auto minmax(0,1fr); gap: 10px; }
+.performance-filters { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); gap: 10px; }
 .sources { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 #performances .sources button { justify-content: space-between; padding: 6px; font-size: 12px; }
 #performances .sources button small { color: inherit; opacity: .8; }
-.families { overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); padding-top: 9px; }
-#performances .families button { justify-content: start; border-color: transparent; text-align: left; }
-#performances .families [data-family] { width: 100%; margin-bottom: 4px; }
-.families label { display: grid; gap: 3px; margin-bottom: 7px; padding: 0 3px; }
-.families p { font-size: 12px; color: var(--muted); margin: 12px 3px; }
-#performances .families select { width: 100%; }
+.performance-folders { overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); padding-top: 6px; }
+#performances .performance-folders button {
+  display: grid; grid-template-columns: 16px 20px minmax(0,1fr) auto; align-items: center;
+  gap: 4px; width: 100%; padding: 5px 6px 5px clamp(2px, (var(--depth) - 1) * 15px + 2px, 32%);
+  background: transparent; border-color: transparent; text-align: left; outline-offset: -2px;
+}
+#performances .performance-folders [aria-selected="true"] { background: var(--accent-dim); color: var(--lav); }
+.performance-folders .material { font-size: 18px; color: var(--muted); }
+.performance-folders :is([aria-expanded="true"],[aria-selected="true"]) .material { color: var(--lav); }
+.disclosure { display: flex; align-items: center; }
+.folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .performance-results { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); gap: 10px; }
-.performance-results .row { min-height: 28px; }
+.results-heading, .folder-path { display: flex; align-items: center; min-width: 0; }
+.results-heading { justify-content: space-between; gap: 12px; }
+.folder-path { overflow-x: auto; scrollbar-width: thin; }
+#performances .folder-path button {
+  flex: none; white-space: nowrap; padding: 4px; min-height: 28px;
+  background: transparent; border-color: transparent; color: var(--muted); outline-offset: -2px;
+}
+#performances .folder-path button:last-child { color: var(--lav); }
+.folder-path .material { color: var(--muted); font-size: 16px; }
+#style-count { white-space: nowrap; }
 .styles { overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
 #performances .styles button {
   display: grid; width: 100%; margin-bottom: 4px; grid-template-columns: 23% 1fr minmax(0, 28%) 20px;
@@ -46,14 +60,13 @@
 @media (max-width: 800px) {
   #performances { padding: 12px; }
   #performances[open] { gap: 10px; }
-  .performance-library { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); gap: 8px; }
+  .performance-library { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(132px,1fr) minmax(115px,1fr); gap: 8px; }
+  #performances[open] { grid-template-rows: auto auto minmax(255px,1fr) auto; }
   .performance-library > div { padding: 6px; }
   .performance-filters { gap: 5px; }
-  .families, .sources { display: flex; gap: 4px; flex-wrap: nowrap; overflow: auto; border: 0; padding: 0; }
-  #performances :is(.sources,.families) button { flex: none; width: auto; margin: 0; }
-  .families:has(label) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 166px; padding-block: 3px; }
-  .families label { margin: 0; }
-  .families p, #performances .sources button small, #performances .performance-search .material { display: none; }
+  .sources { display: flex; gap: 4px; overflow: auto; }
+  #performances .sources button { flex: auto; justify-content: center; white-space: nowrap; }
+  #performances .sources button small, #performances .performance-search .material { display: none; }
   #performances .styles button { grid-template-columns: 30% minmax(0,1fr) 20px; gap: 8px; font-size: 13px; }
   .styles button small { display: none; }
   .performance-heading small { width: 100%; max-width: none; order: 3; }
@@ -65,5 +78,4 @@
   .performance-selection strong { max-width: 100%; width: 100%; font-size: 18px; }
   .performance-selection .end { margin-left: 0; }
   .performance-selection .primary { flex: 1; max-width: none; }
-  #performances .performance-results select { max-width: 54%; }
 }

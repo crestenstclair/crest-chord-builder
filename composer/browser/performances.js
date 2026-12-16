@@ -1,7 +1,8 @@
-import { esc, options } from "../ui.js";
+import { esc } from "../ui.js";
 import { icon } from "./appearance.js";
 import { slot } from "./book.js";
-import { library, transcriptions, extraPatterns, localBank, importBank, importBands, instruments, readMidi, sameMidi } from "./performance-bank.js";
+import { library, transcriptions, extraPatterns, localBank, importBank, importBands, readMidi, sameMidi } from "./performance-bank.js";
+import { folderTree, foldersFor } from "./performance-folders.js";
 import { play, stop } from "./player.js";
 
 const dialog = document.querySelector("#performances");
@@ -43,18 +44,20 @@ function layout(lane, reference) {
       <input type="search" placeholder="Find a performance" aria-label="Find a performance" autofocus>
       <button data-command="midi">${icon("file_upload")}Import MIDI…</button>
       <button data-command="folder" title="Select the indexed Crest Local Bank folder">${icon("folder_open")}Open local bank…</button>
-      <button data-command="bands" title="Choose a folder with Band / Song / Part / Section / Instrument subfolders">${icon("folder_open")}Open Bands…</button>
+      <button data-command="bands" title="Choose a MIDI folder and browse all its subfolders">${icon("folder_open")}Open Bands…</button>
       <input hidden type="file" accept=".mid,.midi,audio/midi">
       <input hidden type="file" webkitdirectory multiple>
     </div>
     <div class="performance-library">
       <div class="performance-filters">
         <div class="sources" role="group" aria-label="Collections"></div>
-        <div class="families" role="group" aria-label="Performance families"></div>
+        <div class="performance-folders" role="tree" aria-label="Performance folders"></div>
       </div>
       <div class="performance-results">
-        <div class="row"><small id="style-count"></small>
-          <select class="end" id="subgroup" aria-label="Subgroup" hidden></select></div>
+        <div class="results-heading">
+          <div class="folder-path" role="group" aria-label="Folder path"></div>
+          <small id="style-count"></small>
+        </div>
         <div class="styles"></div>
       </div>
     </div>
@@ -68,14 +71,11 @@ function layout(lane, reference) {
 }
 
 function row(style, index, selected) {
-  const detail = style.path?.join(" / ") || [style.family, style.group].filter(Boolean).join(" / ");
+  const detail = foldersFor(style, "All").join(" / ");
+  const subtitle = style.path ? [...new Set([style.group, style.path[1] || style.path[0]])].filter(Boolean).join(" · ") : style.group;
   return `<button data-index="${index}" aria-pressed="${selected}" title="${esc(detail)}">
-    <span class="thumbnail"></span><span>${esc(style.name)}</span><small>${esc(style.path ? `${style.group} · ${style.path[1]}` : style.group || style.family)}</small>
+    <span class="thumbnail"></span><span>${esc(style.name)}</span><small>${esc(subtitle || style.family)}</small>
     ${icon("play_arrow")}</button>`;
-}
-
-function familyButton(family, current) {
-  return `<button data-family="${esc(family)}" aria-pressed="${current === family}">${esc(family || "All families")}</button>`;
 }
 
 function previewSelection(render, bpm, lane, apply) {
@@ -165,28 +165,6 @@ function resultList(render, selection) {
 
 const bandExamples = library.filter(s => s.path);
 const patterns = library.filter(s => !s.path);
-const bandLevels = ["Bands", "Songs", "Parts", "Sections", "Instrument"];
-const natural = new Intl.Collator(undefined, { numeric:true });
-
-function bandOptions(styles, depth, current) {
-  const values = new Set(styles.map(s => s.path[depth]).filter(Boolean));
-  if (!values.size) return "";
-  const choices = depth === 4 ? instruments.filter(i => values.has(i)) : [...values].sort(natural.compare);
-  const label = bandLevels[depth] || `Folder ${depth - 4}`;
-  const all = depth === 4 ? "All instruments" : `All ${depth < 4 ? label.toLowerCase() : "folders"}`;
-  return `<label><small>${label}</small><select data-depth="${depth}" aria-label="${label}">
-    ${options([["", all], ...choices.map(c => [c, c])], current)}</select></label>`;
-}
-
-function bandFilters(families, styles, path) {
-  let controls = "";
-  for (let i = 0; i <= path.length; i++) {
-    controls += bandOptions(styles, i, path[i]);
-    if (path[i]) styles = styles.filter(s => s.path[i] === path[i]);
-  }
-  families.innerHTML = controls + "<p>Choose a band and song. Pick the same part and section for matching instrument tracks.</p>";
-  return styles;
-}
 
 function matchesQuery(style, term) {
   return !term || [style.name, style.family, style.group, ...style.path ?? [], ...style.moods ?? [], ...style.genres ?? []]
@@ -195,17 +173,17 @@ function matchesQuery(style, term) {
 
 function performanceList(render, selection, builtins, local, bands, bundledBands) {
   const results = resultList(render, selection);
-  const families = find(".families"), sources = find(".sources");
-  const search = find("input[type=search]"), subgroup = find("#subgroup");
-  let source = "All", styles = [], path = [];
+  const tree = find(".performance-folders"), crumbs = find(".folder-path");
+  const search = find("input[type=search]"), sources = find(".sources");
+  let source = "All", styles = [];
 
   function filter() {
     const term = search.value.trim().toLowerCase();
-    results.show(styles.filter(s => (!subgroup.value || s.group === subgroup.value) && matchesQuery(s, term)));
+    results.show(term ? styles.filter(s => matchesQuery(s, term)) : styles);
   }
   function collection(name, choices = []) {
+    if (name !== source) search.value = "";
     source = name;
-    path = choices;
     const collections = {
       All:[...builtins, ...patterns, ...local, ...bands, ...bundledBands],
       Library:patterns, "Built-in":builtins, Bands:[...bands, ...bundledBands],
@@ -213,51 +191,26 @@ function performanceList(render, selection, builtins, local, bands, bundledBands
     if (local.length) collections.Local = local;
     sources.innerHTML = Object.entries(collections).map(([key, values]) =>
       `<button data-source="${key}" aria-pressed="${key === source}">${key}<small aria-hidden="true">${values.length}</small></button>`).join("");
-    styles = collections[source];
-    subgroup.hidden = true;
-    subgroup.replaceChildren();
-    if (source === "Bands") {
-      styles = bandFilters(families, styles, path);
-    } else {
-      const names = new Set(styles.filter(s => !s.path).map(s => s.family));
-      const family = path[0] || "";
-      families.innerHTML = ["", ...names].map(name => familyButton(name, family)).join("");
-      if (family) styles = styles.filter(s => s.family === family);
-      const groups = new Set(styles.filter(s => !s.path).map(s => s.group).filter(Boolean));
-      subgroup.hidden = !groups.size;
-      subgroup.innerHTML = options([["", "All subgroups"], ...[...groups].map(g => [g, g])], "");
-    }
-    filter();
-  }
-  function browse(name, choices) {
-    if (name !== source) search.value = "";
-    collection(name, choices);
+    folderTree(tree, crumbs, source, collections[source], choices, items => {
+      styles = items;
+      filter();
+    });
   }
   sources.onclick = e => {
     const button = e.target.closest("button");
-    if (button) browse(button.dataset.source);
+    if (button) collection(button.dataset.source);
   };
-  families.onclick = e => {
-    const button = e.target.closest("button");
-    if (button) browse(source, [button.dataset.family]);
-  };
-  families.onchange = ({ target }) => {
-    const depth = Number(target.dataset.depth);
-    browse("Bands", path.slice(0, depth).concat(target.value || []));
-    families.querySelector(`[data-depth="${depth}"]`).focus({ preventScroll:true });
-    families.querySelector("label:last-of-type").scrollIntoView({ block:"nearest", inline:"nearest" });
-  };
-  search.oninput = subgroup.onchange = filter;
+  search.oninput = filter;
   return {
     collection, disconnect:results.disconnect,
     setBank(key, entries) {
       search.value = "";
       if (key === "bands") {
         bands = entries;
-        browse("Bands");
+        collection("Bands");
       } else {
         local = extraPatterns(entries);
-        browse(local.length ? "Local" : "Library");
+        collection(local.length ? "Local" : "Library");
       }
     },
   };
@@ -342,8 +295,9 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
   };
   find("input[type=search]").focus();
   selection.select(saved);
-  if (saved.path) browser.collection("Bands", saved.path);
-  else if (local.includes(saved)) browser.collection("Local", [saved.family]);
+  if (saved?.path) browser.collection("Bands", saved.path);
+  else if (local.includes(saved)) browser.collection("Local", foldersFor(saved, "Local"));
+  else if (patterns.includes(saved)) browser.collection("Library", foldersFor(saved, "Library"));
   else browser.collection("All");
   if (!songs) find('[role="status"]').textContent = "Couldn’t load song transcriptions. Reopen Perform to retry.";
 }

@@ -712,15 +712,8 @@ void chooseRow(Component &browser, String id, String name) {
         }
     throw std::runtime_error("Missing option: " + name.toStdString());
 }
-void chooseLevel(Component &browser, int depth, String name) {
-    auto *level = dynamic_cast<ComboBox *>(visibleId(browser, "bank.level." + String(depth)));
-    require(level != nullptr, "Band selector missing");
-    for (int i = 0; i < level->getNumItems(); ++i)
-        if (level->getItemText(i) == name) {
-            level->setSelectedItemIndex(i, sendNotificationSync);
-            return;
-        }
-    throw std::runtime_error("Missing band folder: " + name.toStdString());
+void chooseFolder(Component &browser, String name) {
+    chooseRow(browser, "bank.folders", name);
 }
 void testBundledBrowser(const String &gallery) {
     auto bank = LocalBank::library();
@@ -739,6 +732,10 @@ void testBundledBrowser(const String &gallery) {
     require(riff.getParentDirectory().createDirectory().wasOk() && riff.replaceWithData(midi.data(), midi.size()), "create band fixture");
     const auto other = folder.getChildFile("Quarry/Tracks/Verse/Outro/Guitar/Room/Take 1/Riff.mid");
     require(other.getParentDirectory().createDirectory().wasOk() && riff.copyFileTo(other), "duplicate take fixture");
+    const auto keys = folder.getChildFile("Ideas/Keys/Loose.midi");
+    require(keys.getParentDirectory().createDirectory().wasOk() && riff.copyFileTo(keys)
+            && riff.copyFileTo(folder.getChildFile("Ideas/Sketch.mid"))
+            && riff.copyFileTo(folder.getChildFile("Standalone.mid")), "freeform folder fixtures");
     bank.loadBands(folder);
     BankBrowser browser(std::move(bank));
     browser.setSize(1120, 640);
@@ -748,21 +745,34 @@ void testBundledBrowser(const String &gallery) {
     browser.showMotions(lane, 4);
     auto *results = dynamic_cast<ListBox *>(visibleId(browser, "bank.items"));
     auto *model = results ? results->getListBoxModel() : nullptr;
-    require(model && model->getNumRows() == bundledTracks + 36 + 2, "All did not include band takes, library and presets");
+    require(model && model->getNumRows() == bundledTracks + 36 + 5, "All did not include band takes, library and presets");
+    auto *folders = dynamic_cast<motion::Folders *>(visibleId(browser, "bank.folders"));
+    require(folders != nullptr, "Missing folder tree");
+    const KeyPress left(KeyPress::leftKey);
     chooseRow(browser, "bank.categories", "Library");
     require(model->getNumRows() == 1335, "Missing packaged motions without a local index");
-    chooseRow(browser, "bank.families", "Performances");
+    const int roots = folders->getListBoxModel()->getNumRows();
+    chooseFolder(browser, "Performances");
     require(model->getNumRows() == 233, "Incomplete Performances family");
-    chooseRow(browser, "bank.groups", "Adagio");
-    require(model->getNumRows() == 21 && model->getNameForRow(0) == "Accento", "Wrong subgroup");
+    require(folders->getListBoxModel()->getNumRows() == roots + 13, "Expected thirteen child folders");
+    chooseFolder(browser, "Adagio");
+    require(model->getNumRows() == 21 && model->getNameForRow(0) == "Accento", "Wrong folder");
+    folders->keyPressed(left);
+    require(model->getNumRows() == 233, "Parent did not include descendants");
+    folders->keyPressed(left);
+    require(folders->getListBoxModel()->getNumRows() == roots, "Folder did not collapse");
     chooseRow(browser, "bank.categories", "Bands");
-    int depth = 0;
-    for (auto node : {"Foxing","The Medic","02 Verse 1","Bar 005 - 12.375 bars"}) chooseLevel(browser, depth++, node);
+    chooseFolder(browser, "Ideas");
+    require(model->getNumRows() == 2, "Parent files or descendants lost");
+    chooseFolder(browser, "Keys");
+    require(model->getNumRows() == 1 && model->getNameForRow(0) == "Loose", "Nonstandard folders were remapped");
+    for (auto node : {"Foxing","The Medic","02 Verse 1","Bar 005 - 12.375 bars"}) chooseFolder(browser, node);
     require(model->getNumRows() == 4, "Bundled song parts lost when opening a local folder");
-    chooseLevel(browser, depth, "Bass");
+    chooseFolder(browser, "Bass");
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "02 Verse 1 - Bass", "Missing bundled bass");
-    depth = 0;
-    for (auto node : {"Quarry","Tracks","Verse","Outro","Guitar","Room","Take 3"}) chooseLevel(browser, depth++, node);
+    chooseFolder(browser, "Foxing");
+    folders->keyPressed(left);
+    for (auto node : {"Quarry","Tracks","Verse","Outro","Guitar","Room","Take 3"}) chooseFolder(browser, node);
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "Riff", "Deep MIDI folder lost");
     browser.onMotion = [&](const BankMotion &m, bool demo) {
         if (demo) return;
@@ -774,12 +784,13 @@ void testBundledBrowser(const String &gallery) {
     };
     press(browser, "Apply to Verse");
     browser.showMotions(decode(encode(book)).sketches[0], 4);
-    auto *take = dynamic_cast<ComboBox *>(visibleId(browser, "bank.level.6"));
-    require(take && take->getText() == "Take 3", "Identical files from different takes confused on recall");
-    chooseLevel(browser, 0, "Glass Harbor");
-    require(!visibleId(browser, "bank.level.2") && model->getNumRows() == 16, "Stale child after changing band");
-    depth = 1;
-    for (auto node : {"Breakwater", "Verse", "Opening", "Drums"}) chooseLevel(browser, depth++, node);
+    require(folders->path().joinIntoString("/") == "Quarry/Tracks/Verse/Outro/Guitar/Room/Take 3",
+            "Identical files from different takes confused on recall");
+    chooseFolder(browser, "Glass Harbor");
+    require(folders->path().size() == 1 && model->getNumRows() == 16, "Stale child after changing band");
+    chooseFolder(browser, "Quarry");
+    folders->keyPressed(left);
+    for (auto node : {"Breakwater", "Verse", "Opening", "Drums"}) chooseFolder(browser, node);
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "Dry backbeat", "Wrong band instrument");
     capturePage(browser, gallery, "band-path");
     press(browser, "Apply to Verse");
@@ -797,7 +808,8 @@ void testBundledBrowser(const String &gallery) {
     require(!notes.isEmpty() && (*notes.begin()).getMessage().isNoteOff() && (*notes.begin()).getMessage().isForChannel(10),
             "Interrupted drum preview left kit notes sounding");
     browser.showMotions(restored.sketches[0], 4);
-    require(model->getNumRows() == 1 && visibleId(browser, "bank.level.4"), "Band path not restored");
+    require(model->getNumRows() == 1 && folders->path().joinIntoString("/") == "Glass Harbor/Breakwater/Verse/Opening/Drums",
+            "Band path not restored");
     folder.deleteRecursively();
 }
 void testInstalledBank(const String &gallery) {
@@ -837,7 +849,7 @@ void testInstalledBank(const String &gallery) {
     require(model && model->getNumRows() >= 1387, "Perform did not open the full library");
     chooseRow(*browser, "bank.categories", "Library");
     require(model->getNumRows() == 1335, "Installed index duplicated the library");
-    chooseRow(*browser, "bank.families", "Performances");
+    chooseFolder(*browser, "Performances");
     require(model && performances == 233 && model->getNumRows() == int(performances),
             "Performances must initially display all 233 indexed templates");
     std::set<String> displayed, expected;

@@ -10,7 +10,8 @@ struct BankMotion {
     juce::String id;
     juce::MemoryBlock embedded;
     juce::StringArray moods, genres;
-    bool drums() const { return path[4] == "Drums"; }
+    bool isBand() const { return family == "Bands"; }
+    bool drums() const { return isBand() && group.equalsIgnoreCase("Drums"); }
     std::vector<uint8_t> bytes() const;
     juce::File dragFile() const;
 };

@@ -140,14 +140,20 @@ LocalBank bundledBank() {
 }
 BankMotion bandTrack(const File &folder, const File &file) {
     const auto name = file.getFileNameWithoutExtension().trim().substring(0, 120);
-    auto path = StringArray::fromTokens(file.getParentDirectory().getRelativePathFrom(folder), "/", "");
-    if (path.size() < 4 || name.isEmpty()) return {};
+    if (name.isEmpty()) return {};
+    auto path = StringArray::fromTokens(file.getRelativePathFrom(folder), "/", "");
+    path.remove(path.size() - 1);
     const StringArray instruments{"Guitar", "Bass", "Drums", "Other"};
-    const int instrument = instruments.indexOf(path.size() == 4 ? name : path[4], true);
-    if (instrument < 0) path.insert(4, "Other");
-    else path.set(4, instruments[instrument]);
+    String group;
+    if (instruments.contains(name, true)) group = name;
+    else if (!path.isEmpty()) group = path[path.size() - 1];
+    for (int i = path.size(); --i >= 0;)
+        if (instruments.contains(path[i], true)) {
+            group = path[i];
+            break;
+        }
     const auto key = "band-" + String::toHexString(file.getFullPathName().hashCode64());
-    return {name, "Bands", path[4], file, path, key};
+    return {name, "Bands", group, file, path, key};
 }
 } // namespace
 LocalBank LocalBank::library() {
@@ -171,7 +177,7 @@ void LocalBank::loadBands(const File &folder) {
         const auto file = entry.getFile();
         if (file.isSymbolicLink()) continue;
         auto track = bandTrack(folder, file);
-        if (track.path.isEmpty()) continue;
+        if (track.name.isEmpty()) continue;
         bytes += file.getSize();
         if (tracks.size() >= 10000 || bytes > 32 * 1024 * 1024)
             throw std::invalid_argument("Use up to 10,000 MIDI files and 32 MB.");
@@ -183,8 +189,8 @@ void LocalBank::loadBands(const File &folder) {
         }
     }
     if (tracks.empty())
-        throw std::runtime_error("Choose a folder containing Band / Song / Part / Section / Instrument MIDI.");
-    std::erase_if(motions, [](const BankMotion &m) { return !m.path.isEmpty() && m.embedded.isEmpty(); });
+        throw std::runtime_error("Choose a folder containing playable .mid or .midi files.");
+    std::erase_if(motions, [](const BankMotion &m) { return m.isBand() && m.embedded.isEmpty(); });
     motions.insert(motions.end(), std::make_move_iterator(tracks.begin()), std::make_move_iterator(tracks.end()));
 }
 LocalBank LocalBank::read(const File &directory) {

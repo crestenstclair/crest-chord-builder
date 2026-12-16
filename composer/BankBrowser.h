@@ -1,7 +1,6 @@
 #pragma once
-#include "BandPath.h"
-#include "MotionColumn.h"
 #include "MotionFilter.h"
+#include "MotionFolders.h"
 #include "MotionRoll.h"
 #include "Sketch.h"
 
@@ -20,8 +19,8 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
 
   private:
     class Row;
-    void rebuildBranches();
-    void rebuildGroups();
+    void rebuildFolders(const juce::StringArray &initial = {});
+    void addMotion(size_t index);
     void chooseBands();
     void rebuildItems();
     void updateHeadings();
@@ -41,26 +40,20 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     LocalBank bank;
     motion::Catalogue catalogue;
     bool builtIn() const { return filter.category == "Built-in"; }
-    bool bands() const { return filter.category == "Bands"; }
     std::vector<composer::PerformanceInfo> presets;
     std::vector<motion::Roll> rolls;
     motion::Filter filter;
     juce::String targetName;
-    struct Result {
-        size_t index;
-        bool preset = false;
-    };
-    std::vector<Result> matches;
-    motion::BandPath bandPath;
-    juce::Viewport bandViewport;
+    std::vector<motion::Result> matches;
+    motion::Folders folders;
     juce::TextButton openBands{"Open Bands..."};
     std::unique_ptr<juce::FileChooser> folderChooser;
-    motion::Column categories{"bank.categories"}, branches{"bank.families"}, groups{"bank.groups"};
+    motion::Column categories{"bank.categories"};
     juce::ListBox results;
     juce::TextEditor query;
     juce::Label heading, count, hint, empty;
-    std::array<juce::Label, 4> headers;
-    std::array<juce::Rectangle<int>,4> wells;
+    std::array<juce::Label, 3> headers;
+    std::array<juce::Rectangle<int>,3> wells;
     juce::TextButton favourite{juce::String::fromUTF8("♡ Favourite")};
     juce::TextButton close{"Close"}, apply{"Use in sketch"}, preview{"Audition"};
     juce::TextButton block{"Block chords"};

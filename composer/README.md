@@ -70,7 +70,7 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 2. **Sketch** shows seven independent rows of eight slots. Click a row name to target it. Use the pencil beside the song name to change that row’s key and mode. **Views → Show chord pads** lets you audition degrees and drag chords straight onto the grid. Each row has its own play and octave buttons. **Copy to empty** duplicates the row in the first free sketch. Its `...` menu can copy to another sketch or to the optional eight-slot Main Track.
 3. Click a `+` or existing chord to open **Chord picker**. Search for a chord or select a voicing to hear alternatives. Double-click a chord or use **Add to slot / Replace slot** to commit. **Back** leaves the lane untouched. Inserting past an empty slot creates measured rests.
 4. The **Destination** strip is available on Sketch and Guitar Chords. Choose Main Track or a sketch, select slot length, reorder, add a rest or export directly. **Bind** lets a MIDI controller play that lane's chords using eight white keys, MIDI 36–48, independently of which lane you edit. Bound chords emit on channel 2; ordinary playback emits on channel 1. The keyboard shows chord and playback notes; **Guitar** switches it to a standard-tuning fretboard. **More…** opens guitar project exchange and custom MIDI import.
-5. **Perform** opens the [performance browser](Motions.md) with 8,665 patterns. Choose **Library → Performances** for 233 patterns in 13 groups, or **Bands** to browse the bundled song transcriptions by artist, song, part, bar range and instrument.
+5. **Perform** opens the [performance browser](Motions.md) with 8,665 patterns. Expand **Library → Performances** for 233 patterns in 13 subfolders, or **Bands** to browse the bundled song transcriptions by artist, song, part, bar range and instrument.
 6. Drag **Drag MIDI to DAW** onto a Live MIDI track or click **Save MIDI…**. The Main Track is optional; every sketch renders directly.
 
 **Try it:** A / Natural minor → click slot 1 and double-click Am9 → **Perform** → **Built-in** → **Arpeggios** → **Prism** → **Apply to Sketch 1** → click the row's **▶**.
@@ -78,7 +78,7 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 ## Banks and guitar parts
 
 - Crest includes 12 roots, eight modes/collections and 36 original playing styles. [Harmony rules](HARMONY.md) and [performance policies](PERFORMANCES.md).
-- **Library** includes 1,335 MIDI patterns. Existing indexed patterns at `~/Library/Application Support/Crest Composer/Local Bank/` are merged by ID. **Open Bands…** loads a folder of your own MIDI organized by band, song, part, section and instrument. See [folder layout and examples](Motions.md#bands).
+- **Library** includes 1,335 MIDI patterns. Existing indexed patterns at `~/Library/Application Support/Crest Composer/Local Bank/` are merged by ID. **Open Bands…** loads your own MIDI and preserves subfolders at any depth. See [folder layout and examples](Motions.md#bands).
 - **More… → Import guitar project (all rows)…** loads all Builder parts in order, starting at Sketch 1 for multi-part files. A single part still goes to the selected row. **Undo edit** undoes the whole import. **Save guitar parts…** exports each used lane containing chords, omitting rests, timing and motion. [Guitar exchange details](../docs/composer-guitar-projects.md).
 
 ## Build, test, install
