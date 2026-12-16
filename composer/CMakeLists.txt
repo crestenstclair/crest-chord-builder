@@ -31,7 +31,8 @@ juce_add_plugin(CrestComposer COMPANY_NAME "Crest" ${composer_identity}
     VST3_CATEGORIES Instrument Tools EDITOR_WANTS_KEYBOARD_FOCUS TRUE COPY_PLUGIN_AFTER_BUILD FALSE)
 juce_add_binary_data(ComposerFonts NAMESPACE ComposerFonts SOURCES
     fonts/PixelifySans-SemiBold.ttf fonts/IBMPlexMono-Medium.ttf fonts/IBMPlexMono-SemiBold.ttf
-    fonts/MaterialIcons-Regular.ttf browser/workspace.json browser/banners.json browser/patterns.json)
+    fonts/MaterialIcons-Regular.ttf browser/workspace.json browser/banners.json browser/patterns.json
+    browser/bands.gz)
 target_sources(CrestComposer PRIVATE WorkspaceStyle.cpp SongDialog.cpp)
 target_link_libraries(CrestComposer PRIVATE ComposerFonts)
 target_sources(CrestComposer PRIVATE Processor.cpp Editor.cpp EditorPages.cpp EditorLayout.cpp EditorFiles.cpp SketchGrid.cpp InstrumentStrip.cpp BoundKeys.cpp Palette.cpp ColorRecipes.cpp BankBrowser.cpp LocalBank.cpp Sketch.cpp Audition.cpp GuitarBridge.cpp Performance.cpp Harmony.cpp)

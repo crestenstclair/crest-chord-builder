@@ -1,12 +1,12 @@
 # Performance browser
 
-Click **Perform** or the performance name on a sketch. **All** searches 1,387 patterns before you add any of your own. Choose a collection to narrow the results:
+Click **Perform** or the performance name on a sketch. **All** searches 8,665 patterns before you add any of your own. Choose a collection to narrow the results:
 
 | Collection | Patterns | Try |
 |---|---:|---|
 | Library | 1,335 | Performances → Adagio → Accento |
 | Built-in | 36 | Arpeggios → Prism |
-| Bands | 16 | Glass Harbor → Breakwater → Verse → Opening → Guitar |
+| Bands | 7,294 | Foxing → The Medic → 02 Verse 1 → Bar 005 - 12.375 bars → Bass |
 
 **Library → Performances** has 233 patterns across 13 subgroups. The other families are Phrases, Rhythms, Bass, Melody, Sequences, StrummedSequences and Passages. Search matches names, families, subgroups, bands, folders and linked mood or genre tags within the current selection.
 
@@ -14,7 +14,9 @@ Click a pattern to audition on the destination lane, then **Apply** or double-cl
 
 ## Bands
 
-Choose **Bands** and select as many levels as you need. Each level shows only the choices available under its parent. Return to an **All…** option to hear everything under that part of the tree. The Glass Harbor examples cover two songs; compare Opening and Turnaround in the same verse.
+Choose **Perform → Bands** to browse the built-in transcriptions. There are 7,278 instrument tracks across 2,237 parts from 176 recordings and two excerpts, plus 16 Glass Harbor examples. Select a song, numbered part and bar range, then switch instruments to find the matching bass, drums, guitar and other tracks. **Other** includes vocals. Guitar labels marked **(mixed)** identify the instrument inferred for a mixed stem.
+
+Matching tracks share a start point and loop length, including rests. Applying them follows the sketch clock across chord changes. Pitched performances follow your chords, while drums keep their original kit keys. Drag a pattern from the plug-in to a DAW for the original MIDI pitches.
 
 **Open Bands…** reads a folder of `.mid` or `.midi` files. Select the outer **Bands** folder, with one folder for each band inside it. For example:
 
@@ -33,7 +35,9 @@ Bands/
 
 The first four levels are band, song, part and section. Instrument names are **Guitar**, **Bass**, **Drums** and **Other**. An instrument can be a file or a folder. Additional folders become further selectors. Unrecognized instruments appear under **Other**. Each drum file should be a dedicated kit part: key numbers are preserved and exported on MIDI channel 10. The other parts follow the sketch's voicing.
 
-Use up to 10,000 files, 128 KB each and 32 MB total. Opening another Bands folder replaces the previous folder selection. The [web app](browser/README.md#local-performances) stores the imported tracks locally in IndexedDB; the plug-in remembers the folder path. Reopen the folder to refresh the list after adding files.
+Use up to 10,000 files, 128 KB each and 32 MB total. Opening another Bands folder replaces the previous folder selection alongside the built-in songs. The [web app](browser/README.md#local-performances) stores the imported tracks locally in IndexedDB; the plug-in remembers the folder path. Reopen the folder to refresh the list after adding files.
+
+Both builds use the checked-in `composer/browser/bands.gz` archive. To update the bundled transcriptions from a five-level export, run `python3 composer/tools/pack_bands.py /path/to/Bands` from the repository root and rebuild. The packer embeds the MIDI bytes unchanged and derives stable IDs from the track paths.
 
 ## Existing libraries and VST3 controls
 

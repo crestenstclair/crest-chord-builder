@@ -288,6 +288,12 @@ void BankBrowser::rebuildItems() {
             if (filter.accepts(bank.motions[i], catalogue, term)) matches.push_back({i});
         std::stable_sort(matches.begin() + start, matches.end(), [this](Result left, Result right) {
             const auto &a = bank.motions[left.index], &b = bank.motions[right.index];
+            if (bands()) {
+                // Keep all instruments for one passage together in song order.
+                for (int level = 0; level < 4; ++level)
+                    if (const int order = a.path[level].compareNatural(b.path[level]))
+                        return order < 0;
+            }
             if (a.family != b.family && filter.branch == "All families") {
                 if (a.family == "Performances" || b.family == "Performances") return a.family == "Performances";
                 return a.family < b.family;

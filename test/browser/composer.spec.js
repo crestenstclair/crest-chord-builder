@@ -245,7 +245,7 @@ test("performance rolls preview without editing; only Apply assigns the selected
   const open = () => page.locator('[data-act="performance"][data-lane="1"]').click();
   const dialog = page.getByRole("dialog", {name:"Performances"});
   await open();
-  await expect(dialog.locator("#style-count")).toHaveText("1387 patterns");
+  await expect(dialog.locator("#style-count")).toHaveText("8665 patterns");
   await expect(dialog.locator(".thumbnail svg").first()).toBeVisible();
   const shape = dialog.locator("#current-roll path").last();
   const block = await shape.getAttribute("d");
@@ -277,6 +277,32 @@ test("performance rolls preview without editing; only Apply assigns the selected
   await page.reload();
   await open();
   await expect(dialog.getByRole("button", {name:/Accento/})).toHaveAttribute("aria-pressed","true");
+});
+
+test("bundled transcriptions are available without imports and reopen on the same song part", async ({ page }) => {
+  await page.goto("composer/");
+  await addChord(page);
+  const open = () => page.locator('[data-act="performance"][data-lane="0"]').click();
+  const dialog = page.locator("#performances");
+  const level = name => dialog.getByRole("combobox", {name, exact:true});
+  await open();
+  await dialog.getByRole("button", {name:"Bands", exact:true}).click();
+  await expect(dialog.locator("#style-count")).toHaveText("7294 patterns");
+  await level("Bands").selectOption("AC/DC");
+  await level("Songs").selectOption("Back In Black");
+  await level("Parts").selectOption("02 Main riff");
+  await expect(dialog.locator(".styles button")).toHaveCount(3);
+  await level("Sections").selectOption({index:1});
+  await level("Instrument").selectOption("Drums");
+  await dialog.getByRole("button", {name:/02 Main riff - Drums/}).click();
+  await dialog.getByRole("button", {name:"Apply to Sketch 1"}).click();
+  await page.reload();
+  await open();
+  await expect(level("Bands")).toHaveValue("AC/DC");
+  await expect(level("Parts")).toHaveValue("02 Main riff");
+  await expect(level("Instrument")).toHaveValue("Drums");
+  await level("Instrument").selectOption("Bass");
+  await expect(dialog.locator(".styles button")).toContainText("02 Main riff - Bass");
 });
 
 test("Bands drills through the arrangement, resets descendants and keeps drum keys on export", async ({ page }) => {

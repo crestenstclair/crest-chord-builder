@@ -1,7 +1,7 @@
 import { esc, options } from "../ui.js";
 import { icon } from "./appearance.js";
 import { slot } from "./book.js";
-import { library, extraPatterns, localBank, importBank, importBands, instruments, readMidi, sameMidi } from "./performance-bank.js";
+import { library, transcriptions, extraPatterns, localBank, importBank, importBands, instruments, readMidi, sameMidi } from "./performance-bank.js";
 import { play, stop } from "./player.js";
 
 const dialog = document.querySelector("#performances");
@@ -121,6 +121,7 @@ function resultList(render, selection) {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting || !list.contains(target)) continue;
       thumbnails.unobserve(target);
+      if (target === list.lastElementChild) appendRows();
       try {
         target.querySelector(".thumbnail").innerHTML = roll(render(matches[target.dataset.index]));
       } catch {
@@ -130,14 +131,22 @@ function resultList(render, selection) {
     }
   }, { root:list, rootMargin:"100px" });
 
+  function appendRows(selected = -1) {
+    const start = list.childElementCount;
+    const page = matches.slice(start, Math.max(start + 150, selected + 1));
+    list.insertAdjacentHTML("beforeend", page.map((style, i) =>
+      row(style, start + i, style === selection.current)).join(""));
+    for (let i = start; i < list.childElementCount; i++) thumbnails.observe(list.children[i]);
+  }
+
   function show(items) {
     matches = items;
     if (!matches.includes(selection.current)) selection.select(matches[0]);
     find("#style-count").textContent = `${matches.length} ${matches.length === 1 ? "pattern" : "patterns"}`;
     thumbnails.disconnect();
-    list.innerHTML = matches.map((style, i) => row(style, i, style === selection.current)).join("") ||
-      "<p>No matching performances.</p>";
-    for (const button of list.querySelectorAll("button")) thumbnails.observe(button);
+    list.replaceChildren();
+    if (matches.length) appendRows(matches.indexOf(selection.current));
+    else list.innerHTML = "<p>No matching performances.</p>";
     list.scrollTop = 0;
     list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block:"nearest" });
   }
@@ -175,7 +184,7 @@ function bandFilters(families, styles, path) {
     controls += bandOptions(styles, i, path[i]);
     if (path[i]) styles = styles.filter(s => s.path[i] === path[i]);
   }
-  families.innerHTML = controls + "<p>Open Bands… to browse your MIDI by band, song, part, section and instrument.</p>";
+  families.innerHTML = controls + "<p>Choose a band and song. Pick the same part and section for matching instrument tracks.</p>";
   return styles;
 }
 
@@ -184,7 +193,7 @@ function matchesQuery(style, term) {
     .join(" ").toLowerCase().includes(term);
 }
 
-function performanceList(render, selection, builtins, local, bands) {
+function performanceList(render, selection, builtins, local, bands, bundledBands) {
   const results = resultList(render, selection);
   const families = find(".families"), sources = find(".sources");
   const search = find("input[type=search]"), subgroup = find("#subgroup");
@@ -198,8 +207,8 @@ function performanceList(render, selection, builtins, local, bands) {
     source = name;
     path = choices;
     const collections = {
-      All:[builtins[0], ...patterns, ...builtins.slice(1), ...local, ...bands, ...bandExamples],
-      Library:patterns, "Built-in":builtins, Bands:[...bands, ...bandExamples],
+      All:[...builtins, ...patterns, ...local, ...bands, ...bundledBands],
+      Library:patterns, "Built-in":builtins, Bands:[...bands, ...bundledBands],
     };
     if (local.length) collections.Local = local;
     sources.innerHTML = Object.entries(collections).map(([key, values]) =>
@@ -305,19 +314,20 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
   dialog.innerHTML = `<h2 id="performance-title">Performances</h2><p>Opening library…</p>`;
   const loading = dialog.firstChild;
   dialog.showModal();
-  const [indexed, tracks] = await Promise.all([localBank("local"), localBank("bands")]);
+  const [indexed, tracks, songs] = await Promise.all([localBank("local"), localBank("bands"), transcriptions()]);
   if (!dialog.open || !loading.isConnected) return;
   const local = extraPatterns(indexed);
+  const bundledBands = [...songs ?? [], ...bandExamples];
   const builtins = [...catalog.styles];
   const imported = lane.midi && { family:"Imported", name:lane.midiName, midi:lane.midi,
     drums:lane.midiDrums, midiPath:lane.midiPath };
-  const match = imported && [...tracks, ...library, ...local].find(s =>
-    sameMidi(s, imported) && (!lane.midiPath || s.path?.join("/") === lane.midiPath));
+  const match = imported && [...tracks, ...bundledBands, ...patterns, ...local].find(s =>
+    (!lane.midiPath || s.path?.join("/") === lane.midiPath) && sameMidi(s, imported));
   if (imported && !match) builtins.push(imported);
   const saved = lane.performance === "import" ? match || imported : builtins.find(s => s.id === lane.performance);
   dialog.innerHTML = layout(lane, reference);
   const selection = previewSelection(render, book.bpm, reference ? -1 : index, apply);
-  const browser = performanceList(render, selection, builtins, local, tracks);
+  const browser = performanceList(render, selection, builtins, local, tracks, bundledBands);
   bindImports(engine, builtins, browser, selection);
   find('[data-command="apply"]').onclick = selection.commit;
   find('[data-command="preview"]').onclick = selection.audition;
@@ -335,4 +345,5 @@ export async function openPerformances({ book, engine, catalog }, index, renderC
   if (saved.path) browser.collection("Bands", saved.path);
   else if (local.includes(saved)) browser.collection("Local", [saved.family]);
   else browser.collection("All");
+  if (!songs) find('[role="status"]').textContent = "Couldn’t load song transcriptions. Reopen Perform to retry.";
 }

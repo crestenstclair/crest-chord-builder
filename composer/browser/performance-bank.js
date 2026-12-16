@@ -1,11 +1,29 @@
 import patterns from "./patterns.json" with { type: "json" };
 
 // Keep the shared MIDI out of song state until a particular pattern is applied.
-export const library = patterns.map(({ midi, ...style }) => ({
-  ...style, drums:style.path?.[4] === "Drums", midi:Uint8Array.from(atob(midi), c => c.charCodeAt(0)),
-}));
+function unpack({ midi, ...style }) {
+  const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(midi) : Uint8Array.from(atob(midi), c => c.charCodeAt(0));
+  return { ...style, drums:style.path?.[4] === "Drums", midi:bytes };
+}
+export const library = patterns.map(unpack);
 export const instruments = ["Guitar", "Bass", "Drums", "Other"];
 const banks = new Map();
+
+// Load the same archive as the plug-in, once, on first opening Perform.
+async function loadTranscriptions() {
+  const response = await fetch(new URL("./bands.gz", import.meta.url));
+  if (!response.ok) throw new Error(`Bands: HTTP ${response.status}`);
+  const json = response.body.pipeThrough(new DecompressionStream("gzip"));
+  return (await new Response(json).json()).map(unpack);
+}
+
+let bundled;
+export function transcriptions() {
+  return bundled ??= loadTranscriptions().catch(() => {
+    bundled = undefined; // Retry on next open; other libraries still work offline.
+    return null;
+  });
+}
 
 export function sameMidi(a, b) {
   return a.name === b.name && !!a.drums === !!b.drums &&

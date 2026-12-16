@@ -731,7 +731,8 @@ void testBundledBrowser(const String &gallery) {
         require(clip.totalTicks == 3840 && !source.notes.empty(), "Unplayable bundled pattern");
         require(ids.insert(motion.id).second, "Duplicate library identifier");
     }
-    require(ids.size() == 1335 + 16, "Incomplete bundled library");
+    constexpr int bundledTracks = 1335 + 16 + 7278;
+    require(ids.size() == bundledTracks, "Incomplete bundled library");
     const auto folder = File::getSpecialLocation(File::tempDirectory).getNonexistentChildFile("Test Bands", "", false);
     const auto riff = folder.getChildFile("Quarry/Tracks/Verse/Outro/Guitar/Room/Take 3/Riff.mid");
     const auto midi = composer::performanceMidi(composer::renderPerformance({{{55,59,62},4}}, "arp-prism"));
@@ -747,7 +748,7 @@ void testBundledBrowser(const String &gallery) {
     browser.showMotions(lane, 4);
     auto *results = dynamic_cast<ListBox *>(visibleId(browser, "bank.items"));
     auto *model = results ? results->getListBoxModel() : nullptr;
-    require(model && model->getNumRows() == 1389, "All did not include band takes, library and presets");
+    require(model && model->getNumRows() == bundledTracks + 36 + 2, "All did not include band takes, library and presets");
     chooseRow(browser, "bank.categories", "Library");
     require(model->getNumRows() == 1335, "Missing packaged motions without a local index");
     chooseRow(browser, "bank.families", "Performances");
@@ -756,6 +757,11 @@ void testBundledBrowser(const String &gallery) {
     require(model->getNumRows() == 21 && model->getNameForRow(0) == "Accento", "Wrong subgroup");
     chooseRow(browser, "bank.categories", "Bands");
     int depth = 0;
+    for (auto node : {"Foxing","The Medic","02 Verse 1","Bar 005 - 12.375 bars"}) chooseLevel(browser, depth++, node);
+    require(model->getNumRows() == 4, "Bundled song parts lost when opening a local folder");
+    chooseLevel(browser, depth, "Bass");
+    require(model->getNumRows() == 1 && model->getNameForRow(0) == "02 Verse 1 - Bass", "Missing bundled bass");
+    depth = 0;
     for (auto node : {"Quarry","Tracks","Verse","Outro","Guitar","Room","Take 3"}) chooseLevel(browser, depth++, node);
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "Riff", "Deep MIDI folder lost");
     browser.onMotion = [&](const BankMotion &m, bool demo) {

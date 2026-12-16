@@ -119,9 +119,8 @@ StringArray strings(const var &value) {
         for (const auto &s : *array) list.add(s.toString());
     return list;
 }
-LocalBank bundledBank() {
-    const auto rows = JSON::parse(String::fromUTF8(ComposerFonts::patterns_json, ComposerFonts::patterns_jsonSize));
-    LocalBank bank;
+void appendPatterns(LocalBank &bank, const var &rows) {
+    bank.motions.reserve(bank.motions.size() + size_t(rows.size()));
     for (const auto &row : items(rows, 10000)) {
         MemoryOutputStream bytes;
         if (!Base64::convertFromBase64(bytes, row["midi"].toString()))
@@ -130,6 +129,13 @@ LocalBank bundledBank() {
                                 strings(row["path"]), row["id"].toString(), bytes.getMemoryBlock(),
                                 strings(row["moods"]), strings(row["genres"])});
     }
+}
+LocalBank bundledBank() {
+    LocalBank bank;
+    appendPatterns(bank, JSON::parse(String::fromUTF8(ComposerFonts::patterns_json, ComposerFonts::patterns_jsonSize)));
+    MemoryInputStream packed(ComposerFonts::bands_gz, ComposerFonts::bands_gzSize, false);
+    GZIPDecompressorInputStream bands(&packed, false, GZIPDecompressorInputStream::gzipFormat);
+    appendPatterns(bank, JSON::parse(bands.readEntireStreamAsString()));
     return bank;
 }
 BankMotion bandTrack(const File &folder, const File &file) {
