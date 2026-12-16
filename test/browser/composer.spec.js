@@ -46,11 +46,11 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   await press("Next");
   await expect(page.locator(".chart").nth(1)).toHaveAttribute("aria-pressed", "true");
   await tab("Songwriting Cards");
-  await expect(page.getByText("51 cards", { exact: true })).toBeVisible();
+  await expect(page.getByText("53 cards", { exact: true })).toBeVisible();
   await expect(page.getByRole("article").getByRole("heading", { level: 2 })).toHaveText("appoggiaturas");
   await expect(page.getByRole("article").locator("blockquote")).toHaveText("MELODY CARD\nleap to a note, then leave it by a step");
   await press("Melody notes");
-  await expect(page.getByText("262 studies", { exact: true })).toBeVisible();
+  await expect(page.getByText("264 studies", { exact: true })).toBeVisible();
   await press("Play");
   await expect(page.locator("#roll .sounding").first()).toBeVisible();
   await press("Pin to Sketch 1");
@@ -467,7 +467,7 @@ test("phone layout keeps the cards and the sketch in the same workspace", async 
   expect(card.tryIt).toBeNull();
   expect(card.listenFor).toBeNull();
   expect(card.study.score.tracks[0].notes.length).toBeGreaterThan(0);
-  expect(JSON.parse(await download(page, "Download JSON")).cards).toHaveLength(350);
+  expect(JSON.parse(await download(page, "Download JSON")).cards).toHaveLength(352);
   for (const name of ["Sketch", "Guitar Chords", "Play Guitar", "Songwriting Cards"]) {
     await page.getByRole("link", { name, exact: true }).click();
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();

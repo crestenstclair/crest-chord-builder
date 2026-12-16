@@ -294,7 +294,8 @@ def library(path, midi_dir, generated_midi):
         "guidance": draw["A2"].value,
         "decks": {row[0].value: row[4].value for row in draw.iter_rows(min_row=19, max_row=29)},
         "piles": piles,
-        "cards": [cards[key] for key in sorted(cards)],
+        # Follow Bank order. New list entries keep fresh IDs so existing pins stay valid.
+        "cards": list(cards.values()),
         "notes": notes,
         "studies": studies,
         "sources": list(sources.values()),

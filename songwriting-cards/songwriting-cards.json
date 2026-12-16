@@ -2,7 +2,7 @@
   "format": "songwriting-cards",
   "version": 2,
   "workbook": "Songwriting Cards.xlsx",
-  "guidance": "Original lists    /    39 Melody cards and 12 General comp cards",
+  "guidance": "Original lists    /    41 Melody cards and 12 General comp cards",
   "decks": {
     "Song Structure": "Intros, sections, transitions, returns and endings",
     "Melody": "Where the lead goes and how it gets there",
@@ -367,7 +367,9 @@
       "K270",
       "K245",
       "K117",
-      "K105"
+      "K105",
+      "K351",
+      "K352"
     ],
     "Song Structure": [
       "K076",
@@ -465,7 +467,9 @@
       "K077",
       "K123",
       "K063",
-      "K190"
+      "K190",
+      "K351",
+      "K352"
     ],
     "Harmony": [
       "K050",
@@ -792,7 +796,9 @@
       "K029",
       "K039",
       "K002",
-      "K041"
+      "K041",
+      "K351",
+      "K352"
     ],
     "Marked in lessons": [
       "K276",
@@ -1370,6 +1376,34 @@
       "sourceUrl": null,
       "yourCards": "Original lists",
       "description": "Keep the eighth notes even and shift the accents from 4+4 to 3+3+2 in the second bar."
+    },
+    {
+      "id": "K351",
+      "deck": "Melody",
+      "title": "Add energy with a progression",
+      "tryIt": null,
+      "listenFor": null,
+      "alsoUsefulFor": "Harmony",
+      "collection": "Melody cards",
+      "sourceTitle": "Add energy with a progression",
+      "sourceId": "m40",
+      "sourceUrl": null,
+      "yourCards": "Original lists",
+      "description": "Move from F to G7 under a held F. The melody goes from the root of F major to the seventh of G7, pulling toward E."
+    },
+    {
+      "id": "K352",
+      "deck": "Melody",
+      "title": "Remove energy with a retrogression",
+      "tryIt": null,
+      "listenFor": null,
+      "alsoUsefulFor": "Harmony",
+      "collection": "Melody cards",
+      "sourceTitle": "Remove energy with a retrogression",
+      "sourceId": "m41",
+      "sourceUrl": null,
+      "yourCards": "Original lists",
+      "description": "Move back from G7 to F under a held F. The melody goes from the seventh of G7 to the root of F major, easing the pull toward C."
     },
     {
       "id": "K040",
@@ -11197,6 +11231,390 @@
                 "beat": 7.0,
                 "duration": 0.5,
                 "velocity": 38
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K351",
+      "id": "m40",
+      "title": "Add energy with a progression",
+      "exercise": "Play C–F–G7–C (I–IV–V7–I), one chord per bar. Sing the same F through bars 2 and 3, then let it fall to E. Compare K352.",
+      "listenFor": "When the bass rises from F to G, can you feel the held note asking to move?",
+      "midiFile": "m40.mid",
+      "score": {
+        "tempo": 96.0,
+        "beats": 16.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 1.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "C5",
+                "midi": 72,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 4.0,
+                "duration": 8.0,
+                "velocity": 88
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 12.0,
+                "duration": 2.0,
+                "velocity": 88
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 14.0,
+                "duration": 2.0,
+                "velocity": 88
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cardId": "K352",
+      "id": "m41",
+      "title": "Remove energy with a retrogression",
+      "exercise": "Play C–G7–F–C (I–V7–IV–I), one chord per bar. Hold F through bars 2 and 3, then fall to E just as in K351.",
+      "listenFor": "Does the held F already sound settled in bar 3, before the melody moves or the tonic returns?",
+      "midiFile": "m41.mid",
+      "score": {
+        "tempo": 96.0,
+        "beats": 16.0,
+        "meters": [
+          {
+            "beat": 0.0,
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "tracks": [
+          {
+            "name": "Lead",
+            "notes": [
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 0.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 1.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "C5",
+                "midi": 72,
+                "beat": 2.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "G4",
+                "midi": 67,
+                "beat": 3.0,
+                "duration": 1.0,
+                "velocity": 88
+              },
+              {
+                "name": "F4",
+                "midi": 65,
+                "beat": 4.0,
+                "duration": 8.0,
+                "velocity": 88
+              },
+              {
+                "name": "E4",
+                "midi": 64,
+                "beat": 12.0,
+                "duration": 2.0,
+                "velocity": 88
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 14.0,
+                "duration": 2.0,
+                "velocity": 88
+              }
+            ]
+          },
+          {
+            "name": "Harmony",
+            "notes": [
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 0.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G2",
+                "midi": 43,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "D3",
+                "midi": 50,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "B3",
+                "midi": 59,
+                "beat": 4.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F2",
+                "midi": 41,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "F3",
+                "midi": 53,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "A3",
+                "midi": 57,
+                "beat": 8.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "C3",
+                "midi": 48,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "E3",
+                "midi": 52,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "G3",
+                "midi": 55,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
+              },
+              {
+                "name": "C4",
+                "midi": 60,
+                "beat": 12.0,
+                "duration": 4.0,
+                "velocity": 58
               }
             ]
           }
@@ -52937,6 +53355,34 @@
       "focus": "Rhythm",
       "cardIds": [
         "K039"
+      ]
+    },
+    {
+      "id": "m40",
+      "title": "Add energy with a progression",
+      "url": null,
+      "areas": [
+        "Melody",
+        "Harmony"
+      ],
+      "collection": "Melody",
+      "focus": "Harmony",
+      "cardIds": [
+        "K351"
+      ]
+    },
+    {
+      "id": "m41",
+      "title": "Remove energy with a retrogression",
+      "url": null,
+      "areas": [
+        "Melody",
+        "Harmony"
+      ],
+      "collection": "Melody",
+      "focus": "Harmony",
+      "cardIds": [
+        "K352"
       ]
     },
     {
