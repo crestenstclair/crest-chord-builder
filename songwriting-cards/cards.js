@@ -1,5 +1,73 @@
 "use strict";
 
+// Both the audio scheduler and the moving roll use the MIDI tempo map.
+function studyClock(score) {
+  const segments = [{ beat: 0, seconds: 0, rate: 60 / score.tempo }];
+  const fromBeat = (segment, beat) => segment.seconds + (beat - segment.beat) * segment.rate;
+  for (const { beat, bpm } of score.tempos?.slice(1) ?? []) {
+    segments.push({ beat, seconds: fromBeat(segments.at(-1), beat), rate: 60 / bpm });
+  }
+  return {
+    secondsAt(beat) {
+      return fromBeat(segments.findLast(segment => segment.beat <= beat), beat);
+    },
+    beatAt(seconds) {
+      if (seconds < 0) return -1;
+      const segment = segments.findLast(s => s.seconds <= seconds);
+      return segment.beat + (seconds - segment.seconds) / segment.rate;
+    },
+  };
+}
+
+// Compact Web Audio approximations of the study's General MIDI instruments.
+// Values are waveform, attack seconds, level at release, and peak gain.
+const studyTones = {
+  0: ["triangle", .008, .38, .16],   // piano
+  10: ["sine", .002, .08, .16],      // bell
+  12: ["triangle", .003, .035, .18], // marimba
+  19: ["sine", .018, .95, .13],      // organ
+  24: ["triangle", .004, .18, .18],  // guitar
+  31: ["sine", .005, .23, .15],      // harmonics
+  32: ["triangle", .006, .64, .19],  // bass
+  40: ["sawtooth", .03, .87, .078],  // violin
+  42: ["triangle", .04, .85, .15],   // cello
+  45: ["triangle", .002, .012, .2],  // pizzicato
+  48: ["sine", .04, .9, .12],       // strings
+  56: ["sawtooth", .012, .78, .08],  // trumpet
+  71: ["triangle", .025, .8, .15],   // clarinet
+  73: ["sine", .022, .82, .15],      // flute
+  89: ["sine", .36, .88, .14],      // pad
+};
+
+function drumSound(audio, key, start, duration) {
+  const pitches = { 36: 56, 37: 720, 47: 155, 75: 1250 };
+  if (pitches[key]) {
+    const tone = audio.createOscillator();
+    tone.frequency.setValueAtTime(pitches[key] * 1.8, start);
+    tone.frequency.exponentialRampToValueAtTime(pitches[key], start + Math.min(.045, duration));
+    return tone;
+  }
+  const source = audio.createBufferSource();
+  source.buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * duration), audio.sampleRate);
+  const samples = source.buffer.getChannelData(0);
+  let previous = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const noise = Math.random() * 2 - 1;
+    samples[i] = key === 42 ? (noise - previous) * .48 : noise;
+    previous = noise;
+  }
+  return source;
+}
+
+function automate(param, points, note, timeAt, scale) {
+  const initial = points.findLast(([beat]) => beat <= note.beat);
+  if (initial) param.setValueAtTime(initial[1] * scale, timeAt(note.beat));
+  for (const [beat, value] of points) {
+    if (beat > note.beat + note.duration) break;
+    if (beat > note.beat) param.linearRampToValueAtTime(value * scale, timeAt(beat));
+  }
+}
+
 function mountCards(root, library, composer) {
 const $ = (selector) => root.querySelector(selector);
 const cards = new Map(library.cards.map((card) => [card.id, card]));
@@ -49,7 +117,8 @@ function cardRow(card, includeStudy = false) {
     item: card, title: card.title, subtitle: `${card.id} · ${card.collection}`, decks: [card.deck],
     groups: [card.collection],
     text: normalize([card.id, card.title, card.description, card.deck, card.tryIt, card.listenFor, card.alsoUsefulFor,
-      card.sourceId, card.sourceTitle, card.collection, excerpts?.join(" "), includeStudy ? studyTerms(study) : ""].join(" ")),
+      card.sourceId, card.sourceTitle, card.collection, excerpts?.join(" "),
+      includeStudy || card.collection === "Glossary" ? studyTerms(study) : ""].join(" ")),
   };
 }
 
@@ -70,6 +139,7 @@ function sourceRow(source) {
   };
 }
 
+const playableCards = library.studies.filter(study => study.score).map(study => cards.get(study.cardId));
 const views = {
   cards: {
     rows: library.cards.map(card => cardRow(card)),
@@ -78,8 +148,9 @@ const views = {
       "MIDI study", "Glossary", "Song Lab", "Workbook exercises"],
   },
   melodies: {
-    rows: library.studies.filter(study => study.score).map(study => cardRow(cards.get(study.cardId), true)),
-    label: "study", filter: "All studies", groups: [], render: cardDetail,
+    rows: playableCards.map(card => cardRow(card, true)),
+    label: "study", filter: "All studies", render: cardDetail,
+    groups: [...new Set(playableCards.map(card => card.collection))],
   },
   notes: {
     rows: library.notes.map(noteRow), label: "lesson note", filter: "All lessons", render: noteDetail,
@@ -160,10 +231,14 @@ function step(direction) {
   if (results.length > 1) select((index + direction + results.length) % results.length);
 }
 
+function revealSelection() {
+  $("#results [aria-current]")?.scrollIntoView({ block: "nearest" });
+}
+
 function toggleList(expanded) {
   $("#browse").setAttribute("aria-expanded", String(expanded));
   $("#browse").textContent = expanded ? "Hide list" : "Browse list";
-  if (expanded) $("#results [aria-current]")?.scrollIntoView({ block: "nearest" });
+  if (expanded) revealSelection();
 }
 
 // The workbook's Piles sheet already has a shuffled, non-repeating order.
@@ -183,6 +258,7 @@ function cardDetail(card) {
   const study = studies.get(card.id);
   const attached = notes.get(card.id) ?? [];
   const fromLesson = card.collection === "Lesson notes";
+  const glossary = card.collection === "Glossary" && !!study;
   const source = fromLesson ? link(attached[0].lesson, attached[0].url) :
     link(card.title === card.sourceTitle ? card.collection : card.sourceTitle, card.sourceUrl);
   return `<article>
@@ -190,12 +266,12 @@ function cardDetail(card) {
       <span>${esc(card.id)}</span><button id="one">${icon("download")} Card JSON</button>
       ${composer ? `<button class="solid" id="pin">Pin to ${esc(composer.destination())}</button>` : ""}</div>
     <h2>${esc(card.title)}</h2>
-    ${description(card)}
+    ${glossary ? `<p>${esc(card.description)}</p>` : description(card)}
     ${attached.map(note => fromLesson ? originalNote(note) : lesson(note)).join("")}
-    ${card.tryIt ? `<details ${card.collection === "Workbook exercises" ? "open" : ""}>
-      <summary>Added workbook exercise</summary><p>${esc(card.tryIt)}</p>
-      <h3>Listen for</h3><p>${esc(card.listenFor)}</p></details>` : ""}
     ${study ? studyPanel(study) : ""}
+    ${card.tryIt ? `<details ${card.collection === "Workbook exercises" ? "open" : ""}>
+      <summary>${glossary ? "Try it yourself" : "Added workbook exercise"}</summary><p>${esc(card.tryIt)}</p>
+      <h3>Listen for</h3><p>${esc(card.listenFor)}</p></details>` : ""}
     <footer><span>${source}</span><span>${esc(card.deck)}</span></footer>
   </article>`;
 }
@@ -251,20 +327,31 @@ function midiLink(filename) {
   return `<a download="${esc(filename)}" href="${esc(href)}" title="Download all parts">${icon("download")} MIDI</a>`;
 }
 
+function scoreLabel(score) {
+  const tempo = Math.round(score.tempo);
+  const finalTempo = Math.round(score.tempos?.at(-1).bpm);
+  const end = !score.tempos ? "" : finalTempo === tempo ? " (variable)" : ` → ${finalTempo}`;
+  const meter = score.meters.length === 1 && score.meters[0];
+  return `${tempo}${end} BPM${meter ? ` · ${meter.numerator}/${meter.denominator}` : ""}`;
+}
+
 function studyPanel(study) {
+  const glossary = cards.get(study.cardId).collection === "Glossary";
   const score = study.score;
   const tracks = score?.tracks.map((track, i) => `<option value="${i}">${esc(track.name)} only</option>`);
   return `<section class="study">
+    ${glossary ? `<h3>Example</h3><p class="example">${esc(study.exercise)}</p>` : ""}
     ${score ? `<div class="transport">
-      <h3>${icon("wave")} Melody notes</h3>
-      <small>${score.tempo} BPM</small>
+      ${glossary ? "" : `<h3>${icon("wave")} Melody notes</h3>`}
+      <small>${scoreLabel(score)}</small>
       <select id="track" aria-label="Study track"><option value="all">All parts</option>${tracks.join("")}</select>
       <button id="play" class="solid">${icon("start")} Play</button>
       ${midiLink(study.midiFile)}
     </div>
     <div class="roll-scroll"><div id="roll" role="group" aria-label="Notes in beat order"></div></div>
     <div class="study-info"><div id="parts"></div><div id="pitch" aria-live="polite"></div></div>` : ""}
-    ${study.exercise ? `<details><summary>Example exercise · ${esc(study.id)}</summary>
+    ${glossary ? `<h3>Listen for</h3><p class="cue">${esc(study.listenFor)}</p>` :
+      study.exercise ? `<details><summary>Example exercise · ${esc(study.id)}</summary>
       <p>${esc(study.exercise)}</p>${study.listenFor ? `<p>${esc(study.listenFor)}</p>` : ""}
     </details>` : ""}
   </section>`;
@@ -283,13 +370,13 @@ function selectedParts() {
 
 function noteLabel(note) {
   const beats = Math.round(note.duration * 100) / 100;
-  return `${note.instrument} · ${note.name} · MIDI ${note.midi} · Beat ${Math.round(note.beat * 100) / 100 + 1} · ${beats} beat${beats === 1 ? "" : "s"}`;
+  return `${note.instrument} · ${note.name} · MIDI ${note.midi} · Beat ${Math.round((note.beat + 1) * 100) / 100} · ${beats} beat${beats === 1 ? "" : "s"} · Velocity ${note.velocity}`;
 }
 
 // Playback and the roll use the same ordered notes, even when two parts play in unison.
 let events = [];
 function partNotes(track) {
-  return track.notes.map(note => ({ ...note, part: track.part, instrument: track.name }));
+  return track.notes.map(note => ({ ...note, part: track.part, instrument: track.name, track }));
 }
 
 function showTrack() {
@@ -301,8 +388,9 @@ function showTrack() {
   const lanes = [...new Set([...events].sort((a, b) => b.midi - a.midi || a.part - b.part).map(lane))];
   const rowHeight = lanes.length > 10 ? 20 : 26;
   const beats = currentScore().beats;
-  const shortest = Math.min(...events.map((note) => note.duration));
-  roll.style.minWidth = `${Math.ceil(42 * beats / shortest)}px`;
+  // Size each attack for its own label. A short hat needn't reserve space for "snare".
+  const pixelsPerBeat = Math.max(...events.map(note => (10 + 8 * note.name.length) / note.duration));
+  roll.style.minWidth = `${Math.ceil(pixelsPerBeat * beats)}px`;
   roll.style.setProperty("--beat", `${100 / beats}%`);
   roll.style.setProperty("--row", `${rowHeight}px`);
   roll.style.height = `${Math.max(4, lanes.length) * rowHeight}px`;
@@ -311,7 +399,7 @@ function showTrack() {
     const top = inset + lanes.indexOf(lane(note)) * rowHeight;
     const label = esc(noteLabel(note));
     return `<button data-note="${i}" data-part="${note.part}" title="${label}" aria-label="${label}"
-      style="top:${top}px;left:${100 * note.beat / beats}%;width:calc(${100 * note.duration / beats}% - 3px)">${note.name}</button>`;
+      style="top:${top}px;left:${100 * note.beat / beats}%;width:calc(${100 * note.duration / beats}% - 3px)">${esc(note.name)}</button>`;
   }).join("");
   roll.parentElement.scrollLeft = 0;
   $("#parts").innerHTML = parts.map(track => `<span data-part="${track.part}">${esc(track.name)}</span>`).join("");
@@ -331,20 +419,38 @@ function stopAudio() {
   for (const bar of root.querySelectorAll("#roll .sounding")) bar.classList.remove("sounding");
 }
 
-function schedule(note, start, duration) {
-  const voice = audio.createOscillator();
-  const gain = audio.createGain();
-  const end = start + duration;
+function toneFor(note) {
+  if (note.track.drums) return [null, .002, .007, note.midi === 36 ? .31 : .17];
+  if (studyTones[note.track.program]) return studyTones[note.track.program];
   const harmony = /harmony|strings|vamp/i.test(note.instrument);
   const flute = /flute/i.test(note.instrument);
-  voice.type = harmony || flute ? "sine" : "triangle";
-  const peak = (harmony ? 0.095 : 0.16) * note.velocity / 127;
-  voice.frequency.value = 440 * 2 ** ((note.midi - 69) / 12);
+  return harmony || flute ? ["sine", .03, .65, harmony ? .095 : .16] : studyTones[0];
+}
+
+function schedule(note, timeAt) {
+  const start = timeAt(note.beat);
+  const length = timeAt(note.beat + note.duration) - start;
+  const duration = note.track.drums ? Math.min(length, note.midi === 42 ? .085 : .23) : length;
+  const end = start + duration;
+  const [wave, attack, sustain, level] = toneFor(note);
+  const voice = note.track.drums ? drumSound(audio, note.midi, start, duration) : audio.createOscillator();
+  if (wave) {
+    voice.type = wave;
+    voice.frequency.value = 440 * 2 ** ((note.midi - 69) / 12);
+    if (note.track.bend) automate(voice.detune, note.track.bend, note, timeAt, 200 / 8192);
+  }
+  const peak = level * note.velocity / 127;
+  const gain = audio.createGain();
   gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(peak, start + Math.min(voice.type === "sine" ? 0.03 : 0.008, duration / 4));
-  gain.gain.exponentialRampToValueAtTime(peak * (voice.type === "sine" ? 0.65 : 0.38), end - Math.min(0.05, duration / 4));
+  gain.gain.linearRampToValueAtTime(peak, start + Math.min(attack, duration / 3));
+  gain.gain.exponentialRampToValueAtTime(peak * sustain, end - Math.min(0.05, duration / 4));
   gain.gain.linearRampToValueAtTime(0, end);
-  voice.connect(gain).connect(audio.destination);
+  voice.connect(gain);
+  if (note.track.expression) {
+    const expression = audio.createGain();
+    automate(expression.gain, note.track.expression, note, timeAt, 1 / 127);
+    gain.connect(expression).connect(audio.destination);
+  } else gain.connect(audio.destination);
   voices.add(voice);
   voice.onended = () => voices.delete(voice);
   voice.start(start);
@@ -370,18 +476,20 @@ function play(noteIndex) {
   if (noteIndex !== undefined) {
     const note = events[noteIndex];
     status.textContent = noteLabel(note);
-    schedule(note, start, 0.7);
+    const duration = note.track.drums ? .18 : .7;
+    schedule(note, beat => start + (beat - note.beat) * duration / note.duration);
     return;
   }
   $("#play").innerHTML = `${icon("stop")} Stop`;
-  const seconds = 60 / currentScore().tempo;
-  for (const note of events) schedule(note, start + note.beat * seconds, note.duration * seconds);
+  const clock = studyClock(currentScore());
+  const timeAt = beat => start + clock.secondsAt(beat);
+  for (const note of events) schedule(note, timeAt);
   const bars = [...root.querySelectorAll("[data-note]")];
   const roll = $("#roll"), viewport = roll.parentElement;
   viewport.scrollLeft = 0;
   function highlight() {
     if (!voices.size) return stopAudio();
-    const beat = (audio.currentTime - start) / seconds;
+    const beat = clock.beatAt(audio.currentTime - start);
     events.forEach((note, i) => {
       const sounding = beat >= note.beat && beat < note.beat + note.duration;
       bars[i].classList.toggle("sounding", sounding);
@@ -436,6 +544,10 @@ root.addEventListener("keydown", (event) => {
   step(event.key === "ArrowLeft" ? -1 : 1);
 });
 window.addEventListener("pagehide", stopAudio);
+// Composer can open a deep link before its shadow styles give the list a scroll area.
+for (const sheet of root.querySelectorAll('link[rel="stylesheet"]')) {
+  sheet.addEventListener("load", revealSelection, { once: true });
+}
 openView("cards");
 return {
   stopAudio,

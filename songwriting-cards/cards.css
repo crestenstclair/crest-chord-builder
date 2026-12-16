@@ -130,6 +130,11 @@ details blockquote { margin-top: 10px; }
 }
 .study [data-part="1"] { --voice: var(--second); }
 .study [data-part="2"] { --voice: var(--third); }
+.study > h3:first-child { margin-top: 0; }
+.study .example, .study .cue { font-size: 15px; line-height: 1.5; }
+.study .example { margin-bottom: 16px; }
+.study .example + .transport small { display: block; }
+.study .study-info + h3 { margin-top: 14px; }
 .study a { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; text-decoration: none; }
 .transport { gap: 9px; margin-bottom: 12px; }
 .transport h3 { margin: 0; }

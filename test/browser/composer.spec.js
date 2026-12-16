@@ -50,7 +50,7 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   await expect(page.getByRole("article").getByRole("heading", { level: 2 })).toHaveText("appoggiaturas");
   await expect(page.getByRole("article").locator("blockquote")).toHaveText("MELODY CARD\nleap to a note, then leave it by a step");
   await press("Melody notes");
-  await expect(page.getByText("120 studies", { exact: true })).toBeVisible();
+  await expect(page.getByText("262 studies", { exact: true })).toBeVisible();
   await press("Play");
   await expect(page.locator("#roll .sounding").first()).toBeVisible();
   await press("Pin to Sketch 1");
@@ -414,6 +414,47 @@ test("the study plays melody and accompaniment together and can solo a part", as
     page.getByRole("link", { name: "MIDI", exact: true }).click(),
   ]);
   expect(await readFile(await file.path())).toEqual(await readFile("songwriting-cards/study-midi/lesson-k323.mid"));
+});
+
+test("glossary examples are searchable, playable at the written tempos, and downloadable with the card", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.onsets = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (time) {
+      window.onsets.push(time);
+      start.call(this, time);
+    };
+  });
+  await page.goto("composer/#cards/K146");
+  const detail = page.locator("#detail");
+  await expect(page.locator("#filter")).toHaveValue("Glossary");
+  await expect(page.locator("#count")).toHaveText("142 cards");
+  await expect(page.locator("#results [aria-current]")).toBeInViewport();
+  await expect(detail.locator("h2")).toHaveText("Metric modulation");
+  await expect(detail.locator(".example")).toContainText("dotted quarters");
+  await expect(detail.locator(".cue")).toBeVisible();
+  await page.getByLabel("Study track").selectOption({ label: "Quarter notes only" });
+  await detail.getByRole("button", { name: "Play", exact: true }).click();
+  const onsets = await page.evaluate(() => window.onsets);
+  expect(onsets).toHaveLength(12);
+  expect(onsets[6] - onsets[0]).toBeCloseTo(3);
+  expect(onsets[11] - onsets[6]).toBeCloseTo(3.75);
+  await page.getByRole("searchbox").fill("F and B (spelled");
+  await expect(detail.locator("h2")).toHaveText("Tritone substitution");
+  await expect(detail.locator("#roll .sounding")).toHaveCount(0);
+  await detail.getByText("Try it yourself").click();
+  await expect(detail.locator("details")).toContainText("Swap G7 for D♭7");
+  const card = JSON.parse(await download(page, "Card JSON"));
+  expect(card.study.cardId).toBe("K180");
+  expect(card.study.score.tracks[0].notes.map(n => n.name)).toEqual(["G2", "C3", "D♭3", "C3"]);
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    detail.getByRole("link", { name: "MIDI", exact: true }).click(),
+  ]);
+  expect(await readFile(await file.path())).toEqual(await readFile("songwriting-cards/study-midi/gl-tritone-substitution.mid"));
+  await page.getByRole("button", { name: "Melody notes", exact: true }).click();
+  await page.locator("#filter").selectOption({ label: "Glossary" });
+  await expect(page.locator("#count")).toHaveText("142 studies");
 });
 
 test("phone layout keeps the cards and the sketch in the same workspace", async ({ page }) => {

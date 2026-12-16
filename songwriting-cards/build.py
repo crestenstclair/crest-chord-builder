@@ -8,11 +8,14 @@ import argparse
 import base64
 import json
 import re
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import mido
 import openpyxl
+
+from glossary import examples
 
 
 HERE = Path(__file__).resolve().parent
@@ -138,7 +141,7 @@ def read_notes(sheet, cards):
         yield note
 
 
-def track_notes(track, ticks_per_beat):
+def track_notes(track, ticks_per_beat, labels):
     tick = 0
     active = {}
     notes = []
@@ -155,7 +158,7 @@ def track_notes(track, ticks_per_beat):
         start, velocity = active.pop(key)
         pitch = event.note
         notes.append({
-            "name": f"{PITCHES[pitch % 12]}{pitch // 12 - 1}", "midi": pitch,
+            "name": labels.get(pitch, f"{PITCHES[pitch % 12]}{pitch // 12 - 1}"), "midi": pitch,
             "beat": start / ticks_per_beat, "duration": (tick - start) / ticks_per_beat,
             "velocity": velocity,
         })
@@ -164,8 +167,23 @@ def track_notes(track, ticks_per_beat):
     return sorted(notes, key=lambda note: note["beat"])
 
 
-def read_score(path):
-    midi = mido.MidiFile(path)
+def performance_controls(track, ticks):
+    controls = {}
+    tick = 0
+    for event in track:
+        tick += event.time
+        if event.type == "program_change":
+            controls["program"] = event.program
+        elif event.type == "note_on" and event.channel == 9:
+            controls["drums"] = True
+        elif event.type == "control_change" and event.control == 11:
+            controls.setdefault("expression", []).append([tick / ticks, event.value])
+        elif event.type == "pitchwheel":
+            controls.setdefault("bend", []).append([tick / ticks, event.pitch])
+    return controls
+
+
+def read_score(midi, parts=()):
     ticks = midi.ticks_per_beat
     tempos, meters, tracks = [], [], []
     tick = 0
@@ -176,13 +194,41 @@ def read_score(path):
         if event.type == "time_signature":
             meters.append({"beat": tick / ticks, "numerator": event.numerator,
                            "denominator": event.denominator})
-    if len(tempos) != 1 or tempos[0][0] != 0:
-        raise ValueError(f"Expected one starting tempo in {path.name}")
+    if not tempos or tempos[0][0] != 0 or (len(tempos) != 1 and not parts):
+        raise ValueError(f"Unexpected tempo map in {midi.filename}")
+    labels = {part.name: part.labels() for part in parts}
     for track in midi.tracks:
-        notes = track_notes(track, ticks)
+        notes = track_notes(track, ticks, labels.get(track.name, {}))
         if notes:
-            tracks.append({"name": track.name, "notes": notes})
-    return {"tempo": tempos[0][1], "beats": tick / ticks, "meters": meters, "tracks": tracks}
+            controls = performance_controls(track, ticks) if parts else {}
+            tracks.append({"name": track.name, **controls, "notes": notes})
+    score = {"tempo": tempos[0][1], "beats": tick / ticks, "meters": meters, "tracks": tracks}
+    if len(tempos) > 1:
+        score["tempos"] = [{"beat": at / ticks, "bpm": bpm} for at, bpm in tempos]
+    return score
+
+
+def glossary_studies(cards, generated_midi):
+    definitions = examples()
+    for card in cards.values():
+        if card["collection"] != "Glossary":
+            continue
+        entry = definitions[card["sourceId"]]
+        card["description"] = entry.definition
+        filename = f"{entry.slug}.mid"
+        score = None
+        if generated_midi is not None:
+            data = entry.midi()
+            # Parse the download itself so the roll and the exported notes agree.
+            score = read_score(mido.MidiFile(file=BytesIO(data)), entry.parts)
+            if not score["tracks"] or len(score["tracks"]) != len(entry.parts):
+                raise ValueError(f"Missing part in {filename}")
+            generated_midi[filename] = data
+        yield {
+            "cardId": card["id"], "id": entry.slug, "title": card["title"],
+            "exercise": entry.exercise, "listenFor": entry.listen, "midiFile": filename,
+            "score": score,
+        }
 
 
 def read_studies(sheet, cards, midi_dir):
@@ -202,7 +248,7 @@ def read_studies(sheet, cards, midi_dir):
         yield {
             "cardId": card["id"], "id": study_id.value, "title": original.value,
             "exercise": exercise.value, "listenFor": listen.value, "midiFile": filename,
-            "score": read_score(midi_dir / filename) if midi_dir else None,
+            "score": read_score(mido.MidiFile(midi_dir / filename)) if midi_dir else None,
         }
 
 
@@ -219,7 +265,7 @@ def read_piles(sheet, cards):
     return piles
 
 
-def library(path, midi_dir):
+def library(path, midi_dir, generated_midi):
     book = openpyxl.load_workbook(path)
     cards = index_by_id(read_bank(book["Bank"]))
     sources = index_by_id(read_sources(book["Source index"]))
@@ -230,6 +276,9 @@ def library(path, midi_dir):
     notes = list(read_notes(book["Card notes"], cards))
     studies = list(read_studies(book["MIDI studies"], cards, midi_dir))
     excerpts = restore_wording(cards, notes, legacy=book["Bank"]["G3"].value == "Adapted from")
+    studies.extend(glossary_studies(cards, generated_midi))
+    if len({study["cardId"] for study in studies}) != len(studies):
+        raise ValueError("More than one study for the same card")
     piles = read_piles(book["Piles"], cards)
     for key in piles["Original lists"]:
         card = cards[key]
@@ -270,7 +319,8 @@ def build():
     args = parser.parse_args()
     if args.pages and not args.output:
         parser.error("--pages requires an explicit --output directory")
-    data = library(args.workbook, args.midi_dir)
+    generated = {} if args.midi_dir else None
+    data = library(args.workbook, args.midi_dir, generated)
     if args.pages:
         omit_personal_links(data)
     output = args.output or args.workbook.parent
@@ -280,8 +330,13 @@ def build():
     html = html.replace("/* styles */", (HERE / "cards.css").read_text())
     html = html.replace("/* browser */", (HERE / "cards.js").read_text())
     if args.midi_dir:
-        midi = {s["midiFile"]: base64.b64encode((args.midi_dir / s["midiFile"]).read_bytes()).decode("ascii")
-                for s in data["studies"]}
+        if args.pages:
+            (output / "study-midi").mkdir(exist_ok=True)
+            for name, content in generated.items():
+                (output / "study-midi" / name).write_bytes(content)
+        names = [s["midiFile"] for s in data["studies"]]
+        midi = {name: base64.b64encode(generated.get(name) or (args.midi_dir / name).read_bytes()).decode("ascii")
+                for name in names}
         html = html.replace("<!-- midi -->", f'<script id="midi" type="application/json">{json.dumps(midi)}</script>')
     # A literal closing script tag in a workbook cell must stay JSON text.
     html = html.replace("<!-- library -->", text.replace("<", r"\u003c"))
