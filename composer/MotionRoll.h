@@ -1,30 +1,11 @@
 #pragma once
 #include "Performance.h"
-#include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_graphics/juce_graphics.h>
 
 namespace crest::motion {
-// Literal pitches, starts and gates of either the source MIDI or a rendered
-// preset, normalised to the full cycle including trailing silence.
+// Rendered pitches and gates, normalised to the full cycle including trailing silence.
 class Roll {
   public:
-    static Roll read(const juce::File &file) {
-        Roll roll;
-        auto stream = file.createInputStream();
-        if (!stream || stream->getTotalLength() > 128 * 1024)
-            return roll;
-        return read(*stream);
-    }
-    static Roll read(juce::InputStream &stream) {
-        Roll roll;
-        juce::MidiFile midi;
-        if (!midi.readFrom(stream, true))
-            return roll;
-        roll.length = midi.getLastTimestamp();
-        for (int i = 0; i < midi.getNumTracks(); ++i)
-            roll.addTrack(*midi.getTrack(i));
-        return roll;
-    }
     static Roll performed(const composer::PerformanceRender &clip) {
         Roll roll;
         roll.length = clip.totalTicks;
@@ -36,7 +17,6 @@ class Roll {
         return roll;
     }
     bool available() const { return length > 0 && !notes.empty(); }
-    size_t noteCount() const { return notes.size(); }
     void draw(juce::Graphics &g, juce::Rectangle<float> box, juce::Colour colour) const {
         if (!available())
             return;
@@ -52,16 +32,6 @@ class Roll {
 
   private:
     struct Note { double start, end; int pitch; };
-    void addTrack(const juce::MidiMessageSequence &track) {
-        for (const auto *event : track) {
-            if (!event->message.isNoteOn() || !event->noteOffObject)
-                continue;
-            int p = event->message.getNoteNumber();
-            notes.push_back({event->message.getTimeStamp(), event->noteOffObject->message.getTimeStamp(), p});
-            low = std::min(low, p);
-            high = std::max(high, p);
-        }
-    }
     std::vector<Note> notes;
     double length = 0.;
     int low = 127, high = 0;

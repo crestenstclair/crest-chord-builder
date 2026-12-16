@@ -12,17 +12,17 @@ Click **Library → Performances** to see all 233 patterns and expand its 13 sub
 
 Click a result to hear up to three seconds from its first note. Click the large piano roll below the results, the selected name, or **Play full** to start at the beginning, including any leading silence. Click another result to switch immediately, or **Stop** to end playback.
 
-The strip above the notes shows each chord and rest in order and highlights the current one. **Library** and **Built-in** use a temporary reference chord for empty lanes. Choose **Apply** or double-click a result to assign it. The song retains the chosen MIDI even on another device. Choose **Block chords** to reset the lane.
+The strip above the notes shows your chords and rests in order and highlights the current one. Empty lanes use a temporary reference chord. Choose **Apply** or double-click a result to assign it. The song retains the chosen MIDI even on another device. Choose **Block chords** to reset the lane.
 
 ## Bands
 
 Choose **Perform → Bands** to browse the built-in transcriptions. There are 7,278 instrument tracks across 2,237 parts from 176 recordings and two excerpts, plus 16 Glass Harbor examples. Select a song, numbered part and bar range, then switch instruments to find the matching bass, drums, guitar and other tracks. **Other** includes vocals. Guitar labels marked **(mixed)** identify the instrument inferred for a mixed stem.
 
-Both preview lengths play the original notes at the recording's tempo. Try **American Football → Never Meant → 02 Opening theme → Guitar** for the opening riff. **01 Intro** contains the pre-roll and count-in.
+Try **American Football → Never Meant → 02 Opening theme → Guitar** on a lane with **Dm7** followed by **G/B**. The pattern supplies the picking order, timing, note lengths and dynamics. Your chord voicings supply the pitches. Change a chord or invert it to hear the same picking pattern translated to the new harmony.
 
-**Estimated chords** are inferred from the MIDI when possible. Synchronized instruments in the bundled library share the guitar part's chord labels. Only the selected instrument plays. Estimates are for listening and never change the song or export.
+Both preview lengths, lane playback and MIDI export use the sketch tempo and the same chord mapping. The phrase continues across chord changes, including through rests. A held note at a change follows the new chord for its remaining duration. Drum parts keep their kit keys.
 
-**Apply** keeps the original pitches at the sketch tempo. Apply matching instruments to empty lanes to play or export the whole part with a shared start and loop length. On a lane with chords, the slots set the length and rests mute the part. Chord changes do not retune or restart the notes. Drag a result from the plug-in to a DAW for the original MIDI file.
+On an empty lane, the pattern plays one complete cycle over the lane’s tonic chord. **Apply** saves the performance without adding any chords. Once you write slots, they set the harmony and length. Copy a progression to other lanes and assign matching instruments to hear them follow it together.
 
 **Open Bands…** reads `.mid` and `.midi` files in the selected folder and all its subfolders. Choose any layout. For example:
 
@@ -42,7 +42,7 @@ Bands/
           Other/Keys.mid
 ```
 
-Folders keep their names and can nest to any depth. A parent lists its own files alongside all tracks in its subfolders. Use a **Drums** folder or a **Drums.mid** file for dedicated kit parts: key numbers are preserved and exported on MIDI channel 10. To map a single file onto your chords instead, use **Import MIDI…**.
+Folders keep their names and can nest to any depth. A parent lists its own files alongside all tracks in its subfolders. Use a **Drums** folder or a **Drums.mid** file for dedicated kit parts: key numbers are preserved and exported on MIDI channel 10. To load a single template, use **Import MIDI…**.
 
 Use up to 10,000 files, 128 KB each and 32 MB total. Opening another Bands folder replaces the previous folder selection alongside the built-in songs. The [web app](browser/README.md#local-performances) stores the imported tracks locally in IndexedDB; the plug-in remembers the folder path. Reopen the folder to refresh the list after adding files.
 
@@ -52,6 +52,6 @@ Both builds use the checked-in `composer/browser/bands.gz` archive. To update th
 
 The web app can also open an indexed folder containing `index.json` and `motions/`. The plug-in checks `~/Library/Application Support/Crest Composer/Local Bank/`. Patterns already present in the bundled library appear only once. In the index, `family` names the top-level folder and `group` can contain a path such as `Slow/Room/Alternate`.
 
-In the VST3, drag a MIDI pattern to a DAW track for its original notes. Click its heart to save a favourite in `motion-favourites.txt` independently of song state. **Moods** and **Genres** use the 754 patterns with linked tags. **No linked tag** covers the other 581. **Expressions** and **Articulations** remain available as alternate views.
+In the VST3, drag a result to a DAW track to get the notes from the full preview. Click its heart to save a favourite in `motion-favourites.txt` independently of song state. **Moods** and **Genres** use the 754 patterns with linked tags. **No linked tag** covers the other 581. **Expressions** and **Articulations** remain available as alternate views.
 
 `BankBrowser::showMotions(playable, meter)` prepares the browser. `onPreview` starts a sample or full playback, `onStop` stops it and `onClose` dismisses the browser. For assignments, `onMotion` receives a MIDI record and `onPreset` a stable built-in ID. GUI automation can use `bank.search`, `bank.categories`, `bank.folders`, `bank.items`, `bank.heart`, `bank.roll`, `bank.selection` and `bank.stop`.

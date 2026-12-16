@@ -202,7 +202,7 @@ test("Sketch tiles preview in place, with separate edit and undoable remove butt
   expect(await download(page, "Save JSON")).toEqual(original);
 });
 
-test("a tile replays held notes from a recorded part and stops at the next slot", async ({page}) => {
+test("a tile revoices a held part on the new chord and stops at the next slot", async ({page}) => {
   await page.goto("composer/");
   await addChord(page);
   const midi = await download(page, "Save MIDI…");
@@ -211,7 +211,8 @@ test("a tile replays held notes from a recorded part and stops at the next slot"
     const book = JSON.parse(localStorage.getItem(storageKey));
     const lane = book.sketches[0];
     // The exported Am lasts a whole bar, spanning all three quarter-bar slots.
-    lane.slots = Array(3).fill({name:"G", root:55, pitches:[55,59,62], quarterBars:1});
+    const g = {name:"G", root:55, pitches:[55,59,62], quarterBars:1};
+    lane.slots = [{...lane.slots[0], quarterBars:1}, g, g];
     Object.assign(lane, {performance:"import", midi:bytes, midiName:"Sustain", midiPath:"Room/Sustain.mid"});
     localStorage.setItem(storageKey, JSON.stringify(book));
   }, [...midi]);
@@ -219,7 +220,7 @@ test("a tile replays held notes from a recorded part and stops at the next slot"
   const tile = page.getByRole("button", {name:"Sketch 1, slot 2: G", exact:true});
   await tile.click();
   await expect(tile).toHaveClass(/\bplaying\b/);
-  expect(await page.locator(".piano .playing").evaluateAll(keys => keys.map(k => +k.dataset.key))).toEqual([57,60,64]);
+  expect(await page.locator(".piano .playing").evaluateAll(keys => keys.map(k => +k.dataset.key))).toEqual([55,59,62]);
   await expect(page.locator(".playing")).toHaveCount(0, {timeout:1200});
 });
 
@@ -413,31 +414,61 @@ test("bundled transcriptions are available without imports and reopen on the sam
   await expect(dialog.locator(".styles button")).toContainText("02 Main riff - Bass");
 });
 
-test("Never Meant auditions and exports the original guitar line without a reference chord", async ({ page }) => {
+test("Never Meant maps the picking pattern to the lane tonic and then to each written chord", async ({ page }) => {
   await page.goto("composer/");
   const dialog = page.locator("#performances");
-  await page.locator('[data-act="performance"][data-lane="0"]').click();
+  const open = () => page.locator('[data-act="performance"][data-lane="0"]').click();
+  await open();
   await dialog.getByRole("button", {name:"Bands", exact:true}).click();
   await browseFolders(dialog, "American Football", "Never Meant", "02 Opening theme");
-  await dialog.getByRole("button", {name:/02 Opening theme - Clean electric guitar/}).click();
-  await expect(dialog.locator(".preview-label")).toContainText("143.42 BPM");
-  await expect(dialog.locator(".preview-label")).toContainText("Estimated chords");
-  const chords = await dialog.locator(".roll-chords span").allTextContents();
-  expect(chords.length).toBeGreaterThan(1);
-  await expect(dialog.locator(".roll-chords .playing")).toHaveText(chords[0]);
-  expect((await dialog.locator("#current-roll path").last().getAttribute("d")).match(/M/g)).toHaveLength(222);
-  await dialog.getByRole("button", {name:/02 Opening theme - Drums/}).click();
-  await expect(dialog.locator(".roll-chords span")).toHaveText(chords);
-  await dialog.getByRole("button", {name:/02 Opening theme - Clean electric guitar/}).click();
+  const guitar = dialog.getByRole("button", {name:/02 Opening theme - Clean electric guitar/});
+  await guitar.click();
+  await expect(dialog.locator(".preview-label")).toContainText("Reference chord · 90 BPM");
+  await expect(dialog.locator(".roll-chords .playing")).toHaveText("Am");
+  expect((await dialog.locator("#current-roll path").last().getAttribute("d")).match(/M/g)).toHaveLength(217);
   await dialog.getByRole("button", {name:"Apply to Sketch 1"}).click();
-  await page.reload();
-  const midi = await download(page, "Save MIDI…");
   const attacks = bytes => Array.from(bytes.keys()).filter(i => bytes[i] === 0x90 && bytes[i+2] === 100)
     .map(i => bytes[i+1]);
-  expect(attacks(midi)).toHaveLength(222);
-  expect(attacks(midi).slice(0, 9)).toEqual([64,62,60,55,57,60,64,60,59]);
-  await addChord(page);
-  expect(attacks(await download(page, "Save MIDI…"))).toEqual([64,62,60,55,57,60,64,60,59]);
+  const reference = attacks(await download(page, "Save MIDI…"));
+  expect(reference).toHaveLength(217);
+  expect(reference.slice(0, 9)).toEqual([64,60,60,60,60,60,64,60,60]);
+  expect(JSON.parse(await download(page, "Save JSON")).sketches[0].slots).toEqual([]);
+  await page.evaluate(async () => {
+    const {storageKey, rest} = await import("./book.js");
+    const book = JSON.parse(localStorage.getItem(storageKey));
+    book.bpm = 120;
+    book.sketches[0].slots = [
+      {name:"Dm7", root:50, pitches:[50,53,57,60], quarterBars:4},
+      {name:"G/B", root:43, pitches:[47,50,55], quarterBars:4},
+      rest(),
+      {name:"Cm", root:60, pitches:[60,63,67], quarterBars:4},
+    ];
+    localStorage.setItem(storageKey, JSON.stringify(book));
+  });
+  await page.reload();
+  const original = await download(page, "Save JSON");
+  await open();
+  await expect(guitar).toHaveAttribute("aria-pressed", "true");
+  const names = ["Dm7", "G/B", "Rest", "Cm"];
+  await expect(dialog.locator(".roll-chords span")).toHaveText(names);
+  await browseFolders(dialog, "02 Opening theme");
+  await dialog.getByRole("button", {name:/02 Opening theme - Drums/}).click();
+  await expect(dialog.locator(".roll-chords span")).toHaveText(names);
+  await guitar.click();
+  await expect(dialog.locator(".preview-label")).toContainText("120 BPM");
+  await expect(page.locator(".rows .playing")).toHaveAttribute("aria-label", "Sketch 1, slot 1: Dm7");
+  await expect(dialog.locator(".roll-chords .playing")).toHaveText("G/B");
+  await dialog.locator("#current-roll").click();
+  await expect(dialog.locator(".roll-chords .playing")).toHaveText("Dm7");
+  await page.keyboard.press("Escape");
+  expect(await download(page, "Save JSON")).toEqual(original);
+  const performed = attacks(await download(page, "Save MIDI…"));
+  // Index 2 plays the fifth on Dm7, not its seventh or a source guitar note.
+  expect(performed).toEqual([57,53,53,53,53,53,57,53,53, 50,55,50,50,50,55,55, 67,63,63,63,63,63,67,63,63]);
+  await page.getByRole("button", {name:"Sketch 1, slot 2: G/B",exact:true}).click();
+  await expect(page.locator('.piano [data-key="50"]')).toHaveClass(/\bplaying\b/);
+  await page.getByRole("button", {name:"Octave up"}).first().click();
+  expect(attacks(await download(page, "Save MIDI…"))).toEqual(performed.map(pitch => pitch + 12));
 });
 
 test("Bands drills through the arrangement, resets descendants and keeps drum keys on export", async ({ page }) => {

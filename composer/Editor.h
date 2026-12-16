@@ -85,7 +85,6 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void closeBank();
     void applyMotion(int lane, const BankMotion &);
     void usePerformance(int lane, Sketch);
-    Sketch performancePreview(int lane, const Sketch &) const;
     void pageControls();
     void workspaceControls();
     void refreshTheme();

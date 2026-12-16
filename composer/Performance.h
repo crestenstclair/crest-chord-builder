@@ -77,10 +77,10 @@ PerformanceRender renderPerformance(const std::vector<PerformanceSlot>& slots,
 std::vector<std::uint8_t> performanceMidi(const PerformanceRender& render);
 PerformanceTemplate importPerformanceMidi(const std::vector<std::uint8_t>& bytes, bool drums = false);
 
-// Bands are recordings of notes, not chord selectors. Audition the entire
-// source at its own tempo; in a sketch use its slots as a clock and rest mask.
-PerformanceRender previewBandMidi(const std::vector<std::uint8_t>& bytes, bool drums);
+// Bands use the same selectors as the library. With no written slots, map
+// one full cycle to the lane tonic without inserting a chord in the project.
 PerformanceRender renderBandMidi(const std::vector<std::uint8_t>& bytes, bool drums,
-                                 const std::vector<PerformanceSlot>& slots, double bpm, int meter);
+                                 const std::vector<PerformanceSlot>& slots, double bpm, int meter,
+                                 const std::vector<int>& tonic);
 
 } // namespace crest::composer

@@ -27,8 +27,7 @@ void styleLabel(Label &label, float height, bool bold = false) {
 }
 } // namespace
 
-// The ListBox recycles this component for visible rows only. Decode the new
-// source at bind time; painting never opens files or parses MIDI.
+// Render only visible rows, using the same chord mapping as the expanded roll.
 class BankBrowser::Row final : public Component, public SettableTooltipClient {
   public:
     explicit Row(BankBrowser &owner) : browser(owner) {
@@ -45,19 +44,9 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
         const auto [index, preset] = browser.matches[size_t(row)];
         if (preset) {
             detail = browser.presets[index].family;
-            source.clear();
-            roll = browser.rolls[index];
             setTooltip(detail + " / " + name);
         } else {
             const auto &m = browser.bank.motions[index];
-            if (source != m.id) {
-                source = m.id;
-                if (m.embedded.isEmpty()) roll = motion::Roll::read(m.midi);
-                else {
-                    MemoryInputStream stream(m.embedded, false);
-                    roll = motion::Roll::read(stream);
-                }
-            }
             auto &tags = browser.catalogue.tags(m);
             detail = m.path.isEmpty() ? m.family + (m.group.isEmpty() ? String{} : " / " + m.group)
                                       : m.path.joinIntoString(" / ");
@@ -65,6 +54,11 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
             heart.setToggleState(browser.catalogue.isFavourite(m), dontSendNotification);
             heart.setName("Favourite " + m.name);
             heart.setTooltip(heart.getToggleState() ? "Remove from Favourites" : "Add to Favourites");
+        }
+        try {
+            roll = motion::Roll::performed(browser.renderSelection(row).clip);
+        } catch (const std::exception &) {
+            roll = {};
         }
         heart.setVisible(!preset);
         resized();
@@ -100,15 +94,16 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
         browser.results.grabKeyboardFocus();
     }
     void mouseDrag(const MouseEvent &e) override {
-        if (dragging || source.isEmpty() || e.getDistanceFromDragStart() < 6) return;
+        if (dragging || !browser.prepareDrag || e.getDistanceFromDragStart() < 6) return;
         dragging = true;
-        const auto file = browser.bank.motions[browser.matches[size_t(row)].index].dragFile();
-        if (!file.existsAsFile()) {
-            browser.hint.setText("Source MIDI file is missing from the bank.", dontSendNotification);
-            return;
+        if (browser.results.getSelectedRow() != row || !browser.timeline.isEnabled()) return;
+        try {
+            const auto file = browser.prepareDrag(name, browser.timeline.selection.clip);
+            if (!DragAndDropContainer::performExternalDragDropOfFiles({file.getFullPathName()}, false, this))
+                browser.hint.setText("The host could not start the MIDI drag.", dontSendNotification);
+        } catch (const std::exception &error) {
+            browser.hint.setText(error.what(), dontSendNotification);
         }
-        if (!DragAndDropContainer::performExternalDragDropOfFiles({file.getFullPathName()}, false, this))
-            browser.hint.setText("The host could not start the MIDI drag.", dontSendNotification);
     }
     void mouseUp(const MouseEvent &e) override {
         if (!dragging && e.getNumberOfClicks() == 1 && getLocalBounds().contains(e.getPosition()))
@@ -121,7 +116,6 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
     int row = -1;
     bool selected = false, dragging = false;
     String name, detail;
-    String source;
     motion::Roll roll;
     Heart heart;
 };
@@ -189,9 +183,10 @@ void BankBrowser::chooseBands() {
             }
         });
 }
-void BankBrowser::showMotions(const Sketch &playable, int meter) {
+void BankBrowser::showMotions(const Sketch &playable, int meter, const harmony::Chord &candidate) {
     destination = playable;
     destination.perform = true;
+    referenceChord = candidate;
     previewMeter = meter;
     presets = composer::performanceCatalog();
     auto current = bank.motions.end();
@@ -205,17 +200,6 @@ void BankBrowser::showMotions(const Sketch &playable, int meter) {
     }
     if (!playable.templateMidi.empty() && current == bank.motions.end())
         presets.push_back({"import", "Imported", playable.templateName.toStdString()});
-    rolls.clear();
-    auto previewLane = playable;
-    previewLane.perform = true;
-    for (const auto &preset : presets) {
-        previewLane.performance = preset.id;
-        try {
-            rolls.push_back(motion::Roll::performed(render(previewLane, 120, meter)));
-        } catch (const std::exception &) {
-            rolls.emplace_back();
-        }
-    }
     apply.setButtonText(playable.name.isEmpty() ? "Use in sketch" : "Apply to " + playable.name);
     apply.setTooltip(apply.getButtonText());
     filter = {};
@@ -345,13 +329,9 @@ void BankBrowser::toggleHeart(int row) {
 }
 motion::Preview BankBrowser::renderSelection(int row) const {
     const auto [index, preset] = matches[size_t(row)];
-    if (!preset) {
-        const auto &track = bank.motions[index];
-        return motion::Preview::forSketch(track.assignedTo(destination), previewMeter, bank.matchingGuitar(track));
-    }
-    auto lane = destination;
-    lane.performance = presets[index].id;
-    return motion::Preview::forSketch(lane, previewMeter);
+    auto lane = preset ? destination : bank.motions[index].assignedTo(destination);
+    if (preset) lane.performance = presets[index].id;
+    return motion::Preview::forSketch(std::move(lane), previewMeter, referenceChord);
 }
 void BankBrowser::selectedRowsChanged(int row) {
     stopPlayback();
@@ -360,12 +340,7 @@ void BankBrowser::selectedRowsChanged(int row) {
     String help = "Click a row for a 3s preview  |  Click the roll to play in full";
     try {
         timeline.display(valid ? renderSelection(row) : motion::Preview{});
-        const auto &part = timeline.selection;
-        if (part.original) {
-            help = "Original MIDI  /  " + String(part.clip.bpm, 2) + " BPM";
-            if (part.estimated) help += "  /  Estimated chords";
-            help += "  |  Click the roll to play in full";
-        }
+        if (valid && destination.slots.empty()) help = "Reference chord  /  " + help;
     } catch (const std::exception &e) {
         timeline.display({});
         help = e.what();

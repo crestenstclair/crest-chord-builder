@@ -40,7 +40,7 @@ Open **Play Guitar** in the top navigation to see one aligned row for each used 
 
 Click the performance name under a row name (initially **Block chords**) or **Perform** in the bottom strip. Browse by family or search by name. Click a result for a three-second preview. Click the lower piano roll, the selected name or **Play full** to play from the beginning. The strip above the notes highlights each chord and rest as it plays. **Apply** or double-click assigns the selection. **Close** leaves the song untouched.
 
-**Bands** previews the original MIDI at its source tempo, with [estimated chord labels](Motions.md#bands) when available. Apply it to an empty row to play the entire part at sketch tempo. Chord-based patterns use a temporary chord on empty rows.
+**[Bands](Motions.md#bands)** maps each pitched part to your chords and inversions at sketch tempo. The pattern keeps its timing through changes and rests. Drum parts keep their kit keys. On an empty lane, hear one complete cycle over the tonic chord without writing any slots.
 
 Use the power button beside **Perform** to bypass the pattern while keeping the assignment. Choose **Block chords** in the browser to reset it.
 
@@ -72,7 +72,7 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 
 1. Enable VST3 system folders in **Settings → Plug-Ins**, rescan and put **Crest → Crest Composer** on a MIDI track. Use the plug-in’s **Play sketch** for a one-shot preview. Starting Live’s transport does not start the sketch.
 2. **Sketch** shows seven independent rows of eight slots. Click a row name to target it. Use the pencil beside the song name to change that row’s key and mode. **Views → Show chord pads** lets you audition degrees and drag chords straight onto the grid. Each row has its own play and octave buttons. **Copy to empty** duplicates the row in the first free sketch. Its `...` menu can copy to another sketch or to the optional eight-slot Main Track.
-3. Click a `+` or existing chord to open **Chord picker**. Search for a chord or select a voicing to hear alternatives. Double-click a chord or use **Add to slot / Replace slot** to commit. **Back** leaves the lane untouched. Inserting past an empty slot creates measured rests.
+3. Click a chord to preview its slot. Click `+` or the pencil to open **Chord picker**. Search for a chord or select a voicing to hear alternatives. Double-click a chord or use **Add to slot / Replace slot** to commit. **Back** leaves the lane untouched. Inserting past an empty slot creates measured rests.
 4. The **Destination** strip is available on Sketch and Guitar Chords. Choose Main Track or a sketch, select slot length, reorder, add a rest or export directly. **Bind** lets a MIDI controller play that lane's chords using eight white keys, MIDI 36–48, independently of which lane you edit. Bound chords emit on channel 2; ordinary playback emits on channel 1. The keyboard shows chord and playback notes; **Guitar** switches it to a standard-tuning fretboard. **More…** opens guitar project exchange and custom MIDI import.
 5. **Perform** opens the [performance browser](Motions.md) with 8,665 patterns. Expand **Library → Performances** for 233 patterns in 13 subfolders, or **Bands** to browse the bundled song transcriptions by artist, song, part, bar range and instrument.
 6. Drag **Drag MIDI to DAW** onto a Live MIDI track or click **Save MIDI…**. The Main Track is optional; every sketch renders directly.

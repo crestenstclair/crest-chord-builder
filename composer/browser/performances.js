@@ -108,14 +108,11 @@ function previewSelection(render, lane, index, slots, apply) {
     status.textContent = "";
     if (style) {
       try {
-        clip = render(style, true);
-        const original = bandPath(style);
-        const labels = original ? clip.chords : names;
-        if (labels?.length) chords.innerHTML = chordStrip(clip, labels);
+        clip = render(style);
+        chords.innerHTML = chordStrip(clip, names);
         find("#current-roll").innerHTML = roll(clip);
-        find(".preview-label").textContent = original
-          ? `Original MIDI · ${+clip.bpm.toFixed(2)} BPM${labels?.length ? " · Estimated chords" : ""} · Apply uses sketch tempo`
-          : lane.name + (reference ? " · Reference chord" : "") + " · Click a row for a 3s preview";
+        find(".preview-label").textContent = lane.name + (reference ? " · Reference chord" : "") +
+          ` · ${clip.bpm} BPM · Click a row for a 3s preview`;
       } catch (error) {
         status.textContent = error.message;
       }
@@ -125,7 +122,7 @@ function previewSelection(render, lane, index, slots, apply) {
   }
 
   function audition({ sample = false } = {}) {
-    if (clip?.events.length) play(clip, clip.bpm, reference || bandPath(selected) ? -1 : index, { roll:timeline, sample });
+    if (clip?.events.length) play(clip, clip.bpm, reference ? -1 : index, { roll:timeline, sample });
   }
 
   function commit() {
@@ -189,14 +186,6 @@ function resultList(render, selection) {
 
 const bandExamples = library.filter(s => s.path);
 const patterns = library.filter(s => !s.path);
-
-// Only the bundled instrument stems are known to be synchronized.
-function matchingGuitar(style, bundled) {
-  if (!style.id || !style.path?.length || style.group === "Guitar") return;
-  const folder = style.path.slice(0, -1);
-  return bundled.find(t => t.group === "Guitar" && t.path.length === style.path.length &&
-    folder.every((part, i) => t.path[i] === part))?.midi;
-}
 
 function matchesQuery(style, term) {
   return !term || [style.name, style.family, style.group, ...style.path ?? [], ...style.moods ?? [], ...style.genres ?? []]
@@ -293,15 +282,9 @@ function bindImports(engine, builtins, browser, selection) {
 
 export async function openPerformances({ book, engine, catalog }, index, renderClip, apply) {
   const lane = book.sketches[index];
-  const reference = !lane.slots.some(c => c.pitches.length);
-  const slots = reference ? [slot(engine.palette(lane, 0)[0], 8)] : lane.slots;
-  const render = (style, selected = false) => {
-    if (!bandPath(style)) return renderClip({ ...lane, slots, ...settings(style) });
-    const guitar = selected ? matchingGuitar(style, bundledBands) : undefined;
-    const clip = engine.previewBand(style.midi, !!style.drums, selected, guitar);
-    if (clip.error) throw new Error(clip.error);
-    return clip;
-  };
+  const slots = lane.slots.length ? lane.slots : [slot(engine.palette(lane, -1)[0], 8)];
+  // An empty Bands lane uses one full cycle of the tonic in the shared renderer.
+  const render = style => renderClip({ ...lane, slots:bandPath(style) ? lane.slots : slots, ...settings(style) });
   dialog.innerHTML = `<h2 id="performance-title">Performances</h2><p>Opening library…</p>`;
   const loading = dialog.firstChild;
   dialog.showModal();

@@ -1,6 +1,5 @@
 #pragma once
 #include "MotionRoll.h"
-#include "PreviewHarmony.h"
 #include "Sketch.h"
 #include "WorkspaceStyle.h"
 
@@ -8,22 +7,18 @@ namespace crest::motion {
 struct Preview {
     composer::PerformanceRender clip;
     juce::StringArray names;
-    bool original = false, estimated = false;
-
-    static Preview forSketch(const Sketch &lane, int meter, const std::vector<uint8_t> &guitarMidi = {}) {
+    static Preview forSketch(Sketch lane, int meter, const harmony::Chord &candidate = {}) {
         Preview preview;
-        preview.original = lane.playsBand();
-        if (preview.original) {
-            preview.clip = composer::previewBandMidi(lane.templateMidi, lane.midiDrums);
-            for (const auto &name : composer::labelBandPreview(preview.clip, guitarMidi)) preview.names.add(name);
-            preview.estimated = !preview.names.isEmpty();
-            if (!preview.estimated) preview.names.add(lane.templateName);
-        } else {
-            // The host tempo is read when playback starts, not when browsing.
-            preview.clip = render(lane, 120, meter);
-            for (const auto &slot : lane.slots)
-                preview.names.add(slot.chord.pitches.empty() ? "Rest" : juce::String(slot.chord.name));
+        if (lane.slots.empty()) {
+            const auto tonic = harmony::degreeChord(lane.scale, 1);
+            // Empty Bands lanes already render one complete cycle against the tonic.
+            if (lane.playsBand()) preview.names.add(tonic.name);
+            else lane.slots = {{candidate.pitches.empty() ? tonic : candidate, 8}};
         }
+        // The host tempo is read when playback starts, not when browsing.
+        preview.clip = render(lane, 120, meter);
+        for (const auto &slot : lane.slots)
+            preview.names.add(slot.chord.pitches.empty() ? "Rest" : juce::String(slot.chord.name));
         return preview;
     }
 };
@@ -64,7 +59,7 @@ class PreviewRoll final : public juce::Button {
         ui.surface(g, getLocalBounds(), ui.panel, over || hasKeyboardFocus(false) ? ui.accent : ui.line);
         if (!roll.available()) return;
         auto area = getLocalBounds().reduced(2);
-        if (!selection.original || selection.estimated) drawChords(g, area.removeFromTop(26), ui);
+        drawChords(g, area.removeFromTop(26), ui);
         g.setColour(ui.line);
         for (int i = 1; i < 16; ++i)
             g.drawVerticalLine(area.getX() + area.getWidth() * i / 16, float(area.getY()), float(area.getBottom()));

@@ -223,7 +223,7 @@ void Editor::startPreview(const composer::PerformanceRender &played, StringArray
 }
 void Editor::startLanePreview(const composer::PerformanceRender &played, const Sketch &part, int lane) {
     if (part.playsBand() && part.slots.empty()) {
-        startPreview(played, {part.templateName});
+        startPreview(played, {String(harmony::degreeChord(part.scale, 1).name)});
         return;
     }
     StringArray names;

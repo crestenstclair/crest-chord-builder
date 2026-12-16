@@ -80,19 +80,18 @@ void drumKeysFollowTheGroove() {
           same(clip.notes[5], {1920,2400,36,88}), "Drum keys changed or groove restarted at a chord change");
 }
 
-void originalBandPart() {
+void unmarkedBandPart() {
     PerformanceRender take{{{0,720,41,88}, {240,480,68,71}, {720,960,70,102}}, 1440, 96, 3, {0}};
     const auto bytes = performanceMidi(take);
-    const auto preview = previewBandMidi(bytes, false);
-    check(preview.bpm == 96 && preview.totalTicks == 1440 &&
-          std::equal(take.notes.begin(), take.notes.end(), preview.notes.begin(), preview.notes.end(), same),
-          "Band audition must keep the entire take, including trailing silence");
-    const auto played = renderBandMidi(bytes, false, {{{60},1},{{54,57},1},{{},1},{{48},1}}, 110, 4);
-    check(played.totalTicks == 1920 && played.bpm == 110 && played.notes.size() == 5 &&
-          std::equal(take.notes.begin(), take.notes.end(), played.notes.begin(), same) &&
-          same(played.notes[3], {1440,1920,41,88}), "Band notes changed or retriggered across chords");
-    const auto muted = renderBandMidi(bytes, false, {{{},1},{{60},2}}, 120, 4);
-    check(muted.notes.size() == 2 && same(muted.notes[0], {480,720,41,88}), "Band playback restarted after a rest");
+    const auto played = renderBandMidi(bytes, false, {{{60,64,67},1},{{54,57},1},{{},1},{{48,53,55},1}}, 110, 4, {});
+    const std::vector<PerformanceNote> expected{{0,480,60,88}, {240,480,64,71}, {480,720,54,88},
+                                                {720,960,57,102}, {1440,1920,48,88}, {1680,1920,53,71}};
+    check(played.totalTicks == 1920 && played.bpm == 110 &&
+          std::equal(expected.begin(), expected.end(), played.notes.begin(), played.notes.end(), same),
+          "Unmarked band MIDI did not revoice held notes or keep its place through the loop");
+    const auto kit = renderBandMidi(bytes, true, {{{60},1},{{54,57},1},{{},1}}, 110, 4, {});
+    check(kit.drums && std::equal(take.notes.begin(), take.notes.end(), kit.notes.begin(), kit.notes.end(), same),
+          "Chord changes must not retune or retrigger held kit notes");
 }
 
 void appendWord(Bytes& bytes, std::uint32_t value) {
@@ -147,6 +146,8 @@ void performance12_8_8() {
     check(same(triad.notes[2],{0,241,74,127}) && same(triad.notes[5],{340,350,86,12}), "Indexed transform must retain source velocities and gates");
     auto dyad = renderPerformance({{{62,65},1}},source);
     check(playedKeys(dyad) == std::vector<int>({62,65,74,77,86}), "12-8-8 dyad should drop, not clamp, out-of-range indices");
+    const auto band = renderBandMidi(mappedMidi(bytes), false, {{{62,65,69,74},1}}, 120, 4, {});
+    check(performanceMidi(band) == performanceMidi(triad), "Bands bypassed the indexed octave selector");
 }
 
 void performance5_4_7AndFolding() {
@@ -332,7 +333,7 @@ int main(int argc, char** argv) {
         waltzMidiGolden();
         importAndRevoiceUserClip();
         drumKeysFollowTheGroove();
-        originalBandPart();
+        unmarkedBandPart();
         performance12_8_8();
         performance5_4_7AndFolding();
         rhythmCommon7();

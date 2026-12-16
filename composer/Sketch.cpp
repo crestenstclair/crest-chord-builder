@@ -153,7 +153,8 @@ composer::PerformanceRender render(const Sketch &sketch, double bpm, int meter) 
     }
     composer::PerformanceRender clip;
     if (sketch.playsBand())
-        clip = composer::renderBandMidi(sketch.templateMidi, sketch.midiDrums, slots, bpm, meter);
+        clip = composer::renderBandMidi(sketch.templateMidi, sketch.midiDrums, slots, bpm, meter,
+                                        harmony::degreeChord(sketch.scale, 1).pitches);
     else if (sketch.perform && sketch.performance == "import")
         clip = composer::renderPerformance(slots, composer::importPerformanceMidi(sketch.templateMidi, sketch.midiDrums), bpm, meter);
     else

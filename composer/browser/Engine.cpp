@@ -1,7 +1,6 @@
 #include "ColorRecipes.h"
 #include "GuitarGrip.h"
 #include "Performance.h"
-#include "PreviewHarmony.h"
 #include <emscripten/bind.h>
 #include <algorithm>
 #include <cmath>
@@ -149,28 +148,13 @@ val clipView(const PerformanceRender &clip) {
     return output;
 }
 
-val previewBand(val midi, bool drums, bool labelChords, val guitar) {
-    try {
-        auto clip = previewBandMidi(vecFromJSArray<uint8_t>(midi), drums);
-        if (!labelChords) return clipView(clip);
-        const auto names = guitar.isUndefined() ? labelBandPreview(clip)
-                                               : labelBandPreview(clip, vecFromJSArray<uint8_t>(guitar));
-        auto output = clipView(clip);
-        output.set("chords", val::array(names));
-        return output;
-    } catch (const std::exception &error) {
-        auto output = val::object();
-        output.set("error", std::string(error.what()));
-        return output;
-    }
-}
-
 PerformanceRender laneClip(const val &lane, const std::string &id, const std::vector<PerformanceSlot> &notes,
                            int bpm, int meter) {
     if (id != "import") return renderPerformance(notes, id, bpm, meter);
     const auto bytes = vecFromJSArray<uint8_t>(lane["midi"]);
     const bool drums = lane["midiDrums"].isTrue();
-    if (lane["midiPath"].as<bool>()) return renderBandMidi(bytes, drums, notes, bpm, meter);
+    if (lane["midiPath"].as<bool>()) return renderBandMidi(bytes, drums, notes, bpm, meter,
+                                                            degreeChord(scale(lane), 1).pitches);
     return renderPerformance(notes, importPerformanceMidi(bytes, drums), bpm, meter);
 }
 
@@ -216,7 +200,6 @@ EMSCRIPTEN_BINDINGS(crest) {
     emscripten::function("describe", &describe);
     emscripten::function("modeView", &modeView);
     emscripten::function("renderLane", &render);
-    emscripten::function("previewBand", &previewBand);
     emscripten::function("checkMidi", &checkMidi);
     emscripten::function("dynamic", &dynamic);
 }

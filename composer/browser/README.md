@@ -19,7 +19,7 @@ The sketchbook saves locally in the browser. **Save JSON** backs up all lanes, g
 
 Expand **Library → Performances** to see 233 patterns in 13 subfolders. Select a folder to see all patterns inside it, or click a name in the path above the results to jump back. **Bands** includes 7,278 [transcribed instrument tracks](../Motions.md#bands) and 16 Glass Harbor examples. Try **Foxing → The Medic → 02 Verse 1** and select the same bar range to compare bass, drums, guitar and vocals.
 
-Chord templates use a temporary reference chord on empty lanes. **Bands** previews the original MIDI at its own tempo, with estimated chord labels when available. Apply to an empty lane to play the whole part at sketch tempo.
+**Bands** maps the part’s rhythm and dynamics onto your chords and inversions at sketch tempo. The piano roll follows the written chords and rests. Drums keep their kit keys. On an empty lane, hear one complete cycle over the tonic chord without writing any slots.
 
 Use **Open Bands…** for your own [MIDI folders](../Motions.md#bands) at any depth, **Import MIDI…** for one template (up to 128 KB), or **Open local bank…** for an indexed folder containing `index.json` and `motions/`. The two collections are remembered separately in this browser when IndexedDB is available. The selected MIDI travels with the song.
 

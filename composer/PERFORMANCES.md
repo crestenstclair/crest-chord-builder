@@ -63,7 +63,7 @@ Call `importPerformanceMidi(bytes)`, then pass the result in place of the ID to 
 
 Domain limits: 4 MiB, 64 tracks and 65,536 attacks per template; 16,384 quarter notes and 262,144 generated attacks per render. The host can impose smaller project limits. SMPTE timecode, type 2, unclosed notes, and ordinary clips without a pitched note of positive duration are rejected.
 
-**Bands** reads the standard MIDI events directly, bypassing rank and `CRESTMAP1` selectors. `previewBandMidi(bytes, drums)` plays the complete source with its tempo changes. `renderBandMidi(bytes, drums, slots, bpm, meter)` keeps the original keys at project tempo. An empty lane plays one full cycle. On a populated lane, adjacent sounding slots share a continuous window and explicit rests mute the corresponding time. Dedicated drum parts export on channel 10. Ordinary pitched imports still ignore channel 10.
+**Bands** uses `importPerformanceMidi()` for both preview and export. The 5,296 pitched transcriptions carry indexed **Performances** data. The embedded indices select pitches from each destination chord using the algorithm below. Unmarked pitched files use the rank mapping above, but advance continuously across slots to keep the parts synchronized. Rests mute the part without resetting its clock. An empty lane uses the tonic triad for one cycle, without writing slots. Dedicated drums keep their kit keys and export on channel 10; a chord change does not retrigger a sustained kit hit.
 
 ### Library: Performances and Rhythms
 

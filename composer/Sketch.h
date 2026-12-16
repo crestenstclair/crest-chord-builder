@@ -24,7 +24,7 @@ struct Sketch {
     bool perform = true, groupVoices = false;
     int speed = 1, swing = 50; // 0=half, 1=normal, 2=double; swing midpoint %
     bool midiDrums = false;
-    juce::String midiPath; // Bands recording path ("." for root); empty for chord templates
+    juce::String midiPath; // Bands folder for recall and full-cycle timing ("." for root)
     bool playsBand() const { return perform && performance == "import" && midiPath.isNotEmpty(); }
     bool hasContent() const { return !slots.empty() || playsBand(); }
 };

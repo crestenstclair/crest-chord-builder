@@ -96,22 +96,11 @@ void Editor::importMotion() {
 void Editor::applyMotion(int lane, const BankMotion &motion) {
     usePerformance(lane, motion.assignedTo(book.sketches[lane]));
 }
-Sketch Editor::performancePreview(int lane, const Sketch &source) const {
-    auto playable = source;
-    const bool silent = std::none_of(source.slots.begin(), source.slots.end(),
-                                     [](const auto &s) { return !s.chord.pitches.empty(); });
-    if (silent) {
-        // Empty lanes inherit the current scale on focus. Audition without committing that change.
-        const auto scale = source.slots.empty() ? book.sketches[book.active].scale : source.scale;
-        playable.slots = {{lane == book.active ? candidate : harmony::degreeChord(scale, 1), 8}};
-    }
-    return playable;
-}
 void Editor::usePerformance(int lane, Sketch applied) {
     applied.perform = true;
-    const auto preview = render(applied, proc.tempo(book), book.meter);
     const bool switchLane = lane != book.active;
     if (switchLane && applied.slots.empty()) applied.scale = sketch().scale;
+    const auto preview = render(applied, proc.tempo(book), book.meter);
     book.active = lane;
     sketch() = std::move(applied);
     if (!save()) return;
@@ -142,10 +131,16 @@ void Editor::browseBank(int lane) {
         addChildComponent(*browser);
         browser->onClose = [this] { closeBank(); };
         browser->onStop = stop.onClick;
+        browser->prepareDrag = [this](const String &name, composer::PerformanceRender performed) {
+            performed.bpm = proc.tempo(book);
+            auto file = dragFile(name);
+            writeBytes(file, composer::performanceMidi(performed));
+            return file;
+        };
     }
     browser->onPreview = [this, lane](motion::Preview &part, bool sample) {
-        if (!part.original) part.clip.bpm = proc.tempo(book);
-        startPreview(part.clip, part.names, part.original ? -1 : lane, 0, sample);
+        part.clip.bpm = proc.tempo(book);
+        startPreview(part.clip, part.names, lane, 0, sample);
         message((sample ? "Short preview  /  " : "Full preview  /  ") + book.sketches[lane].name);
         return previewId;
     };
@@ -165,7 +160,9 @@ void Editor::browseBank(int lane) {
             message(e.what());
         }
     };
-    browser->showMotions(performancePreview(lane, book.sketches[lane]), book.meter);
+    auto playable = book.sketches[lane];
+    if (playable.slots.empty()) playable.scale = sketch().scale;
+    browser->showMotions(playable, book.meter, lane == book.active ? candidate : harmony::Chord{});
     shade.setVisible(true);
     shade.toFront(false);
     browser->setVisible(true);

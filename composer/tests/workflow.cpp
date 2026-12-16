@@ -735,7 +735,7 @@ void testBuiltInBrowser() {
     std::vector<bool> samples;
     browser.onPreset = [&](const auto &id) { assigned = id; };
     browser.onPreview = [&](auto &part, bool sample) {
-        require(!part.clip.notes.empty() && !part.original, "Missing preset audition");
+        require(!part.clip.notes.empty(), "Missing preset audition");
         samples.push_back(sample);
         return 1u;
     };
@@ -765,46 +765,36 @@ void chooseFolder(Component &browser, String name) {
     chooseRow(browser, "bank.folders", name);
 }
 void verifyOpeningTheme(const BankMotion &guitar) {
-    const auto preview = composer::previewBandMidi(guitar.bytes(), false);
-    const std::array riff{64,62,60,55,57,60,64,60,59,60,64,60};
-    require(preview.notes.size() == 222 && preview.totalTicks == 45720 && std::abs(preview.bpm - 143.41852) < .001,
-            "Never Meant preview lost its tempo or full length");
-    require(std::equal(riff.begin(), riff.end(), preview.notes.begin(), [](int p, auto note) { return p == note.pitch; }),
-            "Never Meant was reduced to chord tones");
     Book book;
     auto &lane = book.sketches[0];
-    lane.performance = "import";
-    lane.templateName = guitar.name;
-    lane.templateMidi = guitar.bytes();
-    lane.midiPath = guitar.bandPath();
-    auto restored = decode(encode(book));
-    const auto played = render(restored.sketches[0], 90, 4);
-    require(played.notes.size() == preview.notes.size() && played.totalTicks == preview.totalTicks &&
-            played.bpm == 90 && !played.drums && TimelineSend::hasSketches(restored),
-            "Band part needs a chord or fails to follow the sketch tempo");
-    require(std::equal(played.notes.begin(), played.notes.end(), preview.notes.begin(), [](auto a, auto b) {
-        return a.startTick == b.startTick && a.endTick == b.endTick && a.pitch == b.pitch && a.velocity == b.velocity;
-    }), "Applying and reopening changed the transcribed guitar part");
-}
-void testPreviewHarmony() {
-    // One rest, a broken C chord, a strummed F/A and a G7.
-    auto clip = composer::renderPerformance({{{},2}, {{60,64,67},2}, {{57,60,65},2}, {{55,59,62,65},2}});
-    clip.notes[1].startTick += 240;
-    clip.notes[2].startTick += 480;
-    const auto midi = composer::performanceMidi(clip);
-    const auto chords = composer::labelBandPreview(clip);
-    require(chords == std::vector<std::string>{"Rest","C","F/A","G7"} &&
-            clip.slotStarts == std::vector<int>{0,960,1920,2880}, "Chord estimates lost the arpeggio, bass or timing");
-    require(composer::performanceMidi(clip) == midi, "Estimating chords changed the notes");
-    auto kit = composer::renderPerformance({{{36,40,43},8}});
-    kit.drums = true;
-    require(composer::labelBandPreview(kit).empty(), "Kit keys were mistaken for a chord");
-    const auto drumMidi = composer::performanceMidi(kit);
-    require(composer::labelBandPreview(kit, midi) == chords && kit.slotStarts == clip.slotStarts &&
-            composer::performanceMidi(kit) == drumMidi, "The guitar guide changed the drum playback");
+    lane = guitar.assignedTo(lane);
+    lane.scale = {50, harmony::Mode::NaturalMinor};
+    const auto reference = motion::Preview::forSketch(lane, 4);
+    // Five simultaneous pairs in the source land on the same target key.
+    require(reference.names == StringArray{"Dm"} && reference.clip.totalTicks == 45720 &&
+            reference.clip.notes.size() == 217 && reference.clip.notes[0].pitch == 57 &&
+            reference.clip.notes[1].pitch == 53 && lane.slots.empty(), "Empty lane did not map the full phrase to Dm");
+
+    lane.slots = {{{"Dm",50,{50,53,57}},4}, {{"G/B",43,{47,50,55}},4}, {{"Rest",0,{}},4}, {{"Cm",60,{60,63,67}},4}};
+    const auto preview = motion::Preview::forSketch(lane, 4);
+    require(preview.names == StringArray{"Dm","G/B","Rest","Cm"}, "Preview lost the written chord names");
+    const auto restored = decode(encode(book));
+    const auto played = render(restored.sketches[0], 120, 4);
+    require(played.totalTicks == 7680 && !played.drums && TimelineSend::hasSketches(restored) &&
+            composer::performanceMidi(played) == composer::performanceMidi(preview.clip),
+            "Applied and recalled MIDI differed from the preview");
+    // The second bar starts on selector 1, not selector 2 as at the start of the loop.
+    const auto &notes = played.notes;
+    require(notes.size() >= 17 && notes[0].pitch == 57 && notes[1].pitch == 53 &&
+            notes[9].startTick == 1920 && notes[9].pitch == 50 && notes[10].pitch == 55 &&
+            notes[15].endTick == 3840 && notes[16].startTick == 5760 && notes[16].pitch == 67,
+            "Never Meant lost the voicing, inversion, rest or phrase position");
+    Processor processor(restored);
+    processor.prepareToPlay(48000, 128);
+    std::unique_ptr<AudioProcessorEditor> editor(processor.createEditor());
+    verifyRowPlay(processor, *editor, 0, restored);
 }
 void testBundledBrowser(const String &gallery) {
-    testPreviewHarmony();
     auto bank = LocalBank::library();
     const auto opening = std::find_if(bank.motions.begin(), bank.motions.end(), [](const auto &motion) {
         return motion.path[1] == "Never Meant" && motion.path[2] == "02 Opening theme" && motion.group == "Guitar";
@@ -814,7 +804,7 @@ void testBundledBrowser(const String &gallery) {
     std::set<String> ids;
     for (const auto &motion : bank.motions) {
         if (motion.isBand()) {
-            auto preview = composer::previewBandMidi(motion.bytes(), motion.drums());
+            auto preview = composer::renderBandMidi(motion.bytes(), motion.drums(), {}, 90, 4, {57,60,64});
             require(!preview.notes.empty() && preview.drums == motion.drums(), "Unplayable band part");
         } else {
             auto source = composer::importPerformanceMidi(motion.bytes());
@@ -870,7 +860,8 @@ void testBundledBrowser(const String &gallery) {
     chooseFolder(browser, "Bass");
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "02 Verse 1 - Bass", "Missing bundled bass");
     auto *roll = dynamic_cast<motion::PreviewRoll *>(visibleId(browser, "bank.roll"));
-    require(roll && roll->selection.estimated && roll->selection.names.size() > 1, "Missing synchronized chord labels");
+    require(roll && roll->selection.names == StringArray{"Dm(add9)", "Bbmaj7", "Fadd9", "Csus2"},
+            "Bass roll did not follow the written progression");
     const auto bassGuide = roll->selection.names;
     chooseFolder(browser, "Guitar");
     require(roll->selection.names == bassGuide, "Switching instruments changed the harmony");

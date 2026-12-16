@@ -12,9 +12,10 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     std::function<void(const BankMotion &)> onMotion;
     std::function<void(const std::string &)> onPreset;
     std::function<uint32_t(motion::Preview &, bool sample)> onPreview;
+    std::function<juce::File(const juce::String &, composer::PerformanceRender)> prepareDrag;
     std::function<void()> onStop;
     void updatePlayback(uint32_t id, int slot, double seconds);
-    void showMotions(const Sketch &playable, int meter);
+    void showMotions(const Sketch &playable, int meter, const harmony::Chord &candidate = {});
     void resized() override;
     void paint(juce::Graphics &) override;
     bool keyPressed(const juce::KeyPress &) override;
@@ -43,7 +44,7 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     motion::Catalogue catalogue;
     bool builtIn() const { return filter.category == "Built-in"; }
     std::vector<composer::PerformanceInfo> presets;
-    std::vector<motion::Roll> rolls;
+    harmony::Chord referenceChord;
     motion::Filter filter;
     Sketch destination;
     int previewMeter = 4;
