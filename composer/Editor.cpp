@@ -125,14 +125,16 @@ void Editor::sketchControls() {
     later.onClick = [this] { moveSlot(1); };
     add.onClick = [this] { keep(false); };
     rest.onClick = [this] { keep(true); };
-    remove.onClick = [this] {
-        auto &list = sketch().slots;
-        if (slot < int(list.size())) {
-            list.erase(list.begin() + slot);
-            save();
-            selectSlot(slot);
-        }
-    };
+    remove.onClick = [this] { removeSlot(book.active, slot); };
+}
+void Editor::removeSlot(int row, int column) {
+    auto &list = book.sketches[row].slots;
+    if (!isPositiveAndBelow(column, int(list.size()))) return;
+    proc.audition.stop();
+    book.active = row;
+    list.erase(list.begin() + column);
+    slot = jmin(column, jmax(0, int(list.size()) - 1));
+    if (save()) selectSlot(slot, false);
 }
 void Editor::transportControls() {
     bpm.setRange(30, 300, 1);
@@ -344,12 +346,17 @@ void Editor::selectSlot(int index, bool sound) {
         if (sound) guitarPage.auditionDisplayed();
         message("Slot " + String(slot + 1) + " in " + sketch().name + ". Choose a voicing or draw your own grip.");
     } else {
-        if (sound && slot < int(s.slots.size()) && !s.slots[slot].chord.pitches.empty())
-            preview(candidate, book.active, slot);
+        if (sound && slot < int(s.slots.size())) {
+            if (!s.slots[slot].chord.pitches.empty()) preview(candidate, book.active, slot);
+            else {
+                proc.audition.stop();
+                if (!picker) keyboard.setNotes(s.scale, {});
+            }
+        }
         if (picker)
             message("Slot " + String(slot + 1) + ": pick a degree, audition a color, then " + add.getButtonText() + ".");
         else
-            message("Select a slot to edit, or + to add a chord.");
+            message("Click a chord to preview, the pencil to edit, or + to add.");
     }
 }
 void Editor::saveGuitarGrip(guitar::Grip grip) {
@@ -418,7 +425,8 @@ void Editor::setCandidate(const harmony::Chord &c) {
 }
 void Editor::preview(const harmony::Chord &c, int lane, int column) {
     try {
-        if (c.pitches.size() > 1 && sketch().perform && sketch().performance != "block") {
+        const bool gridPreview = lane >= 0 && !picker;
+        if (gridPreview || (c.pitches.size() > 1 && sketch().perform && sketch().performance != "block")) {
             // Audition the chord at the editor cursor, in the actual lane's phrasing and voicing context.
             auto part = sketch();
             part.slots.resize(size_t(slot + 1));
@@ -431,7 +439,7 @@ void Editor::preview(const harmony::Chord &c, int lane, int column) {
             for (auto &n : played.notes) { n.startTick = jmax(0, n.startTick - start); n.endTick -= start; }
             played.totalTicks -= start;
             played.slotStarts = {0};
-            startPreview(played, {String(c.name)}, lane, column);
+            startPreview(played, {String(c.name)}, lane, column, gridPreview);
             return;
         }
         startPreview(composer::renderPerformance({{c.pitches, 0.85}}, "block", proc.tempo(book), book.meter),

@@ -79,6 +79,20 @@ export function audition(pitches, strum = false) {
   pitches.forEach((pitch, i) => sound(pitch, time + (strum ? 0.04 * i : 0), time + 1.2, 88));
 }
 
+export function playSlot(clip, lane, slot) {
+  const start = clip.slotStarts[slot];
+  const end = clip.slotStarts[slot + 1] ?? clip.ticks;
+  const events = [];
+  for (const [on, off, pitch, velocity] of clip.events) {
+    if (on >= end) break;
+    if (off <= start) continue;
+    // A recorded part can sustain across the boundary without a new attack.
+    events.push([Math.max(on, start), Math.min(off, end), pitch, velocity]);
+  }
+  if (!events.length) return stop();
+  play({ ...clip, events, ticks:end }, clip.bpm, lane, { sample:true });
+}
+
 export function play(clip, bpm, lane, { roll, sample = false } = {}) {
   const strike = clip.drums ? drum : sound;
   const seconds = 60 / (bpm * clip.ppq);

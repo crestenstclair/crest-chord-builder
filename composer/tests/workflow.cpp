@@ -104,6 +104,17 @@ void testPreviewIndicator(const String &gallery) {
     pressId(*editor, "sketch-3-play"); process(64); checkDisplay(1,"Am9");
     press(*editor, "Stop"); process(64); checkDisplay(-1,{});
     const auto before = encode(p.snapshot().first);
+    pressId(*editor, "sketch-3-slot-3");
+    process(128); checkDisplay(3, "F/A");
+    require(pad(3) && !findButton(*editor, "Back"), "Clicking a chord left the sketch grid");
+    pressId(*editor, "sketch-3-slot-2");
+    process(128); checkDisplay(-1, {});
+    require(encode(p.snapshot().first) == before, "Previewing a tile rewrote the progression");
+    pressId(*editor, "sketch-3-slot-2-remove");
+    const auto changed = p.snapshot().first.sketches[2];
+    require(changed.slots.size() == 2 && changed.slots.back().chord.name == "F/A", "Corner X removed the wrong slot");
+    press(*editor, "Undo edit");
+    require(encode(p.snapshot().first) == before, "Undo failed to restore the deleted rest");
     pressId(*editor, "sketch-3-performance");
     auto *roll = dynamic_cast<motion::PreviewRoll *>(visibleId(*editor, "bank.roll"));
     require(roll && roll->isEnabled() && roll->selection.names == StringArray{"Am9", "Rest", "F/A"},
@@ -133,7 +144,7 @@ void addTestChords(Component &editor, int lane) {
         press(editor, "Add to slot " + String(i));
     }
     pressId(editor, "sketch-" + String(lane) + "-slot-1");
-    press(editor, "Back");
+    require(!findButton(editor, "Back"), "A chord tile opened the picker instead of previewing");
 }
 void testGuiAndRecall(const String &imagePath, const String &gallery) {
     Processor p;
@@ -150,7 +161,7 @@ void testGuiAndRecall(const String &imagePath, const String &gallery) {
     pressId(*editor, "sketch-6-slot-4");
     press(*editor, "Back");
     require(p.snapshot().first.sketches[5].slots.empty(), "cancel filled a gap");
-    pressId(*editor, "sketch-1-slot-1");
+    pressId(*editor, "sketch-1-slot-1-edit");
     capturePage(*editor, gallery, "slot-picker");
     auto *palette = editor->findParentComponentOfClass<Palette>();
     for (auto *child : editor->getChildren())
@@ -266,8 +277,8 @@ void testGuitarPage(const String &gallery) {
     require(copied.active == 1 && copied.sketches[0].slots[1].guitarGrip == manual &&
             copied.sketches[1].slots[1].guitarGrip != manual, "sketch copies share grips");
     press(*editor, "Sketch");
-    pressId(*editor, "sketch-2-slot-2");
-    require(findButton(*editor, "Back"), "default Sketch picker changed");
+    pressId(*editor, "sketch-2-slot-2-edit");
+    require(findButton(*editor, "Back"), "Pencil did not open the Sketch picker");
 }
 void testMidiHandoff() {
     Sketch sketch;
@@ -513,7 +524,7 @@ void testSongSetup(const String &gallery) {
     capturePage(*editor, gallery, "banner-gallery");
     press(dialog, "Cancel");
     require(encode(p.snapshot().first) == encode(themed), "scene preview changed the project");
-    pressId(*editor, "sketch-2-slot-1");
+    pressId(*editor, "sketch-2-slot-1-edit");
     press(*editor, "Back");
     const auto beforeEdit = p.snapshot().first;
     press(*editor, "Edit song");
@@ -567,7 +578,7 @@ void testComposerDesignFlow(const String &gallery) {
             "new instance lacks the example song");
     editor->setSize(1600, 1014);
     capturePage(*editor, gallery, "example-sketch");
-    pressId(*editor, "sketch-1-slot-1");
+    pressId(*editor, "sketch-1-slot-1-edit");
     capturePage(*editor, gallery, "example-picker");
     press(*editor, "Chord builder");
     press(*editor, "Minor");
@@ -588,7 +599,7 @@ void testComposerDesignFlow(const String &gallery) {
     capturePage(*editor, gallery, "example-grips");
     press(*editor, "Grip 2");
     require(encode(original)==encode(p.snapshot().first), "choosing a grip saved it without confirmation");
-    press(*editor, "Sketch");pressId(*editor,"sketch-1-slot-1");press(*editor,"Chord builder");
+    press(*editor, "Sketch");pressId(*editor,"sketch-1-slot-1-edit");press(*editor,"Chord builder");
     press(*editor,"Major");
     press(*editor,"Chord picker");
     press(*editor, "Edit song");

@@ -10,7 +10,7 @@ class SketchGrid final : public juce::Component {
     void showPlayingSlot(int lane, int slot);
     void resized() override;
     void paint(juce::Graphics &) override;
-    std::function<void(int, int)> onCell, onOctave;
+    std::function<void(int, int)> onCell, onEdit, onRemove, onOctave;
     std::function<void(int)> onPlay, onPerformance, onBind, onFocus, onCopy, onToMain, onRename, onClear;
     std::function<void(int, int, const harmony::Chord &)> onDrop;
 
@@ -25,10 +25,15 @@ class SketchGrid final : public juce::Component {
             g.drawFittedText(getButtonText(),getLocalBounds().reduced(2,0),align,1);
         }
     };
+    struct SlotAction : juce::TextButton {
+        StudioPad *pad = nullptr;
+        void paintButton(juce::Graphics &, bool, bool) override;
+    };
     struct Row {
         LaneAction name, performance, down{juce::String::fromUTF8("−")}, up{"+"}, play{juce::String::charToString(0xe037)};
         juce::TextButton bind{"Bind"}, more{"..."};
         std::array<StudioPad, slotLimit> pads;
+        std::array<SlotAction, slotLimit> edit, remove;
     };
     void setup(Row &, int);
     void menu(int);

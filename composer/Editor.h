@@ -58,6 +58,7 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void timerCallback() override;
     void message(const juce::String &);
     void selectSlot(int, bool sound = true);
+    void removeSlot(int row, int column);
     void selectDegree(int);
     void choose(const harmony::Chord &);
     void keep(bool rest, std::optional<guitar::Grip> grip = {});

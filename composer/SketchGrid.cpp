@@ -5,6 +5,17 @@ SketchGrid::SketchGrid() {
     for (int i = 0; i < sketchCount; ++i)
         setup(rows[i], i);
 }
+void SketchGrid::SlotAction::paintButton(Graphics &g, bool hot, bool) {
+    const auto color = pad->ink();
+    const bool highlighted = hot || hasKeyboardFocus(false);
+    if (highlighted) {
+        g.setColour(color.withAlpha(.15f));
+        g.fillRoundedRectangle(getLocalBounds().toFloat(), 3);
+    }
+    g.setColour(color.withMultipliedAlpha(highlighted ? 1.f : .76f));
+    g.setFont(studio::icons(17));
+    g.drawText(getButtonText(), getLocalBounds(), Justification::centred);
+}
 void SketchGrid::setup(Row &r, int i) {
     r.name.type = studio::sans(18, true);
     r.performance.type = studio::mono(13);
@@ -33,6 +44,18 @@ void SketchGrid::setup(Row &r, int i) {
         pad.setComponentID("sketch-" + String(i + 1) + "-slot-" + String(j + 1));
         pad.onClick = [this, i, j] { onCell(i, j); };
         pad.onDrop = [this, i, j](const auto &chord) { onDrop(i, j, chord); };
+        auto &edit = r.edit[j], &remove = r.remove[j];
+        for (auto *button : {&edit, &remove}) {
+            button->pad = &pad;
+            button->setMouseCursor(MouseCursor::PointingHandCursor);
+            addChildComponent(*button);
+        }
+        edit.setButtonText(String::charToString(0xe3c9));
+        edit.setComponentID(pad.getComponentID() + "-edit");
+        edit.onClick = [this, i, j] { onEdit(i, j); };
+        remove.setButtonText(String::charToString(0xe5cd));
+        remove.setComponentID(pad.getComponentID() + "-remove");
+        remove.onClick = [this, i, j] { onRemove(i, j); };
     }
 }
 void SketchGrid::menu(int row) {
@@ -80,6 +103,8 @@ void SketchGrid::update(const Book &book, int selected) {
         r.up.setVisible(count > 0);
         for (int j = 0; j < slotLimit; ++j) {
             auto &pad = r.pads[j];
+            r.edit[j].setVisible(j < count);
+            r.remove[j].setVisible(j < count);
             bool focus = book.active == i && selected == j;
             if (j >= count) {
                 bool next = j == count;
@@ -93,19 +118,29 @@ void SketchGrid::update(const Book &book, int selected) {
             pad.display(rest ? StudioPad::Kind::Rest : StudioPad::Kind::Chord, rest ? "Rest" : String(s.chord.name),
                         String(s.quarterBars * .25) + (s.quarterBars == 4 ? " bar" : " bars"), focus,
                         rest ? nullptr : &s.chord);
-            pad.setTooltip("Edit this chord or drag it to another slot");
+            const auto label = pad.getButtonText() + " in " + lane.name + ", slot " + String(j + 1);
+            pad.setTooltip(rest ? "Rest" : "Preview " + label + " or drag to another slot");
+            r.edit[j].setName("Edit " + label);
+            r.remove[j].setName("Remove " + label);
+            r.edit[j].setTooltip(r.edit[j].getName());
+            r.remove[j].setTooltip(r.remove[j].getName());
         }
     }
 }
 void SketchGrid::showPlayingSlot(int lane, int slot) {
     if (playingLane == lane && playingSlot == slot)
         return;
-    if (isPositiveAndBelow(playingLane, sketchCount) && isPositiveAndBelow(playingSlot, slotLimit))
-        rows[playingLane].pads[playingSlot].setPlaying(false);
+    const auto highlight = [this](bool value) {
+        if (!isPositiveAndBelow(playingLane, sketchCount) || !isPositiveAndBelow(playingSlot, slotLimit)) return;
+        auto &row = rows[playingLane];
+        row.pads[playingSlot].setPlaying(value);
+        row.edit[playingSlot].repaint();
+        row.remove[playingSlot].repaint();
+    };
+    highlight(false);
     playingLane = lane;
     playingSlot = slot;
-    if (isPositiveAndBelow(lane, sketchCount) && isPositiveAndBelow(slot, slotLimit))
-        rows[lane].pads[slot].setPlaying(true);
+    highlight(true);
 }
 void SketchGrid::resized() {
     auto area = getLocalBounds().withTrimmedTop(28);
@@ -126,8 +161,13 @@ void SketchGrid::resized() {
         r.bind.setBounds(end.removeFromLeft(56));
         end.removeFromLeft(5);
         r.more.setBounds(end);
-        for (int j = 0; j < slotLimit; ++j)
-            r.pads[j].setBounds(line.removeFromLeft(line.getWidth() / (slotLimit - j)).reduced(2, 0));
+        for (int j = 0; j < slotLimit; ++j) {
+            auto tile = line.removeFromLeft(line.getWidth() / (slotLimit - j)).reduced(2, 0);
+            r.pads[j].setBounds(tile);
+            auto corner = tile.removeFromTop(jmin(25, tile.getHeight()));
+            r.remove[j].setBounds(corner.removeFromRight(25));
+            r.edit[j].setBounds(corner.removeFromRight(25));
+        }
     }
 }
 void SketchGrid::paint(Graphics &g) {

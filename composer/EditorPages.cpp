@@ -195,7 +195,13 @@ void Editor::pageControls() {
     };
     grid.onFocus = [this](int i) { focusLane(i); };
     grid.onPerformance = [this](int row) { browseBank(row); };
-    grid.onCell = [this](int i, int j) { openPicker(i, j); };
+    grid.onCell = [this](int row, int column) {
+        if (column >= int(book.sketches[row].slots.size())) return openPicker(row, column);
+        focusLane(row);
+        selectSlot(column);
+    };
+    grid.onEdit = [this](int row, int column) { openPicker(row, column); };
+    grid.onRemove = [this](int row, int column) { removeSlot(row, column); };
     grid.onDrop = [this](int i, int j, const auto &c) { dropChord(i, j, c); };
     grid.onOctave = [this](int row, int offset) { transposeLane(row, offset); };
     grid.onBind = [this](int i) { bindLane(i); };
@@ -303,7 +309,7 @@ void Editor::showPage(Page page) {
     if (guitarOpen()) {
         guitarPage.setContext(book.active, sketch(), slot, true);
         message("Select a sketch in Destination, then a slot. Save a grip to keep it on the sheet.");
-    } else message("Select a slot to edit its chord.");
+    } else message("Click a chord to preview, the pencil to edit, or + to add.");
     updatePage();
 }
 void Editor::updatePage() {

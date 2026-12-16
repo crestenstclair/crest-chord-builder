@@ -13,6 +13,11 @@ class StudioPad final : public juce::TextButton, public juce::DragAndDropTarget 
         if (playing != value) { playing = value; repaint(); }
     }
     bool isPlaying() const { return playing; }
+    juce::Colour ink() const {
+        const auto &ui = studio::theme(*this);
+        if (playing || (active && role == Role::slot)) return ui.onFill;
+        return active || role == Role::slot ? (alternate ? ui.peach : ui.accent) : ui.text;
+    }
     void display(Kind type, juce::String title, juce::String sub, bool focused,
                  const harmony::Chord *sound = nullptr) {
         kind = type;
@@ -69,6 +74,10 @@ class StudioPad final : public juce::TextButton, public juce::DragAndDropTarget 
         const auto edge = hot || down || over || hasKeyboardFocus(false) || active ? accent
                         : role == Role::slot && blank ? ui.line : body;
         ui.surface(g, b, body, edge);
+        if (playing && active && role == Role::slot) {
+            g.setColour(ui.onFill);
+            g.drawRoundedRectangle(b.toFloat().reduced(2), 2, 1.5f);
+        }
         if (blank) {
             g.setColour(kind == Kind::Empty ? ui.dim.withAlpha(.45f) : ui.dim);
             g.setFont(studio::mono(22));
@@ -76,7 +85,7 @@ class StudioPad final : public juce::TextButton, public juce::DragAndDropTarget 
             return;
         }
         b.reduce(10, 5);
-        auto fg = filled ? ui.onFill : active || role == Role::slot ? accent : ui.text;
+        auto fg = ink();
         g.setColour(fg);
         if (role == Role::degree) {
             ui.caption(g, subtitle, b.removeFromRight(33), active ? accent : ui.dim, juce::Justification::centredRight);
@@ -85,11 +94,11 @@ class StudioPad final : public juce::TextButton, public juce::DragAndDropTarget 
             g.drawFittedText(getButtonText(), b, juce::Justification::centredLeft, 1);
             return;
         }
-        if (role == Role::slot && chord) {
-            auto glyph = b.removeFromRight(25);
-            for (int pitch : chord->pitches) {
-                if (glyph.getHeight() < 4) break;
-                g.fillRect(glyph.getX() + pitch % 12, glyph.removeFromBottom(5).getY(), 13, 2);
+        if (role == Role::slot) {
+            auto glyph = b.removeFromRight(42).withTrimmedTop(20);
+            if (chord) for (int pitch : chord->pitches) {
+                if (glyph.getHeight() < 3) break;
+                g.fillRect(glyph.getRight() - 25 + pitch % 12, glyph.removeFromBottom(3).getY(), 13, 2);
             }
         }
         g.setFont(studio::sans(18, true));

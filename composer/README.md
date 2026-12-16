@@ -12,6 +12,8 @@ A MIDI composition tool for writing chord progressions, trying guitar fingerings
 
 **Start a sketch:** choose a key and click the first `+`. Switch between **Chord picker** and **Chord builder** to compare variations with your own voicing. The builder edits the root, quality, bass and individual intervals. **Fretboard** lets you draw the grip directly. Switching tabs keeps your draft. **Back to Sketch** discards it; adding or replacing a slot commits one undoable edit.
 
+**Preview and edit:** click a chord tile to hear just that slot while staying on the grid. Click the pencil to edit a chord or rest, or **×** to remove it. **Undo** restores a removed slot.
+
 **Try an authored study:** under **More… → Load Parts Zoo study into this lane**, choose the opening or closing four bars of *Misty forest*. These use the exact bass and upper voices from `parts-zoo/research/composition-kb-2026-09-05/07-worked-study.md`. Loading replaces only the destination lane, is undoable, and keeps the session tempo. The source study uses 72 BPM in 4/4. No sibling checkout is needed at runtime.
 
 ### Make a guitar sheet for a sketch

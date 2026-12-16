@@ -62,16 +62,28 @@ export function scaleBar({ book, catalog, palette, recipe, degree }) {
   </section>`;
 }
 
-function cells(lane, index, active, position) {
+function sketchTile(button, item, lane, index, position) {
+  const target = `data-lane="${index}" data-position="${position}"`;
+  const label = `${esc(item.name)} in ${esc(lane.name)}, slot ${position + 1}`;
+  return `<div class="sketch-tile">${button}
+    ${btn("edit-slot", icon("edit"), `${target} title="Edit ${label}" aria-label="Edit ${label}"`)}
+    ${btn("remove-slot", icon("close"), `${target} title="Remove ${label}" aria-label="Remove ${label}"`)}
+  </div>`;
+}
+
+function cells(lane, index, active, position, grid = false) {
   return Array.from({ length: slotCount }, (_, i) => {
     const item = lane.slots[i];
+    const preview = grid && item;
     const size = item?.quarterBars / 4;
     const notes = item?.pitches.slice(0,6).map(n => `<i style="margin-left:${n % 12}px"></i>`).join("");
-    return btn("slot", item
+    const button = btn(preview ? "preview-slot" : "slot", item
       ? `<strong>${esc(item.name)}</strong><small>${size} ${size === 1 ? "bar" : "bars"}</small><span class="voicing">${notes}</span>`
       : `<strong>${i === lane.slots.length ? "+" : "·"}</strong>`,
     `class="cell ${item ? "used" : ""}" data-lane="${index}" data-slot="${i}"
+      ${preview ? `title="${item.pitches.length ? `Preview ${esc(item.name)}` : "Rest"}"` : ""}
       aria-label="${esc(lane.name)}, slot ${i+1}: ${esc(item?.name || "Add chord")}" aria-pressed="${active && i === position}"`);
+    return preview ? sketchTile(button, item, lane, index, i) : button;
   }).join("");
 }
 
@@ -84,7 +96,7 @@ function sketchRow(lane, i, state) {
       ${btn("performance", `${icon("graphic_eq")}${esc(styleName(lane, state.catalog))}`, `class="style-name" data-lane="${i}" aria-haspopup="dialog" title="Choose a performance for ${esc(lane.name)}"`)}
       ${btn("play", icon("play_arrow"), `aria-label="Play ${esc(lane.name)}" data-lane="${i}" ${hasContent(lane) ? "" : "disabled"}`)}
     </div>
-    ${cells(lane, i, active, state.index)}
+    ${cells(lane, i, active, state.index, true)}
     <div class="row">
       ${btn("bind", "Bind", `data-lane="${i}" aria-pressed="${state.bind === i}" title="Play with keys 1–8"`)}
       ${btn("lane-settings", "…", `data-lane="${i}" aria-label="Edit ${esc(lane.name)}"`)}
@@ -155,7 +167,7 @@ export function statusBar(state) {
     : state.picker ? "Double-click a chord to keep it. Escape returns to Sketch."
     : state.page === "play" ? "Use the arrow keys to follow your sheets."
     : state.page === "guitar" ? "Click a string to pin a note. Choose a grip to see other fingerings."
-    : "Select a slot to edit   /   + to add a chord";
+    : "Click a chord to preview   /   Pencil to edit   /   + to add";
   return `<footer class="terminal-status row"><b>&gt;_</b> ${hint}<span class="end">[SPACE] Play sketch</span>
     <span>${state.book.bpm} BPM &nbsp; / &nbsp; ${meters.find(([id]) => id === state.book.meter)[1]}</span></footer>`;
 }

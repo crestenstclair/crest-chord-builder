@@ -26,7 +26,7 @@ test("a performed sketch, its fingering and its prompt survive export and reopen
   await addChord(page);
   await addChord(page, 2);
   const lanes = page.getByRole("region", { name: "Sketch lanes" });
-  await lanes.getByRole("button", { name: "Sketch 1, slot 1: Am" }).click();
+  await lanes.getByRole("button", { name: "Edit Am in Sketch 1, slot 1" }).click();
   await page.getByRole("button", { name: /^Am9 / }).dblclick();
   await page.getByRole("button", { name:/^Perform / }).click();
   await page.getByRole("button", { name: /Triplet rain/ }).click();
@@ -164,12 +164,71 @@ test("Song previews are isolated, and applying changes edits only the active lan
   expect(JSON.parse(await download(page, "Save JSON"))).toEqual(original);
 });
 
+test("Sketch tiles preview in place, with separate edit and undoable remove buttons", async ({page}) => {
+  await page.goto("composer/");
+  await page.getByRole("button", {name:/^Perform /}).waitFor();
+  await page.evaluate(async () => {
+    const {newBook, storageKey, rest} = await import("./book.js");
+    const book = newBook();
+    book.sketches[0].slots = [
+      {name:"Am/C", root:57, pitches:[60,64,69], quarterBars:4},
+      {name:"Dsus2", root:50, pitches:[50,52,57], quarterBars:4},
+      {name:"Fmadd9", root:53, pitches:[53,56,60,67], quarterBars:4}, rest(),
+    ];
+    localStorage.setItem(storageKey, JSON.stringify(book));
+  });
+  await page.reload();
+  const button = name => page.getByRole("button", {name,exact:true});
+  const original = await download(page, "Save JSON");
+  const chord = button("Sketch 1, slot 2: Dsus2");
+  await chord.click();
+  await expect(chord).toHaveClass(/\bplaying\b/);
+  await expect(page.locator(".piano .playing")).toHaveCount(3);
+  expect(await page.locator(".piano .playing").evaluateAll(keys => keys.map(k => +k.dataset.key))).toEqual([50,52,57]);
+  await button("Sketch 1, slot 3: Fmadd9").click();
+  await expect(chord).not.toHaveClass(/\bplaying\b/);
+  await expect(page.locator(".piano .playing")).toHaveCount(4);
+  await button("Sketch 1, slot 4: Rest").click();
+  await expect(page.locator(".playing")).toHaveCount(0);
+  expect(await download(page, "Save JSON")).toEqual(original);
+  await page.setViewportSize({width:390, height:844});
+  await button("Edit Dsus2 in Sketch 1, slot 2").click();
+  await expect(button("Replace slot 2")).toBeVisible();
+  await button("Back to Sketch").click();
+  await button("Remove Am/C in Sketch 1, slot 1").click();
+  await expect(button("Sketch 1, slot 1: Dsus2")).toBeVisible();
+  await expect(button("Sketch 1, slot 4: Add chord")).toBeVisible();
+  await button("Undo edit").click();
+  expect(await download(page, "Save JSON")).toEqual(original);
+});
+
+test("a tile replays held notes from a recorded part and stops at the next slot", async ({page}) => {
+  await page.goto("composer/");
+  await addChord(page);
+  const midi = await download(page, "Save MIDI…");
+  await page.evaluate(async bytes => {
+    const {storageKey} = await import("./book.js");
+    const book = JSON.parse(localStorage.getItem(storageKey));
+    const lane = book.sketches[0];
+    // The exported Am lasts a whole bar, spanning all three quarter-bar slots.
+    lane.slots = Array(3).fill({name:"G", root:55, pitches:[55,59,62], quarterBars:1});
+    Object.assign(lane, {performance:"import", midi:bytes, midiName:"Sustain", midiPath:"Room/Sustain.mid"});
+    localStorage.setItem(storageKey, JSON.stringify(book));
+  }, [...midi]);
+  await page.reload();
+  const tile = page.getByRole("button", {name:"Sketch 1, slot 2: G", exact:true});
+  await tile.click();
+  await expect(tile).toHaveClass(/\bplaying\b/);
+  expect(await page.locator(".piano .playing").evaluateAll(keys => keys.map(k => +k.dataset.key))).toEqual([57,60,64]);
+  await expect(page.locator(".playing")).toHaveCount(0, {timeout:1200});
+});
+
 test("theme and artwork previews preserve the current chord draft and exported music", async ({ page }) => {
   await page.goto("composer/");
   const press = name => page.getByRole("button", { name, exact: true }).click();
   await addChord(page);
   const midi = await download(page, "Save MIDI…");
-  await press("Sketch 1, slot 1: Am");
+  await press("Edit Am in Sketch 1, slot 1");
   await page.getByRole("button", { name: /^Am7 / }).click();
   await press("Inv +");
   await press("Edit song");
@@ -537,7 +596,7 @@ test("inversion controls preserve the chosen chord and save the sounding bass", 
   const saved = JSON.parse(await download(page, "Save JSON")).sketches[0].slots[0];
   expect(saved).toEqual({ name: "Am7/C", root: 45, pitches: [48,52,55,57], quarterBars: 4 });
   await page.reload();
-  await lanes.getByRole("button", { name: "Sketch 1, slot 1: Am7/C" }).click();
+  await lanes.getByRole("button", { name: "Edit Am7/C in Sketch 1, slot 1" }).click();
   await expect(selection).toHaveText("Am7/C · C3 E3 G3 A3");
   await press("Inv −");
   await expect(selection).toHaveText("Am7 · A2 C3 E3 G3");

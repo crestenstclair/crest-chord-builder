@@ -7,7 +7,7 @@ import {
   audible, builderChord, emptyGrip, fromBuilderChord, guitarProject, hasContent, laneName, modes, newBook,
   putSlot, readBook, rest, slot, storageKey, tuning,
 } from "./book.js";
-import { audition, play, stop } from "./player.js";
+import { audition, play, playSlot, stop } from "./player.js";
 import { destination, header, keyboard, scaleBar, sketchPage, statusBar } from "./views.js";
 import { appearance, paintTheme } from "./appearance.js";
 import { songDialog } from "./song.js";
@@ -182,6 +182,27 @@ function selectSlot(index, position) {
     hearGrip(assigned(state.engine, item()), audition);
   }
   draw();
+}
+
+function previewSlot(index, position) {
+  const switchLane = index !== state.book.active;
+  if (switchLane || position !== state.index || state.exploreRoot !== null) {
+    target(index, position);
+    if (switchLane) persist();
+    draw();
+    $(`[data-act="preview-slot"][data-lane="${index}"][data-slot="${position}"]`).focus({preventScroll:true});
+  }
+  if (!item().pitches.length) return stop();
+  // Render in context so a later chord keeps its voicing and place in the phrase.
+  playSlot(renderClip(lane()), index, position);
+}
+
+function removeSlot(index, position) {
+  edit(() => {
+    const slots = state.book.sketches[index].slots;
+    slots.splice(position, 1);
+    target(index, Math.min(position, Math.max(0, slots.length - 1)));
+  });
 }
 
 function openBuilder() {
@@ -493,6 +514,9 @@ function action(button) {
       target(index, index === state.book.active ? state.index : 0);
       draw();
       return show(laneTools(state.book));
+    case "preview-slot": return previewSlot(index, +position);
+    case "edit-slot": return selectSlot(index, +button.dataset.position);
+    case "remove-slot": return removeSlot(index, +button.dataset.position);
     case "slot": case "sheet-slot": return selectSlot(index, +position);
     case "degree": return selectDegree(+button.dataset.degree);
     case "shift": return edit(() => {
@@ -507,7 +531,7 @@ function action(button) {
     case "keys": case "neck": state.neck = act === "neck"; return draw();
     case "perform": case "groupVoices": return edit(row => { row[act] = !row[act]; }, { keepDraft:true });
     case "rest": return commit(rest());
-    case "remove": return edit(row => row.slots.splice(state.index, 1));
+    case "remove": return removeSlot(index, state.index);
     case "move-left": case "move-right": return move(act === "move-left" ? -1 : 1);
     case "copy": return copyTo(state.book.sketches.findIndex((s, i) => i < 7 && i !== index && !hasContent(s) && !s.card));
     case "unpin": return edit(row => { delete row.card; });
