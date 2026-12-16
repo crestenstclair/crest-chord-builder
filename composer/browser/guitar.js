@@ -167,7 +167,7 @@ export function guitarPage(state) {
       ${practice ? "" : "<small>Filled &nbsp; / &nbsp; sounding notes &nbsp; &nbsp; · &nbsp; Click a fret to pin</small>"}
       </div>${practice ? "" : gripPanel(state, work)}
     </div>
-    ${content || `<div class="panel empty"><h2>No chords yet</h2><p>Load a progression or add a chord in Sketch to start a sheet.</p><a href="#sketch">Open Sketch →</a></div>`}`;
+    ${content || `<div class="panel empty"><h2>No chords yet</h2><p>Add a chord in Sketch to start a sheet.</p><a href="#sketch">Open Sketch →</a></div>`}`;
 }
 
 export function hearGrip(grip, audition) {

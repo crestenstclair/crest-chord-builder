@@ -1,11 +1,11 @@
 #pragma once
-#include "Harmony.h"
+#include "Performance.h"
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_graphics/juce_graphics.h>
 
 namespace crest::motion {
-// Literal SMF pitches, starts and gates, normalised to the full cycle including
-// trailing silence. This is deliberately independent of the sketch pitch mapper.
+// Literal pitches, starts and gates of either the source MIDI or a rendered
+// preset, normalised to the full cycle including trailing silence.
 class Roll {
   public:
     static Roll read(const juce::File &file) {
@@ -21,20 +21,14 @@ class Roll {
             roll.addTrack(*midi.getTrack(i));
         return roll;
     }
-    // Chord banks store ordered slots, not timing. Give slots equal width and
-    // preserve a shared pitch axis across variants so inversion/octave changes
-    // remain visible even when two variants have identical chord labels.
-    static Roll voicings(const std::vector<harmony::Chord> &chords) {
+    static Roll performed(const composer::PerformanceRender &clip) {
         Roll roll;
-        roll.length = double(chords.size());
-        roll.low = 24;
-        roll.high = 95;
-        for (size_t i = 0; i < chords.size(); ++i)
-            for (auto pitch : chords[i].pitches) {
-                roll.low = std::min(roll.low, pitch);
-                roll.high = std::max(roll.high, pitch);
-                roll.notes.push_back({double(i), double(i) + .92, pitch});
-            }
+        roll.length = clip.totalTicks;
+        for (const auto &note : clip.notes) {
+            roll.low = std::min(roll.low, note.pitch);
+            roll.high = std::max(roll.high, note.pitch);
+            roll.notes.push_back({double(note.startTick), double(note.endTick), note.pitch});
+        }
         return roll;
     }
     bool available() const { return length > 0 && !notes.empty(); }

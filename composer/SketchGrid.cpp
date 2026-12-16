@@ -64,7 +64,8 @@ void SketchGrid::update(const Book &book, int selected) {
         auto &r = rows[i];
         const auto &lane = book.sketches[i];
         const auto count = int(lane.slots.size());
-        r.name.setButtonText(studio::index(i + 1) + "   " + lane.name);
+        r.name.setButtonText(lane.name);
+        r.name.setName(studio::index(i + 1) + " " + lane.name);
         const auto style = performanceName(lane);
         r.performance.setButtonText(style);
         r.performance.setTooltip(lane.name + " performance: " + style + ". Click to change.");
@@ -117,8 +118,9 @@ void SketchGrid::resized() {
         r.down.setBounds(octave.removeFromLeft(23));
         r.up.setBounds(octave);
         r.play.setBounds(actions);
+        name.removeFromLeft(27);
         r.name.setBounds(name.removeFromTop(name.getHeight()*55/100));
-        r.performance.setBounds(name.withTrimmedLeft(31));
+        r.performance.setBounds(name);
         line.removeFromLeft(2);
         auto end = line.removeFromRight(100).withSizeKeepingCentre(92, 30);
         r.bind.setBounds(end.removeFromLeft(56));
@@ -141,6 +143,12 @@ void SketchGrid::paint(Graphics &g) {
     for (int i = 0; i < sketchCount; ++i) {
         g.setColour(i == active ? (i % 2 ? ui.warm : ui.tint) : ui.panel);
         g.fillRoundedRectangle(rows[i].pads.front().getBounds().withX(0).withWidth(210).toFloat(), 3);
+        g.setColour(ui.dim);
+        g.setFont(studio::mono(13));
+        g.drawText(studio::index(i + 1), rows[i].name.getBounds().withX(8).withWidth(20), Justification::centred);
+        g.setColour(i % 2 ? ui.peach : ui.accent);
+        g.setFont(studio::icons(16));
+        g.drawText(String::charToString(0xe01d), rows[i].performance.getBounds().withX(8).withWidth(20), Justification::centred);
     }
 }
 } // namespace crest

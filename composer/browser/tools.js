@@ -18,7 +18,6 @@ export function more(book) {
     <div class="row"><a href="https://github.com/crestenstclair/crest-chord-builder/tree/main/composer/browser" target="_blank" rel="noreferrer">Source & documentation ↗</a>
       <a href="../NOTICE.txt" target="_blank">Notices</a><a href="../LICENSE.txt" target="_blank">AGPLv3 · No warranty</a></div>`;
 }
-
 export function exportMenu(book) {
   const audible = row => row.slots.some(slot => slot.pitches.length);
   return `${heading("Export MIDI")}<div class="row">
@@ -36,7 +35,7 @@ export function allViews() {
   const groups = [
     ["Harmony", "piano", [["sketch","Sketch"],["picker","Chord picker"],["Discover","Discover"],
       ["Voicings","Voicings"],["Substitutions","Substitutions"],["open-builder","Chord builder"]]],
-    ["Compose", "graphic_eq", [["bank","Progression bank"],["performance","Performances"],
+    ["Compose", "graphic_eq", [["performance","Performances"],
       ["import-midi","Import performance"],["lane-settings","Lane settings"],["export","Export MIDI"]]],
     ["Guitar & session", "library_music", [["guitar","Guitar chords"],["play-guitar","Play guitar"],
       ["export-guitar","Save guitar parts…"],["more","Sketchbook files"],["open","Open JSON…"]]],
@@ -63,34 +62,4 @@ export function laneTools(book) {
     <label>Lane name<input data-field="name" value="${esc(lane.name)}" maxlength="120"></label>
     <div class="row">${btn("rename", "Rename")}${btn("clear", "Clear lane")}</div>
     <div class="row">${select("target", "Copy destination", targets, targets[0][0])}${btn("copy-to", "Copy to destination")}</div>`;
-}
-
-export function progression(state, index) {
-  const { catalog, palette } = state;
-  const degrees = catalog.progressions[index].degrees;
-  return degrees.map(d => slot(palette[d-1]));
-}
-
-export function bank(state) {
-  const entries = state.catalog.progressions.map((p, i) => {
-    const chords = progression(state, i).map(c => esc(c.name)).join(" &nbsp; ");
-    return `<div class="row bank-entry"><strong>${esc(p.name)}</strong><p>${chords}</p>
-      ${btn("hear-progression", "Hear", `data-value="${i}" class="end"`)}
-      ${btn("load", "Load", `data-value="${i}"`)}</div>`;
-  });
-  return `${heading("Progression bank")}<p>Uses the current scale and chord palette.</p>${entries.join("")}`;
-}
-
-export function performances(state) {
-  const lane = state.book.sketches[state.book.active];
-  const styles = [...state.catalog.styles];
-  if (lane.midi) styles.push({ id:"import", name:lane.midiName, family:"Imported" });
-  const entries = styles.map(s =>
-    btn("preview-style", `<small>${esc(s.family)}</small><strong>${esc(s.name)}</strong>`,
-      `data-id="${s.id}" aria-pressed="${lane.performance === s.id}"`));
-  return `${heading("Performances")}
-    <div class="row"><input type="search" id="find-style" placeholder="Find a performance" aria-label="Find a performance">
-    ${btn("import-midi", "Import MIDI…")}${btn("stop", "Stop", 'class="end"')}</div>
-    <div class="styles">${entries.join("")}</div>
-    ${btn("apply-style", `Apply to ${esc(lane.name)}`, 'class="primary"')}`;
 }

@@ -8,7 +8,7 @@ A MIDI composition tool for writing chord progressions, trying guitar fingerings
 
 **New song:** choose a title, key, scale, tempo and meter (4/4, 3/4, 6/8 or 5/4). **Host BPM** follows Live’s tempo; entering a local tempo turns sync off. **Cancel** discards the preview. **Create song** starts empty and can be undone. Use **Themes** or **Gallery** to change the current song’s appearance. Live saves the title, scene and colors with the project.
 
-**Start a sketch:** choose a key and click **Load** for a progression, or click the first `+` to choose a chord. **Chord builder** edits its root, quality, bass or individual intervals. **Fretboard** lets you draw the grip directly. **Back to Sketch** discards the draft; applying commits it as one undoable edit.
+**Start a sketch:** choose a key and click the first `+`. Switch between **Chord picker** and **Chord builder** to compare variations with your own voicing. The builder edits the root, quality, bass and individual intervals. **Fretboard** lets you draw the grip directly. Switching tabs keeps your draft. **Back to Sketch** discards it; adding or replacing a slot commits one undoable edit.
 
 **Try an authored study:** under **More… → Load Parts Zoo study into this lane**, choose the opening or closing four bars of *Misty forest*. These use the exact bass and upper voices from `parts-zoo/research/composition-kb-2026-09-05/07-worked-study.md`. Loading replaces only the destination lane, is undoable, and keeps the session tempo. The source study uses 72 BPM in 4/4. No sibling checkout is needed at runtime.
 
@@ -34,7 +34,9 @@ Open **Play Guitar** in the top navigation to see one aligned row for each used 
 
 ### Set a performance on a Sketch row
 
-Click the performance name under a row name (initially **Block chords**). On **Sketch 2**, for example, audition a performance, then click **Apply to Sketch 2**. Click its **▶** to play its progression. A selection made on an empty row is remembered for the chords you add later. To remove the performance, click its name and choose **Block chords**.
+Click the performance name under a row name (initially **Block chords**) or **Perform** in the bottom strip. Browse by family or search by name. Click a result to audition it, then **Apply to Sketch 2**, for example, to assign it to that row. **Close** leaves the song untouched. Empty rows use a temporary chord for preview. Once assigned, the pattern plays the chords you add later.
+
+Use the power button beside **Perform** to bypass the pattern while keeping the assignment. Choose **Block chords** in the browser to reset it.
 
 Each row saves its own choice. Scaler Performance phrases advance through chord changes and rests. Row playback, MIDI export, and **Send Sketch Clips** use that row's performed notes.
 
@@ -63,17 +65,17 @@ In **Session View**, single-click the first empty clip slot on your instrument�
 **Updating from 0.1.0:** Live 12.4.16 rejected that build because it declared an instrument with no MIDI input bus. Version 0.1.1 exposes a default-active main MIDI input and output. Ableton’s scanner recognized the rebuilt bundle and Steinberg’s validator passed all 47 tests. In Live, rescan under **Settings → Plug-Ins**, remove the failed device and load a fresh instance. If Live still has the old module loaded, save your set and restart Live.
 
 1. Enable VST3 system folders in **Settings → Plug-Ins**, rescan and put **Crest → Crest Composer** on a MIDI track. Use the plug-in’s **Play sketch** for a one-shot preview. Starting Live’s transport does not start the sketch.
-2. **Sketch** shows seven independent rows of eight slots. Select a key and mode under **Current scale**. Click a row name to target it, then **Load** a degree progression or open **Progression bank** to compare voiced variants. Each row has its own play and octave buttons. Its `...` menu can copy to another sketch or to the optional eight-slot Main Track.
-3. Click a `+` or existing chord. **Discover / Variations** opens inside Sketch for that lane and slot. Search for a chord or select a voicing to hear alternatives. Double-click a chord or use **Add to slot / Replace slot** to commit. **Back** leaves the lane untouched. Inserting past an empty slot creates measured rests.
+2. **Sketch** shows seven independent rows of eight slots. Click a row name to target it, then select a key and mode under **Scale**. Each row has its own play and octave buttons. **Copy to empty** duplicates the row in the first free sketch. Its `...` menu can copy to another sketch or to the optional eight-slot Main Track.
+3. Click a `+` or existing chord to open **Chord picker**. Search for a chord or select a voicing to hear alternatives. Double-click a chord or use **Add to slot / Replace slot** to commit. **Back** leaves the lane untouched. Inserting past an empty slot creates measured rests.
 4. The **Destination** strip is available on Sketch and Guitar Chords. Choose Main Track or a sketch, select slot length, reorder, add a rest or export directly. **Bind** lets a MIDI controller play that lane's chords using eight white keys, MIDI 36–48, independently of which lane you edit. Bound chords emit on channel 2; ordinary playback emits on channel 1. The keyboard shows chord and playback notes; **Guitar** switches it to a standard-tuning fretboard. **More…** opens guitar project exchange and custom MIDI import.
-5. The row's performance button and the footer **Performances** button open **Expressions → Performances → All subgroups**. On this Mac that opens all **233 Scaler 3 Performances across 13 groups**. Type a name, or narrow the list by subgroup. Click a result to audition, then the **Apply to** button naming your sketch. The adjacent footer dropdown selects Crest’s built-ins or the template already applied to the lane. [Browse and tag coverage](Motions.md).
+5. **Perform** opens the [performance browser](Motions.md). **Built-in** includes 36 patterns. With a local bank installed, a row using Block chords opens at **Expressions → Performances → All subgroups**. This Mac’s index includes **233 Performances across 13 groups**.
 6. Drag **Drag MIDI to DAW** onto a Live MIDI track or click **Save MIDI…**. The Main Track is optional; every sketch renders directly.
 
-**Try it:** A / Natural minor → Minor loop → Load → click slot 1 and double-click Am9 → **Performances** → search **Accento** → **Apply to Sketch 1** → click the row's **▶**.
+**Try it:** A / Natural minor → click slot 1 and double-click Am9 → **Perform** → **Built-in** → **Arpeggios** → **Prism** → **Apply to Sketch 1** → click the row's **▶**.
 
 ## Banks and guitar parts
 
-- The built-in degree recipes work without Scaler: 12 roots, eight modes/collections, seven common progressions, 12 original playing styles. [Harmony rules](HARMONY.md) and [performance policies](PERFORMANCES.md).
+- Crest includes 12 roots, eight modes/collections and 36 original playing styles. [Harmony rules](HARMONY.md) and [performance policies](PERFORMANCES.md).
 - The optional local index combines this Mac’s Scaler 3.4.0 and Scaler 2.8.1. It holds **1,335 unique motions**, including **233 Performances**, **113 voiced progressions** across 16 patterns, and **14 color sets**. The default location is `~/Library/Application Support/Crest Composer/Local Bank/`. These assets are generated from the local installation and not distributed with the plug-in. Reindex with `python3 composer/tools/index_scaler.py`. Unknown builds fail verification rather than guessing offsets.
 - **More… → Import guitar project (all rows)…** loads all Builder parts in order, starting at Sketch 1 for multi-part files. A single part still goes to the selected row. **Undo edit** undoes the whole import. **Save guitar parts…** exports each used lane containing chords, omitting rests, timing and motion. [Guitar exchange details](../docs/composer-guitar-projects.md).
 
@@ -124,4 +126,4 @@ The plug-in editor and library are native JUCE controls. Music rules, performanc
 
 The [original feature study](../docs/scaler-workflow.md) documents earlier interface versions and the pitch-mapping investigation. Old seven-lane saves read into the current sketchbook with an empty Main Track and no controller binding.
 
-**Verified on this Mac:** the installed arm64 bundle passed signature verification and pluginval strictness 5, including editor open while processing and host-state tests. All five CTest suites and all six local-index tests passed. The workflow test imported all 1,335 local files, applied Accento through the editor, restored it from saved state, and compared audition MIDI with SMF note times, pitches and velocities for a test sketch. The physical drag into Live and a side-by-side render with Scaler were not exercised.
+**Verified on this Mac:** the 0.3.0 VST3 passed signature verification and pluginval strictness 5, including opening the editor during playback and restoring host state. All six CTest suites passed. The workflow test imported all 1,335 local files, applied Accento through the editor, restored it from saved state, and compared audition MIDI with SMF note times, pitches and velocities for a test sketch. It also exercised the built-in browser without a local bank and checked that auditioning another row leaves the song untouched. The physical drag into Live and a side-by-side render with Scaler were not exercised.

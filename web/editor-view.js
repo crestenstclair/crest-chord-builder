@@ -136,9 +136,9 @@ function editorStatus(session) {
   if (session.message) return session.message;
   if (session.nameFromNotes && !session.busy) return session.namedRoot === null
     ? "Place notes, then choose a chord name below." : "Name selected. Add to part to save this exact fingering.";
-  if (session.busy) return session.anchors.length
-    ? "Selected notes are ready to save. Finding nearby voicings…"
-    : "Finding fingerings…";
+  if (session.busy) return session.chooseSuggestion
+    ? "Finding fingerings…"
+    : "Selected notes are ready to save. Finding nearby voicings…";
   if (session.frets?.some((fret) => fret >= 0) && !fingeringMatchesSettings(session.frets, session))
     return "This grip is outside the fingering filters. Change the hand position or allow open strings before saving.";
   if (session.searchOpen)
@@ -229,5 +229,24 @@ export function editorView(session) {
     actual?.midis.length ? actual.bass : chord.bass,
     session.spelling,
   ) : "No notes selected";
-  return `<header class="editor-header"><div><div class="eyebrow">CHORD WORKSHOP · ${esc(session.partName)} · ${tuning.length} STRINGS</div><div class="workshop-title"><h2 id="editor-title">${esc(name)}</h2><span>${chord.intervals.length && (!session.nameFromNotes || session.namedRoot !== null) ? esc(chordQuality(chord).name) : ""}</span><strong class="workshop-formula">${simpleFormula(chord).join(" · ")}</strong></div></div><div>${button("theme", document.documentElement.dataset.theme === "light" ? "Dark theme" : "Light theme", "", "outlined", 'data-focus="theme"')}${button("close", "", "close", "icon-button", 'aria-label="Close chord editor"')}</div></header><div class="workshop-layout"><div class="workshop-main">${editorPanels(session, actual)}<div class="editor-status" role="status">${esc(editorStatus(session))}</div>${session.nameFromNotes ? chordNames(session) : voicingGrid(session)}</div>${gripPanel(session, name, actual)}</div><footer class="editor-footer"><span>Changes apply when saved.</span><div>${button("close", "Cancel", "", "quiet")}${button("save", session.isNew ? "Add to part" : "Save chord", "plus", "primary", !actual?.midis.length || !fingeringMatchesSettings(frets, session) || (session.nameFromNotes && session.namedRoot === null) ? "disabled" : "")}</div></footer>`;
+  const modes = session.onPicker ? `<div class="slot-modes" role="group" aria-label="Slot editor">
+    <button data-action="picker" aria-pressed="false">Chord picker</button>
+    <button aria-pressed="true" disabled>Chord builder</button></div>` : "";
+  const add = session.onPicker ? "Add to slot" : "Add to part";
+  // Formula edits may still show the previous grip until the matching one arrives.
+  const disabled = (session.busy && session.chooseSuggestion) ||
+    !actual?.midis.length || !fingeringMatchesSettings(frets, session) ||
+    (session.nameFromNotes && session.namedRoot === null);
+  return `${modes}<header class="editor-header">
+    <div><div class="eyebrow">${session.onPicker ? "" : "CHORD WORKSHOP · "}${esc(session.partName)} · ${tuning.length} STRINGS</div>
+      <div class="workshop-title"><h2 id="editor-title">${esc(name)}</h2>
+        <span>${chord.intervals.length && (!session.nameFromNotes || session.namedRoot !== null) ? esc(chordQuality(chord).name) : ""}</span>
+        <strong class="workshop-formula">${simpleFormula(chord).join(" · ")}</strong></div></div>
+    <div>${button("theme", document.documentElement.dataset.theme === "light" ? "Dark theme" : "Light theme", "", "outlined", 'data-focus="theme"')}
+      ${button("close", "", "close", "icon-button", 'aria-label="Close chord editor"')}</div></header>
+    <div class="workshop-layout"><div class="workshop-main">${editorPanels(session, actual)}
+      <div class="editor-status" role="status">${esc(editorStatus(session))}</div>
+      ${session.nameFromNotes ? chordNames(session) : voicingGrid(session)}</div>${gripPanel(session, name, actual)}</div>
+    <footer class="editor-footer"><span>Changes apply when saved.</span><div>${button("close", "Cancel", "", "quiet")}
+      ${button("save", session.isNew ? add : "Save chord", "plus", "primary", disabled ? "disabled" : "")}</div></footer>`;
 }

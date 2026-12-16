@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 
 test.skip(!existsSync("dist/composer/crest-engine.wasm"), "Build the Composer site with npm run build:composer");
@@ -12,17 +12,23 @@ async function download(page, name) {
   return readFile(await file.path());
 }
 
+async function addChord(page, slot = 1) {
+  await page.getByRole("button", { name:`Sketch 1, slot ${slot}: Add chord`, exact:true }).click();
+  await page.getByRole("button", { name:`Add to slot ${slot}`, exact:true }).click();
+}
+
 test("a performed sketch, its fingering and its prompt survive export and reopen", async ({ page }) => {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   const press = name => page.getByRole("button", { name, exact: true }).click();
   const tab = name => page.getByRole("link", { name, exact: true }).click();
   await page.goto("composer/");
-  await press("Load");
+  await addChord(page);
+  await addChord(page, 2);
   const lanes = page.getByRole("region", { name: "Sketch lanes" });
   await lanes.getByRole("button", { name: "Sketch 1, slot 1: Am" }).click();
   await page.getByRole("button", { name: /^Am9 / }).dblclick();
-  await press("Performances");
+  await page.getByRole("button", { name:/^Perform / }).click();
   await page.getByRole("button", { name: /Triplet rain/ }).click();
   await expect(lanes.locator(".playing")).toHaveCount(1);
   await press("Apply to Sketch 1");
@@ -83,7 +89,7 @@ test("New song previews are reversible and MIDI matches the saved time signature
     await dialog.getByRole("radio", {name:"6/8"}).check();
     await dialog.getByRole("spinbutton").fill("106");
   };
-  await press("Load");
+  await addChord(page);
   const original = await download(page, "Save JSON");
   await create();
   await press("Cancel");
@@ -100,7 +106,7 @@ test("New song previews are reversible and MIDI matches the saved time signature
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme","light");
   await expect(page.getByRole("combobox",{name:"Meter"})).toHaveValue("6");
-  await press("Load");
+  await addChord(page);
   const compound = await download(page, "Save MIDI…");
   expect([...compound.subarray(33,37)]).toEqual([6,3,36,8]);
   await page.getByRole("combobox",{name:"Meter"}).selectOption("5");
@@ -113,7 +119,7 @@ test("New song previews are reversible and MIDI matches the saved time signature
 test("theme and artwork previews preserve the current chord draft and exported music", async ({ page }) => {
   await page.goto("composer/");
   const press = name => page.getByRole("button", { name, exact: true }).click();
-  await press("Load");
+  await addChord(page);
   const midi = await download(page, "Save MIDI…");
   await press("Sketch 1, slot 1: Am");
   await page.getByRole("button", { name: /^Am7 / }).click();
@@ -130,6 +136,104 @@ test("theme and artwork previews preserve the current chord draft and exported m
   expect(await download(page, "Save MIDI…")).toEqual(midi);
   await page.reload();
   await expect(page.getByRole("img", { name: "Whiteout" })).toBeVisible();
+});
+
+test("slot editor switches between independent picker and builder drafts without saving", async ({ page }) => {
+  await page.goto("composer/");
+  const press = name => page.getByRole("button", { name, exact:true }).click();
+  await press("Sketch 1, slot 1: Add chord");
+  await page.getByRole("button", { name:/^Am7 / }).click();
+  await press("Inv +");
+  await press("Chord builder");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name:"Quality Major", exact:true }).click();
+  await dialog.getByPlaceholder("Chord label").fill("My chord");
+  await dialog.getByRole("button", { name:"Chord picker" }).click();
+  await expect(page.locator("#selection b")).toContainText("Am7/C");
+  await press("Chord builder");
+  await expect(dialog.getByPlaceholder("Chord label")).toHaveValue("My chord");
+  await dialog.getByRole("button", { name:"Chord picker" }).click();
+  await press("Back to Sketch");
+  expect(JSON.parse(await download(page, "Save JSON")).sketches[0].slots).toEqual([]);
+});
+
+test("switching during a formula search never saves the old grip under the new name", async ({ page }) => {
+  await page.goto("composer/");
+  let engine;
+  await page.route("**/chords*.wasm", route => { engine = route; });
+  const press = name => page.getByRole("button", { name, exact:true }).click();
+  await press("Sketch 1, slot 1: Add chord");
+  await press("Chord builder");
+  await expect.poll(() => Boolean(engine)).toBe(true);
+  const editor = page.locator("#editor");
+  await editor.getByRole("tab", { name:"Fretboard" }).click();
+  await press("Clear grip");
+  for (const [string, fret] of [[1,0],[2,2],[4,1]]) {
+    await editor.locator(`[data-string="${string}"][data-fret="${fret}"]`).click();
+  }
+  const add = editor.getByRole("button", { name:"Add to slot", exact:true });
+  await expect(add).toBeEnabled();
+  await editor.getByRole("tab", { name:"Scale" }).click();
+  await press("Chord interval ♭7");
+  await editor.getByRole("button", { name:"Chord picker" }).click();
+  await press("Chord builder");
+  await expect(add).toBeDisabled();
+  await engine.continue();
+  await add.click();
+  const chord = JSON.parse(await download(page, "Save JSON")).sketches[0].slots[0];
+  expect(chord.pitches.map(p => p % 12)).toContain(7); // G is the new seventh of Am7.
+});
+
+test("performance rolls preview without editing; only Apply assigns the selected lane", async ({ page }) => {
+  await page.goto("composer/");
+  await addChord(page);
+  const original = await download(page, "Save JSON");
+  const open = () => page.locator('[data-act="performance"][data-lane="1"]').click();
+  const dialog = page.getByRole("dialog", {name:"Performances"});
+  await open();
+  expect(await dialog.locator(".styles button").count()).toBeGreaterThanOrEqual(36);
+  await expect(dialog.locator(".thumbnail svg").first()).toBeVisible();
+  const shape = dialog.locator("#current-roll path").last();
+  const block = await shape.getAttribute("d");
+  await dialog.getByRole("searchbox").fill("prism");
+  await dialog.getByRole("button", {name:/Prism/}).click();
+  await expect(shape).not.toHaveAttribute("d", block);
+  await expect(dialog.locator(".roll i")).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect(await download(page, "Save JSON")).toEqual(original);
+  await open();
+  await dialog.getByRole("button", {name:"Arpeggios", exact:true}).click();
+  await dialog.getByRole("button", {name:/Prism/}).click();
+  await dialog.getByRole("button", {name:"Apply to Sketch 2"}).click();
+  await page.reload();
+  const book = JSON.parse(await download(page, "Save JSON"));
+  expect(book.sketches[0]).toEqual(JSON.parse(original).sketches[0]);
+  expect(book.sketches[1]).toMatchObject({ performance:"arp-prism", slots:[] });
+});
+
+test("a local bank stays in the browser; the chosen MIDI travels with the song", async ({ page }, info) => {
+  await page.goto("composer/");
+  await addChord(page);
+  const midi = await download(page, "Save MIDI…");
+  const folder = info.outputPath("Local Bank");
+  await mkdir(`${folder}/motions`, { recursive:true });
+  await writeFile(`${folder}/motions/example.mid`, midi);
+  await writeFile(`${folder}/index.json`, JSON.stringify({ version:1, motions:[
+    { name:"Test riff", family:"Performances", group:"Slow", midi:"motions/example.mid" },
+  ] }));
+  const open = () => page.getByRole("button", {name:/^Perform /}).click();
+  const dialog = page.getByRole("dialog", {name:"Performances"});
+  await open();
+  await dialog.locator("[webkitdirectory]").setInputFiles(folder);
+  await dialog.getByRole("button", {name:/Test riff/}).click();
+  await dialog.getByRole("button", {name:"Apply to Sketch 1"}).click();
+  await page.reload();
+  const book = JSON.parse(await download(page, "Save JSON"));
+  expect(book.sketches[0]).toMatchObject({ performance:"import", midiName:"Test riff", midi:[...midi] });
+  await open();
+  await expect(dialog.getByRole("button", {name:"Local", exact:true})).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("combobox", {name:"Subgroup"})).toBeVisible();
+  await expect(dialog.getByRole("button", {name:/Test riff/})).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the picker groups chords by the active scale before paging, including search", async ({ page }) => {

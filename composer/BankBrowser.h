@@ -1,6 +1,8 @@
 #pragma once
 #include "MotionColumn.h"
 #include "MotionFilter.h"
+#include "MotionRoll.h"
+#include "Sketch.h"
 
 namespace crest {
 class BankBrowser final : public juce::Component, private juce::ListBoxModel {
@@ -8,21 +10,17 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
     explicit BankBrowser(const LocalBank &);
     ~BankBrowser() override;
     std::function<void()> onClose;
-    std::function<void()> onBlockChords;
     std::function<void(const BankMotion &, bool previewOnly)> onMotion;
-    std::function<void(const BankSet &, bool previewOnly)> onProgression;
-    void showMotions(const juce::String &destination = {}, const juce::String &currentMotion = {});
-    void showProgressions();
+    std::function<void(const std::string &, bool previewOnly)> onPreset;
+    void showMotions(const Sketch &playable, int meter);
     void resized() override;
     void paint(juce::Graphics &) override;
     bool keyPressed(const juce::KeyPress &) override;
 
   private:
     class Row;
-    void searchChanged();
     void rebuildBranches();
     void rebuildGroups();
-    void rebuildPatterns();
     void rebuildItems();
     void updateHeadings();
     juce::String emptyMessage() const;
@@ -37,9 +35,11 @@ class BankBrowser final : public juce::Component, private juce::ListBoxModel {
 
     const LocalBank &bank;
     motion::Catalogue catalogue;
-    bool progressions = false;
+    bool builtIn() const { return filter.category == "Built-in"; }
+    std::vector<composer::PerformanceInfo> presets;
+    std::vector<motion::Roll> rolls;
     motion::Filter filter;
-    juce::String pattern, targetName;
+    juce::String targetName;
     std::vector<int> matches;
     motion::Column categories{"bank.categories"}, branches{"bank.families"}, groups{"bank.groups"};
     juce::ListBox results;

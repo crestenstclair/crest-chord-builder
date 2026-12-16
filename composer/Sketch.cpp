@@ -126,8 +126,9 @@ const std::array<ModeInfo, 8> &modes() {
     return items;
 }
 String performanceName(const Sketch &sketch) {
-    if (!sketch.perform)
-        return "Block chords";
+    return sketch.perform ? assignedPerformanceName(sketch) : "Block chords";
+}
+String assignedPerformanceName(const Sketch &sketch) {
     if (sketch.performance == "import")
         return sketch.templateName.isEmpty() ? String("Imported MIDI") : sketch.templateName;
     for (const auto &p : composer::performanceCatalog())

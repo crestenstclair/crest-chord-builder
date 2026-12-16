@@ -50,7 +50,6 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void transportControls();
     void refresh();
     void refreshSlots();
-    void refreshBank();
     void sync();
     enum class Change { composition, appearance };
     bool save(Change = Change::composition, bool undoable = true);
@@ -62,7 +61,6 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void selectDegree(int);
     void choose(const harmony::Chord &);
     void keep(bool rest, std::optional<guitar::Grip> grip = {});
-    void loadProgression();
     void moveSlot(int);
     void duplicateSketch();
     void preview(const harmony::Chord &, int lane = -1, int column = -1);
@@ -81,10 +79,12 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     void exportGuitar();
     void saveGuitarGrip(guitar::Grip);
     void exportGuitarSheet(int firstFret, guitar::LabelMode);
-    void browseBank(bool progressions = false);
+    void browseBank(int lane);
     void loadBank();
     void closeBank();
-    void applyMotion(const juce::File &, const juce::String &, bool preview);
+    void applyMotion(int lane, const juce::File &, const juce::String &, bool preview);
+    void usePerformance(int lane, Sketch, bool preview);
+    Sketch performancePreview(int lane, const Sketch &) const;
     void pageControls();
     void workspaceControls();
     void refreshTheme();
@@ -124,7 +124,7 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     SongDialog song;
     ViewIndex viewIndex;
     juce::TextButton views{"Views"}, themes{"Themes"}, light{"Light"}, newSong{"New song"},
-        randomTitle{"Title"}, randomBanner{"Banner"}, gallery{"Gallery"}, openBuilder{"Chord builder"};
+        randomTitle{"Title"}, randomBanner{"Banner"}, gallery{"Gallery"};
     juce::Label position;
     juce::Rectangle<int> session, artwork, footer;
     juce::TooltipWindow tips{this, 500};
@@ -133,7 +133,7 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     Palette palette;
     ChordWorkshop builder;
     juce::TextButton pickerTab{"Chord picker"}, builderTab{"Chord builder"};
-    bool building = false;
+    bool building = false, builderReady = false;
     SketchGrid grid;
     InstrumentStrip keyboard;
     std::array<PageTab, 3> nav{{{Page::sketch, "Sketch"}, {Page::guitarChords, "Guitar Chords"}, {Page::playGuitar, "Play Guitar"}}};
@@ -144,15 +144,15 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     std::array<StudioPad, 7> degrees;
     std::array<StudioPad, slotLimit> slots;
     juce::ComboBox destination, stack, scaleOct, speed, swing;
-    juce::TextButton pickerClose{"Back"}, menu{"More..."}, common{"Progression bank"}, bind{"Bind"},
+    juce::TextButton pickerClose{"Back"}, menu{"More..."}, bind{"Bind"},
         keysView{"Keys"}, guitarView{"Guitar"};
-    juce::ToggleButton perform{"Perform"}, keyLock{"Keys lock"}, voiceGroup{"Voice grouping"};
+    juce::ToggleButton perform{"Enable performance"}, keyLock{"Keys lock"}, voiceGroup{"Voice grouping"};
     bool picker = false;
-    juce::ComboBox root, mode, progression, motion, meter, length;
+    juce::ComboBox root, mode, meter, length;
     juce::Label title, summary, status, detail, nowPlaying;
     juce::Slider bpm;
     juce::ToggleButton host{"Host BPM"};
-    juce::TextButton play{"Play sketch"}, stop{"Stop"}, load{"Load"}, clone{"Copy to empty"}, undo{"Undo edit"},
+    juce::TextButton play{"Play sketch"}, stop{"Stop"}, clone{"Copy to empty"}, undo{"Undo edit"},
         add{"Keep chord"}, rest{"Rest"}, remove{"Remove"}, earlier{"<"}, later{">"},
         openGuitar{"Import guitar project (all rows)..."}, writeGuitar{"Save guitar parts..."}, openMotion{"Import motion..."},
         writeMidi{"Save MIDI..."};
@@ -160,7 +160,7 @@ class Editor final : public juce::AudioProcessorEditor, public juce::DragAndDrop
     TimelineSend timeline;
     juce::TextButton sendClips{"Send Sketch Clips"};
     juce::TextButton octaveDown{"Oct -"}, octaveUp{"Oct +"}, semiDown{"Semi -"}, semiUp{"Semi +"};
-    juce::TextButton bankButton{"Performances"};
+    juce::TextButton bankButton{"Perform"};
     std::optional<LocalBank> localBank;
     juce::TextButton shade;
     std::unique_ptr<BankBrowser> browser;

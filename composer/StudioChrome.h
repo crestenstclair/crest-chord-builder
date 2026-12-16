@@ -59,8 +59,9 @@ class StudioLook final : public juce::LookAndFeel_V4, public studio::Theme {
         g.setFont(studio::sans(15));
         g.setColour(b.getToggleState() ? accent : text);
         auto label = b.getButtonText();
-        if (label == "Keys lock" || label == "Voice grouping") {
-            const int glyph = label == "Voice grouping" ? 0xe01d : b.getToggleState() ? 0xe897 : 0xe898;
+        if (label == "Keys lock" || label == "Voice grouping" || label == "Enable performance") {
+            const int glyph = label == "Enable performance" ? 0xe8ac :
+                              label == "Voice grouping" ? 0xe01d : b.getToggleState() ? 0xe897 : 0xe898;
             g.setFont(studio::icons(19));
             g.drawText(juce::String::charToString(glyph), b.getLocalBounds(), juce::Justification::centred);
             return;

@@ -36,12 +36,12 @@ export function header({ book, page, history, picker }) {
   <section class="session ${compact ? "compact" : ""}">
     <div class="identity">
       ${compact ? `<small>${esc(book.title)} &nbsp; / &nbsp; ${esc(lane.name)}</small>` : ""}
-      ${btn("more", esc(heading), `class="song-title ${heading.length > 12 ? "long" : ""}" title="${esc(book.title)} · Sketchbook & files"`)}
+      ${picker ? `<h1 class="song-title">${heading}</h1>` :
+        btn("more", esc(heading), `class="song-title ${heading.length > 12 ? "long" : ""}" title="${esc(book.title)} · Sketchbook & files"`)}
       ${compact ? "" : `<div class="row">${btn("random-title", icon("shuffle")+"Title")}${btn("random-banner",icon("shuffle")+"Banner")}${btn("gallery","Gallery")}</div>`}
     </div>
     ${btn("gallery", panorama(view), 'class="artwork" aria-label="Title and banner"')}
     <div class="row transport">
-      ${compact ? "" : `<div class="position"><small>Position</small><output id="clock">001:01:00</output></div>`}
       <label>Tempo<input aria-label="BPM" type="number" data-field="bpm" value="${book.bpm}" min="20" max="400"></label>
       <label>Meter${select("meter", "Meter", meters, book.meter)}</label>
       ${btn("stop", icon("stop"), 'aria-label="Stop" title="Stop"')}
@@ -88,7 +88,7 @@ function sketchRow(lane, i, state) {
     <div class="lane-head">
       ${btn("lane", `<small>${two(i+1)}</small>${esc(lane.name)}`, `class="lane-title" data-lane="${i}"`)}
       <div>${btn("shift", "−", `data-lane="${i}" data-shift="-12" aria-label="Octave down"`)}${btn("shift", "+", `data-lane="${i}" data-shift="12" aria-label="Octave up"`)}</div>
-      ${btn("performance", esc(styleName(lane, state.catalog)), `class="style-name" data-lane="${i}"`)}
+      ${btn("performance", `${icon("graphic_eq")}${esc(styleName(lane, state.catalog))}`, `class="style-name" data-lane="${i}" aria-haspopup="dialog" title="Choose a performance for ${esc(lane.name)}"`)}
       ${btn("play", icon("play_arrow"), `aria-label="Play ${esc(lane.name)}" data-lane="${i}" ${lane.slots.length ? "" : "disabled"}`)}
     </div>
     ${cells(lane, i, active, state.index)}
@@ -99,22 +99,22 @@ function sketchRow(lane, i, state) {
   </div>`;
 }
 
-export function styleName(lane, catalog) {
+function styleName(lane, catalog) {
   if (!lane.perform) return "Block chords";
+  return assignedStyle(lane, catalog);
+}
+
+function assignedStyle(lane, catalog) {
   if (lane.performance === "import") return lane.midiName;
   return catalog.styles.find(s => s.id === lane.performance).name;
 }
 
 export function sketchPage(state) {
-  const { catalog, book, progression } = state;
+  const { book } = state;
   const lane = book.sketches[book.active];
   const columns = Array.from({length:slotCount}, (_, i) => `<small>${two(i+1)}<span>${"▪ ".repeat(book.meter)}</span></small>`).join("");
   return `<div class="row page-title sketch-title"><h1>Sketch</h1><small>07 lanes</small>
-    <div class="row end">
-      ${btn("open-builder", "Chord builder")}${btn("performance", "Performances")}
-      ${btn("copy", "Copy to empty")}
-      ${select("progression", "Progression", numbered(catalog.progressions.map(p => p.name)), progression)}
-      ${btn("load", "Load")}${btn("bank", icon("library_music")+"Progression bank")}</div></div>
+    ${btn("copy", icon("content_copy")+"Copy to empty", 'class="end"')}</div>
     <section class="rows" aria-label="Sketch lanes"><div class="ruler"><small>Lane</small>${columns}<small>MIDI</small></div>
       ${book.sketches.slice(0, 7).map((row, i) => sketchRow(row, i, state)).join("")}</section>
     ${lane.card ? pinnedCard(lane.card, state.cards) : ""}`;
@@ -128,27 +128,32 @@ function pinnedCard(id, cards) {
 
 export function destination(state) {
   const { book, index, catalog } = state, lane = book.sketches[book.active], item = lane.slots[index];
-  const styles = catalog.styles.map(s => [s.id, s.name]);
-  if (lane.midi) styles.push(["import", lane.midiName]);
+  const style = assignedStyle(lane, catalog);
   const showSlots = book.active === 7 || state.picker || state.page === "guitar";
   return `<section class="band destination">
     ${showSlots ? `<div class="destination-slots"><small>${esc(lane.name)} &nbsp;/&nbsp; 08 slots</small>${cells(lane, book.active, true, index)}</div>` : ""}
-    <div class="row settings">
-    <div class="focus-slot">${laneSelect(book)}<strong>${esc(item?.name ?? "Empty")}</strong></div>
-    <span class="slot-notes">${item?.pitches.map(n => pitchName(n)).join(" ") ?? ""}</span>
-    ${book.active === 7 ? btn("bind", "Bind", `aria-pressed="${state.bind === book.active}"`) : ""}
-    ${select("length", "Slot length", Array.from({length:16}, (_, i) => [i+1, `${(i+1)/4} bar${i === 3 ? "" : "s"}`]), item?.quarterBars ?? state.length)}
-    ${btn("move-left", "‹", `aria-label="Move earlier" ${!item || !index ? "disabled" : ""}`)}
-    ${btn("move-right", "›", `aria-label="Move later" ${!item || index >= lane.slots.length - 1 ? "disabled" : ""}`)}
-    ${btn("rest", "Rest")}${btn("remove", icon("delete_outline"), `aria-label="Remove" title="Remove" ${item ? "" : "disabled"}`)}
-    ${btn("keys", icon("piano")+"Keys", `aria-pressed="${!state.neck}"`)}${btn("neck", "Guitar", `aria-pressed="${state.neck}"`)}
-    ${btn("perform", `Perform${lane.perform ? " ✓" : ""}`, `aria-pressed="${lane.perform}"`)}
-    ${select("performance", "Performance", styles, lane.performance)}
-    ${select("speed", "Speed", [[0.5,"× ½"],[1,"× 1"],[2,"× 2"]], lane.speed)}
-    ${select("swing", "Swing", [[50,"Straight"],[55,"55%"],[60,"60%"],[67,"67%"],[75,"75%"]], lane.swing)}
-    ${btn("lock", icon(state.lock ? "lock" : "lock_open"), `aria-label="Keys lock" aria-pressed="${state.lock}" title="Limit clicked instrument notes to this scale"`)}
-    ${btn("groupVoices", icon("graphic_eq"), `aria-label="Voice grouping" title="Voice grouping" aria-pressed="${lane.groupVoices}"`)}
-    ${btn("midi", icon("file_download")+"Save MIDI…", `class="end" ${lane.slots.some(s => s.pitches.length) ? "" : "disabled"}`)}</div>
+    <div class="settings">
+      <div class="row slot-controls">
+        <div class="focus-slot">${laneSelect(book)}<strong title="${item?.pitches.map(n => pitchName(n)).join(" ") ?? ""}">${esc(item?.name ?? "Empty")}</strong></div>
+        ${book.active === 7 ? btn("bind", "Bind", `aria-pressed="${state.bind === book.active}"`) : ""}
+        ${select("length", "Slot length", Array.from({length:16}, (_, i) => [i+1, `${(i+1)/4} bar${i === 3 ? "" : "s"}`]), item?.quarterBars ?? state.length)}
+        ${btn("move-left", icon("chevron_left"), `aria-label="Move earlier" ${!item || !index ? "disabled" : ""}`)}
+        ${btn("move-right", icon("chevron_right"), `aria-label="Move later" ${!item || index >= lane.slots.length - 1 ? "disabled" : ""}`)}
+        ${btn("rest", "Rest")}${btn("remove", icon("delete_outline"), `aria-label="Remove" title="Remove" ${item ? "" : "disabled"}`)}
+      </div>
+      <div class="row performance-controls">
+        ${btn("performance", `${icon("graphic_eq")}Perform<span>${esc(style)}</span>`, `aria-haspopup="dialog" title="Choose performance: ${esc(style)}"`)}
+        ${btn("perform", icon("power_settings_new"), `aria-pressed="${lane.perform}" aria-label="Enable performance" title="Toggle performance"`)}
+        ${select("speed", "Speed", [[0.5,"× ½"],[1,"× 1"],[2,"× 2"]], lane.speed)}
+        ${select("swing", "Swing", [[50,"Straight"],[55,"55%"],[60,"60%"],[67,"67%"],[75,"75%"]], lane.swing)}
+      </div>
+      <div class="row instrument-controls">
+        ${btn("keys", icon("piano")+"Keys", `aria-pressed="${!state.neck}"`)}${btn("neck", "Guitar", `aria-pressed="${state.neck}"`)}
+        ${btn("lock", icon(state.lock ? "lock" : "lock_open"), `aria-label="Keys lock" aria-pressed="${state.lock}" title="Limit clicked instrument notes to this scale"`)}
+        ${btn("groupVoices", icon("account_tree"), `aria-label="Voice grouping" title="Voice grouping" aria-pressed="${lane.groupVoices}"`)}
+      </div>
+      ${btn("midi", icon("file_download")+"Save MIDI…", lane.slots.some(s => s.pitches.length) ? "" : "disabled")}
+    </div>
   </section>`;
 }
 

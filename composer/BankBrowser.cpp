@@ -1,5 +1,4 @@
 #include "BankBrowser.h"
-#include "MotionRoll.h"
 
 using namespace juce;
 namespace crest {
@@ -22,20 +21,6 @@ class Heart final : public Button {
         else g.strokePath(p, PathStrokeType(over ? 1.7f : 1.15f));
     }
 };
-String chordNames(const BankSet &set) {
-    StringArray names;
-    for (auto &chord : set.reference) names.add(String(chord.name));
-    return names.joinIntoString("   /   ");
-}
-String referencePitches(const BankSet &set) {
-    StringArray slots;
-    for (const auto &chord : set.reference) {
-        StringArray pitches;
-        for (auto pitch : chord.pitches) pitches.add(String(pitch));
-        slots.add(pitches.joinIntoString(" "));
-    }
-    return slots.joinIntoString("   /   ");
-}
 void styleLabel(Label &label, float height, bool bold = false) {
     label.setFont(studio::sans(height, bold));
     label.setInterceptsMouseClicks(false, false);
@@ -58,13 +43,11 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
         name = browser.getNameForRow(row);
         setName(name);
         auto index = browser.matches[size_t(row)];
-        if (browser.progressions) {
-            const auto &set = browser.bank.progressions[size_t(index)];
-            name = set.name.upToFirstOccurrenceOf(" (", false, false);
-            detail = chordNames(set);
+        if (browser.builtIn()) {
+            detail = browser.presets[size_t(index)].family;
             source = File{};
-            roll = motion::Roll::voicings(set.reference);
-            setTooltip(set.name + "\n" + referencePitches(set));
+            roll = browser.rolls[size_t(index)];
+            setTooltip(detail + " / " + name);
         } else {
             const auto &m = browser.bank.motions[size_t(index)];
             if (source != m.midi) {
@@ -78,7 +61,7 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
             heart.setName("Favourite " + m.name);
             heart.setTooltip(heart.getToggleState() ? "Remove from Favourites" : "Add to Favourites");
         }
-        heart.setVisible(!browser.progressions);
+        heart.setVisible(!browser.builtIn());
         resized();
         repaint();
     }
@@ -88,21 +71,8 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
         g.setColour(selected ? ui.tint : ui.cell);
         g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(0,1),4);
         auto box = getLocalBounds().reduced(9, 2);
-        if (browser.progressions) {
-            auto title = box.removeFromLeft(jmin(150, box.getWidth() / 3));
-            g.setFont(studio::sans(15, true));
-            g.setColour(ui.text);
-            g.drawText(name, title, Justification::centredLeft);
-            auto diagram = box.removeFromLeft(jmin(120, box.getWidth() / 4)).reduced(2, 1);
-            roll.draw(g, diagram.toFloat(), selected ? ui.accent : ui.dim);
-            box.removeFromLeft(12);
-            g.setColour(ui.dim);
-            g.setFont(studio::mono(13));
-            g.drawFittedText(detail, box, Justification::centredLeft, 1);
-            return;
-        }
         box.removeFromRight(26);
-        auto thumbnail = box.removeFromLeft(jmin(104, box.getWidth() / 4)).reduced(1, 3);
+        auto thumbnail = box.removeFromLeft(jmin(192, box.getWidth() / 4)).reduced(1, 3);
         g.setColour(ui.bg);g.fillRect(thumbnail);
         if (roll.available())
             roll.draw(g, thumbnail.reduced(6).toFloat(), ui.accent);
@@ -129,7 +99,7 @@ class BankBrowser::Row final : public Component, public SettableTooltipClient {
         browser.results.grabKeyboardFocus();
     }
     void mouseDrag(const MouseEvent &e) override {
-        if (dragging || browser.progressions || e.getDistanceFromDragStart() < 6) return;
+        if (dragging || browser.builtIn() || e.getDistanceFromDragStart() < 6) return;
         dragging = true;
         if (!source.existsAsFile()) {
             browser.hint.setText("Source MIDI file is missing from the bank.", dontSendNotification);
@@ -168,7 +138,7 @@ BankBrowser::BankBrowser(const LocalBank &source) : bank(source), catalogue(sour
     query.setComponentID("bank.search");
     query.setName("Search library");
     query.setFont(studio::mono(15));
-    query.onTextChange = [this] { searchChanged(); };
+    query.onTextChange = [this] { rebuildItems(); };
     query.onEscapeKey = [this] { if (query.isEmpty()) { if (onClose) onClose(); } else query.clear(); };
     motion::styleList(results, "bank.items");
     results.setRowHeight(43);
@@ -178,7 +148,7 @@ BankBrowser::BankBrowser(const LocalBank &source) : bank(source), catalogue(sour
     apply.onClick = [this] { use(results.getSelectedRow(), false); };
     addChildComponent(block);
     addChildComponent(favourite); favourite.onClick=[this]{toggleHeart(results.getSelectedRow());};
-    block.onClick = [this] { if (onBlockChords) onBlockChords(); };
+    block.onClick = [this] { if (onPreset) onPreset("block", false); };
     preview.onClick = [this] { use(results.getSelectedRow(), true); };
     categories.onSelect = [this](String value) {
         filter = {value, value == "Articulations" ? "Passages" : String{}, {}};
@@ -191,75 +161,88 @@ BankBrowser::BankBrowser(const LocalBank &source) : bank(source), catalogue(sour
         rebuildGroups();
     };
     groups.onSelect = [this](String value) {
-        if (progressions) pattern = value; else filter.group = value;
+        filter.group = value;
         rebuildItems();
     };
     setOpaque(true);
     setWantsKeyboardFocus(true);
-    showMotions();
 }
 BankBrowser::~BankBrowser() { results.setModel(nullptr); }
-void BankBrowser::showMotions(const String &destination, const String &currentMotion) {
-    progressions = false;
-    targetName = destination;
+void BankBrowser::showMotions(const Sketch &playable, int meter) {
+    targetName = playable.name;
+    presets = composer::performanceCatalog();
+    if (!playable.templateMidi.empty())
+        presets.push_back({"import", "Imported", playable.templateName.toStdString()});
+    rolls.clear();
+    auto previewLane = playable;
+    previewLane.perform = true;
+    for (const auto &preset : presets) {
+        previewLane.performance = preset.id;
+        try {
+            rolls.push_back(motion::Roll::performed(render(previewLane, 120, meter)));
+        } catch (const std::exception &) {
+            rolls.emplace_back();
+        }
+    }
     apply.setButtonText(targetName.isEmpty() ? "Use in sketch" : "Apply to " + targetName);
     apply.setTooltip(apply.getButtonText());
-    block.setVisible(true);
-    favourite.setVisible(true);
     filter = {};
     query.setText({}, false);
     query.setTextToShowWhenEmpty("Search this collection...", studio::theme(*this).dim);
     catalogue.reloadFavourites();
-    categories.setChoices(motion::categories, filter.category);
-    groups.setComponentID("bank.groups");
-    groups.setName("bank.groups");
+    StringArray collections{"Built-in"};
+    if (!bank.motions.empty()) collections.addArray(motion::categories);
+    // A user MIDI file may have the same name as a local or built-in preset.
+    auto current = bank.motions.end();
+    if (playable.performance == "import") {
+        current = std::find_if(bank.motions.begin(), bank.motions.end(), [&](const auto &m) {
+            if (m.name != playable.templateName || m.midi.getSize() != int64(playable.templateMidi.size())) return false;
+            MemoryBlock data;
+            return m.midi.loadFileAsData(data) && data.matches(playable.templateMidi.data(), playable.templateMidi.size());
+        });
+    }
+    if (current != bank.motions.end()) {
+        filter.category = "All";
+        filter.branch = current->family;
+    } else if (playable.performance != "block" || bank.motions.empty()) {
+        filter.category = "Built-in";
+        filter.branch = "All families";
+    }
+    categories.setChoices(collections, filter.category);
     rebuildBranches();
-    for (int row = 0; row < getNumRows(); ++row)
-        if (getNameForRow(row) == currentMotion) { results.selectRow(row); break; }
+    for (int row = 0; row < getNumRows(); ++row) {
+        const auto i = size_t(matches[size_t(row)]);
+        const bool assigned = builtIn() ? presets[i].id == playable.performance
+                                        : current != bank.motions.end() && &bank.motions[i] == &*current;
+        if (assigned) { results.selectRow(row); break; }
+    }
     resized();
-}
-void BankBrowser::showProgressions() {
-    progressions = true;
-    apply.setButtonText("Use in sketch");
-    apply.setTooltip({});
-    block.setVisible(false);
-    favourite.setVisible(false);
-    query.setText({}, false);
-    query.setTextToShowWhenEmpty("Search patterns or variants...", studio::theme(*this).dim);
-    pattern = "i-VI-III-VII";
-    groups.setComponentID("bank.patterns");
-    groups.setName("bank.patterns");
-    rebuildPatterns();
-    resized();
-}
-void BankBrowser::searchChanged() {
-    if (progressions) { rebuildPatterns(); return; }
-    rebuildItems();
 }
 void BankBrowser::rebuildBranches() {
+    favourite.setVisible(!builtIn());
+    block.setVisible(true);
+    if (builtIn()) {
+        StringArray families{"All families"};
+        for (const auto &style : presets) families.addIfNotAlreadyThere(style.family);
+        filter.branch = branches.setChoices(families, filter.branch);
+        rebuildGroups();
+        return;
+    }
     filter.branch = branches.setChoices(filter.branches(bank, catalogue), filter.branch);
     rebuildGroups();
 }
 void BankBrowser::rebuildGroups() {
-    filter.group = groups.setChoices(filter.groups(bank, catalogue), filter.group);
-    rebuildItems();
-}
-void BankBrowser::rebuildPatterns() {
-    StringArray names;
-    const auto term = query.getText().trim();
-    for (auto &p : bank.progressions)
-        if ((p.name + " " + p.group).containsIgnoreCase(term) || term.isEmpty()) names.addIfNotAlreadyThere(p.group);
-    names.sortNatural();
-    pattern = groups.setChoices(names, pattern);
+    if (!builtIn()) filter.group = groups.setChoices(filter.groups(bank, catalogue), filter.group);
     rebuildItems();
 }
 void BankBrowser::rebuildItems() {
     matches.clear();
     const auto term = query.getText().trim();
-    if (progressions) {
-        for (size_t i = 0; i < bank.progressions.size(); ++i) {
-            const auto &p = bank.progressions[i];
-            if (p.group == pattern && (term.isEmpty() || (p.name + " " + p.group).containsIgnoreCase(term)))
+    if (builtIn()) {
+        for (size_t i = 0; i < presets.size(); ++i) {
+            const auto &p = presets[i];
+            if ((filter.branch == "All families" || filter.branch == String(p.family)) &&
+                (term.isEmpty() || String(p.name + " " + p.family).containsIgnoreCase(term)))
                 matches.push_back(int(i));
         }
     } else {
@@ -275,7 +258,7 @@ void BankBrowser::rebuildItems() {
     results.deselectAllRows();
     if (!matches.empty()) results.selectRow(0);
     results.repaint();
-    count.setText(String(int(matches.size())) + (progressions ? " variant" : filter.branch=="Performances" ? " performance" : " motion")
+    count.setText(String(int(matches.size())) + (builtIn() || filter.branch=="Performances" ? " performance" : " motion")
                   + (matches.size() == 1 ? "" : "s"), dontSendNotification);
     empty.setText(matches.empty() ? emptyMessage() : String{}, dontSendNotification);
     empty.setVisible(matches.empty());
@@ -286,26 +269,26 @@ void BankBrowser::rebuildItems() {
     resized();repaint();
 }
 String BankBrowser::emptyMessage() const {
-    if (!progressions && filter.byTag() && !catalogue.hasTagIndex())
+    if (filter.byTag() && !catalogue.hasTagIndex())
         return "No local tag index\nRun composer/tools/index_motion_tags.py, then reopen the editor.";
-    if (!progressions && filter.category == "Articulations" && filter.branch != "Passages")
+    if (filter.category == "Articulations" && filter.branch != "Passages")
         return filter.branch + " is a Scaler playback articulation.\nNo source MIDI template in this bank.";
-    if (!progressions && filter.category == "Favourites" && query.isEmpty())
+    if (filter.category == "Favourites" && query.isEmpty())
         return "No favourites here yet.\nClick a heart beside a motion to keep it.";
     return "No matches. Try a different name or category.";
 }
 void BankBrowser::updateHeadings() {
-    heading.setText(progressions ? "Progression bank" : filter.branch=="Performances" ? "Performances" : "Motions", dontSendNotification);
+    heading.setText(builtIn() || filter.branch=="Performances" ? "Performances" : "Motions", dontSendNotification);
     headers[0].setText("BROWSE", dontSendNotification);
     headers[1].setText(filter.byTag() ? filter.category.toUpperCase() : "FAMILY", dontSendNotification);
-    headers[2].setText(progressions ? "PATTERN" : (filter.byTag() ? "FAMILY" : "SUBGROUP"), dontSendNotification);
-    headers[3].setText(progressions ? "VARIANT   /   REFERENCE CHORDS" : "SOURCE MIDI   /   MOTION", dontSendNotification);
-    hint.setText(progressions ? "Click a variant to audition its voicing" : "Click to audition  |  Drag any row for source MIDI", dontSendNotification);
+    headers[2].setText(filter.byTag() ? "FAMILY" : "SUBGROUP", dontSendNotification);
+    headers[3].setText(builtIn() ? "PREVIEW   /   PERFORMANCE" : "SOURCE MIDI   /   MOTION", dontSendNotification);
+    hint.setText(builtIn() ? "Click to audition  |  Double-click to apply" : "Click to audition  |  Drag any row for source MIDI", dontSendNotification);
 }
 String BankBrowser::getNameForRow(int row) {
     if (!isPositiveAndBelow(row, getNumRows())) return {};
     auto i = size_t(matches[size_t(row)]);
-    return progressions ? bank.progressions[i].name : bank.motions[i].name;
+    return builtIn() ? String(presets[i].name) : bank.motions[i].name;
 }
 Component *BankBrowser::refreshComponentForRow(int row, bool active, Component *old) {
     std::unique_ptr<Row> cell(static_cast<Row *>(old));
@@ -315,7 +298,7 @@ Component *BankBrowser::refreshComponentForRow(int row, bool active, Component *
     return cell.release();
 }
 void BankBrowser::toggleHeart(int row) {
-    if (progressions || !isPositiveAndBelow(row, getNumRows())) return;
+    if (builtIn() || !isPositiveAndBelow(row, getNumRows())) return;
     if (!catalogue.toggleFavourite(bank.motions[size_t(matches[size_t(row)])])) {
         hint.setText("Could not save favourites to the local bank.", dontSendNotification);
         return;
@@ -326,7 +309,7 @@ void BankBrowser::toggleHeart(int row) {
 void BankBrowser::use(int row, bool demo) {
     if (!isPositiveAndBelow(row, getNumRows())) return;
     auto i = size_t(matches[size_t(row)]);
-    if (progressions) { if (onProgression) onProgression(bank.progressions[i], demo); }
+    if (builtIn()) { if (onPreset) onPreset(presets[i].id, demo); }
     else if (onMotion) onMotion(bank.motions[i], demo);
 }
 bool BankBrowser::keyPressed(const KeyPress &k) {
@@ -337,16 +320,15 @@ bool BankBrowser::keyPressed(const KeyPress &k) {
 void BankBrowser::resized() {
     auto area = getLocalBounds();auto top=area.removeFromTop(59);
     close.setBounds(top.removeFromRight(61).withSizeKeepingCentre(61,34));
-    heading.setBounds(top.removeFromLeft(progressions ? 285 : 248).withTrimmedTop(16));count.setBounds(top);
+    heading.setBounds(top.removeFromLeft(248).withTrimmedTop(16));count.setBounds(top.withTrimmedTop(16));
     area.removeFromTop(12);auto search=area.removeFromTop(34);query.setBounds(search.removeFromLeft(340));
     hint.setBounds(search);hint.setJustificationType(Justification::centredRight);
     area.removeFromTop(12);auto foot=area.removeFromBottom(34);area.removeFromBottom(12);
-    if(!progressions) block.setBounds(foot.removeFromRight(110).reduced(2,0));
+    block.setBounds(foot.removeFromRight(120).reduced(2,0));
     apply.setBounds(foot.removeFromRight(165).reduced(2,0));preview.setBounds(foot.removeFromRight(90).reduced(2,0));
-    if(!progressions) favourite.setBounds(foot.removeFromRight(110).reduced(2,0));
+    if(!builtIn()) favourite.setBounds(foot.removeFromRight(110).reduced(2,0));
     const int w = area.getWidth();
-    int widths[]{progressions ? 0 : w * 14 / 100, progressions ? 0 : w * 15 / 100,
-                 progressions ? w * 29 / 100 : w * 18 / 100, w};
+    int widths[]{w * 14 / 100, w * 16 / 100, builtIn() ? 0 : w * 18 / 100, w};
     Component *columns[]{&categories, &branches, &groups, &results};
     for (int i = 0; i < 4; ++i) {
         bool visible = widths[i] != 0;
@@ -368,7 +350,7 @@ void BankBrowser::resized() {
 void BankBrowser::paint(Graphics &g) {
     const auto &ui = studio::theme(*this);
     g.fillAll(ui.bg);
-    ui.caption(g,progressions?String("SKETCH   /   PROGRESSION BANK"):"PERFORMANCE BROWSER   /   TARGET: "+targetName.toUpperCase(),getLocalBounds().removeFromTop(16),ui.accent);
+    ui.caption(g,"PERFORMANCE BROWSER   /   TARGET: "+targetName.toUpperCase(),getLocalBounds().removeFromTop(16),ui.accent);
     for(auto well:wells) if(!well.isEmpty()) ui.surface(g,well);
     auto foot=getLocalBounds().removeFromBottom(34);ui.caption(g,"SELECTION",foot.removeFromLeft(89));
     g.setFont(studio::sans(24,true));g.setColour(ui.accent);g.drawText(getNameForRow(results.getSelectedRow()),foot.withWidth(foot.getWidth()/2),Justification::centredLeft);

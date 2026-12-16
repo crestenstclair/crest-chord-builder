@@ -13,13 +13,15 @@ import { appearance, cycleScene, paintTheme, randomTitle } from "./appearance.js
 import { songDialog } from "./song.js";
 import { invert, pageSize, pickerPage, pickerResults, selected, startPicker, transpose, withBass } from "./picker.js";
 import { assigned, gallery, guitarPage, hearGrip, neck, saveGrip, workshop } from "./guitar.js";
-import { allViews, bank, exportMenu, forest, laneTools, more, performances, progression } from "./tools.js";
+import { allViews, exportMenu, forest, laneTools, more } from "./tools.js";
+import { openPerformances } from "./performances.js";
+import { readMidi } from "./performance-bank.js";
 
 const $ = selector => document.querySelector(selector);
 const studio = $("#studio"), tools = $("#tools"), cardsPanel = $("#cards-panel");
 const state = {
   book: newBook(), history: [], cards: [], page: "sketch", index: 0, length: 4,
-  bind: -1, neck: false, lock: false, recipe: 0, degree: 0, progression: 1, picker: null,
+  bind: -1, neck: false, lock: false, recipe: 0, degree: 0, picker: null,
   labels: "intervals", upper: false, pins: null, match: null, exploreRoot: null,
 };
 const lane = () => state.book.sketches[state.book.active];
@@ -63,7 +65,7 @@ function remember(book, bind) {
   state.history.push({ book, bind });
 }
 
-function edit(change) {
+function edit(change, { keepDraft = false } = {}) {
   const before = structuredClone(state.book);
   const beforeBind = state.bind;
   try {
@@ -73,7 +75,7 @@ function edit(change) {
     throw error;
   }
   remember(before, state.bind === beforeBind ? undefined : beforeBind);
-  resetPreview();
+  if (!keepDraft) resetPreview();
   stop();
   persist();
   draw();
@@ -121,6 +123,7 @@ function navigate() {
   if (tools.open) tools.close();
   if ($("#song").open) $("#song").close();
   if ($("#editor").open) $("#editor").close();
+  if ($("#performances").open) $("#performances").close();
   resetPreview();
   const [hash, cardId] = location.hash.slice(1).split("/");
   pendingCard = hash === "cards" ? cardId : undefined;
@@ -146,6 +149,7 @@ function commit(chord) {
 }
 
 function setChoice(chord) {
+  state.picker.resumeBuilder = null;
   state.picker.chord = chord;
   audition(chord.pitches);
   $("#selection").innerHTML = selected(state);
@@ -180,12 +184,22 @@ function selectSlot(index, position) {
 }
 
 function openBuilder() {
+  const picker = state.picker;
   const scale = SCALES[modes[lane().mode]];
   stop();
-  openChordEditor(builderChord(state.picker.chord), tuning, chord => commit(fromBuilderChord(chord)), {
+  if (picker.resumeBuilder) {
+    const resume = picker.resumeBuilder;
+    picker.resumeBuilder = null;
+    return resume();
+  }
+  openChordEditor(builderChord(picker.chord), tuning, chord => commit(fromBuilderChord(chord)), {
     keyNotes: scaleNotes(lane().tonic % 12, scale), scaleName: scale.name,
     partName: `${lane().name} · Slot ${state.index+1}`, isNew: !item(),
     toggleTheme: switchMode,
+    onPicker(resume) {
+      picker.resumeBuilder = resume;
+      $(".picker-title")?.scrollIntoView({ block:"nearest" });
+    },
   });
 }
 
@@ -196,12 +210,6 @@ function move(delta) {
     row.slots.splice(to, 0, chord);
     state.index = to;
   });
-}
-
-function loadProgression(n) {
-  state.progression = n;
-  const slots = progression(state, n);
-  edit(row => { row.slots = slots; target(state.book.active); });
 }
 
 function copyTo(i) {
@@ -222,13 +230,18 @@ function renderClip(row, midi = false) {
 
 function playLane(row, index) {
   library?.stopAudio();
-  play(renderClip(row), state.book.bpm, index, state.book.meter);
+  play(renderClip(row), state.book.bpm, index);
 }
 
-function previewStyle(button) {
-  tools.querySelectorAll("[data-id]").forEach(el => el.setAttribute("aria-pressed", el === button));
-  const slots = lane().slots.length ? lane().slots : progression(state, state.progression);
-  playLane({ ...lane(), slots, performance: button.dataset.id, perform: true }, state.book.active);
+function browsePerformances(index) {
+  stop();
+  library?.stopAudio();
+  openPerformances(state, index, renderClip, settings => {
+    edit(() => {
+      if (index !== state.book.active) target(index);
+      Object.assign(lane(), settings);
+    }, { keepDraft:true });
+  });
 }
 
 function downloadMidi(data, name) {
@@ -282,11 +295,9 @@ function loadFile(midi) {
     const file = input.files[0];
     if (!file) return;
     try {
-      if (file.size > (midi ? 131072 : 24*1024*1024)) throw new Error(midi ? "Use a MIDI template under 128 KB." : "Project exceeds 24 MB.");
+      if (!midi && file.size > 24*1024*1024) throw new Error("Project exceeds 24 MB.");
       if (!midi) return loadBook(parse(await file.text()));
-      const bytes = [...new Uint8Array(await file.arrayBuffer())];
-      const problem = state.engine.checkMidi(bytes);
-      if (problem) throw new Error(problem);
+      const bytes = Array.from(await readMidi(file, state.engine));
       edit(row => Object.assign(row, { midi: bytes, midiName: file.name.slice(0,120), performance: "import", perform: true }));
     } catch (error) {
       notify(error.message);
@@ -348,12 +359,9 @@ function guitarAction(action, button) {
 
 function toolAction(action, button) {
   const name = tools.querySelector('[data-field="name"]')?.value.trim();
-  if (action === "preview-style") return previewStyle(button);
-  if (action === "hear-progression") return playLane({ ...lane(), slots: progression(state, +button.dataset.value) }, -1);
   tools.close();
   stop();
   switch (action) {
-    case "load": return loadProgression(+button.dataset.value);
     case "new": return newSong();
     case "gallery": return customize(action);
     case "midi": return downloadMidi([renderClip(lane(), true).midi], lane().name);
@@ -374,10 +382,6 @@ function toolAction(action, button) {
     });
     case "rename": return edit(row => { row.name = name || laneName(state.book.active); });
     case "copy-to": return copyTo(+tools.querySelector('[data-field="target"]').value);
-    case "apply-style": return edit(row => {
-      row.performance = tools.querySelector('[aria-pressed="true"]').dataset.id;
-      row.perform = true;
-    });
   }
 }
 
@@ -409,7 +413,7 @@ function route(act, button) {
   tools.close();
   if (["sketch", "guitar", "cards", "play-guitar"].includes(act)) return goTo(act === "play-guitar" ? "play" : act);
   if (["new", "open", "import-midi", "export-guitar"].includes(act)) return toolAction(act, button);
-  if (["picker", "Discover", "Voicings", "Substitutions", "open-builder", "bank", "performance", "lane-settings"].includes(act))
+  if (["picker", "Discover", "Voicings", "Substitutions", "open-builder", "lane-settings"].includes(act))
     goTo("sketch");
   if (["picker", "Discover", "Voicings", "Substitutions"].includes(act)) {
     selectSlot(state.book.active, state.index);
@@ -471,13 +475,12 @@ function action(button) {
     case "save": return downloadJSON(state.book);
     case "midi": return downloadMidi([renderClip(lane(), true).midi], lane().name);
     case "clips": return saveClips();
-    case "load": return loadProgression(state.progression);
-    case "bank": return show(bank(state));
     case "lane": target(index); persist(); return draw();
-    case "lane-settings": case "performance":
+    case "performance": return browsePerformances(index);
+    case "lane-settings":
       target(index, index === state.book.active ? state.index : 0);
       draw();
-      return show(act === "performance" ? performances(state) : laneTools(state.book));
+      return show(laneTools(state.book));
     case "slot": case "sheet-slot": return selectSlot(index, +position);
     case "degree": return selectDegree(+button.dataset.degree);
     case "shift": return edit(() => {
@@ -490,7 +493,7 @@ function action(button) {
     case "key": return instrumentKey(button);
     case "lock": state.lock = !state.lock; return draw();
     case "keys": case "neck": state.neck = act === "neck"; return draw();
-    case "perform": case "groupVoices": return edit(row => { row[act] = !row[act]; });
+    case "perform": case "groupVoices": return edit(row => { row[act] = !row[act]; }, { keepDraft:true });
     case "rest": return commit(rest());
     case "remove": return edit(row => row.slots.splice(state.index, 1));
     case "move-left": case "move-right": return move(act === "move-left" ? -1 : 1);
@@ -508,7 +511,7 @@ function change(input) {
   switch (field) {
     case "bpm": case "meter":
       if (!input.value || !input.validity.valid) return draw();
-      return edit(() => { state.book[field] = n; });
+      return edit(() => { state.book[field] = n; }, { keepDraft:true });
     case "title": return edit(() => { state.book.title = input.value.trim() || "Crest sketchbook"; });
     case "root": return edit(row => { row.tonic += n - row.tonic % 12; state.degree = 0; });
     case "octave": return edit(row => { row.tonic = (n+1)*12 + row.tonic%12; });
@@ -517,9 +520,9 @@ function change(input) {
       state.length = n;
       if (item()) edit(() => { item().quarterBars = n; });
       return;
-    case "recipe": case "progression": state[field] = n; return draw();
-    case "performance": return edit(row => { row.performance = input.value; row.perform = true; });
-    case "mode": case "speed": case "swing": return edit(row => { row[field] = n; });
+    case "recipe": state.recipe = n; return draw();
+    case "mode": return edit(row => { row.mode = n; });
+    case "speed": case "swing": return edit(row => { row[field] = n; }, { keepDraft:true });
   }
 }
 
@@ -563,10 +566,6 @@ function listen() {
       state.picker.query = event.target.value.trim();
       state.picker.offset = 0;
       $("#picker-results").innerHTML = pickerResults(state);
-    }
-    if (event.target.id === "find-style") {
-      const term = event.target.value.toLowerCase();
-      for (const el of tools.querySelectorAll("[data-id]")) el.hidden = !el.textContent.toLowerCase().includes(term);
     }
   });
   tools.addEventListener("cancel", stop);

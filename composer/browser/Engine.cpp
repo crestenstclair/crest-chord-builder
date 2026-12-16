@@ -30,7 +30,7 @@ val chordValue(const Chord &chord) {
 }
 
 val catalog() {
-    auto data = val::object(), styles = val::array(), progressions = val::array(), recipes = val::array();
+    auto data = val::object(), styles = val::array(), recipes = val::array();
     for (const auto &preset : performanceCatalog()) {
         auto item = val::object();
         item.set("id", preset.id);
@@ -38,16 +38,9 @@ val catalog() {
         item.set("family", preset.family);
         styles.call<void>("push", item);
     }
-    for (const auto &p : commonProgressions()) {
-        auto item = val::object();
-        item.set("name", p.name);
-        item.set("degrees", val::array(p.degrees));
-        progressions.call<void>("push", item);
-    }
     for (const auto &recipe : colorRecipes())
         recipes.call<void>("push", recipe.bankName.empty() ? recipe.family + " / " + recipe.name : "");
     data.set("styles", styles);
-    data.set("progressions", progressions);
     data.set("recipes", recipes);
     return data;
 }

@@ -4,7 +4,7 @@
 
 Screenshot 7 shows **performance selection as a separate choice from the harmony**: Expressions → Performances → Adagio → Accento. The [installed bank](../docs/scaler-installation.md) supplies the note-on times, gates, source pitches and velocities that the thumbnail alone cannot establish.
 
-**Implementation decision:** Crest stores one stable performance ID per sketch. Selecting a performance changes how the slot pitches are played; it never changes the stored chord or inversion. The following names, scores and mapping rules are original. No factory performance MIDI is bundled.
+**Implementation decision:** Crest stores one stable performance ID per sketch. Selecting a performance changes how the slot pitches are played; it never changes the stored chord or inversion. Open **Perform** to audition the 36 original patterns by family. The following examples illustrate the different gestures. No factory performance MIDI is bundled.
 
 | Family | Choice | What to listen for |
 |---|---|---|
@@ -20,6 +20,20 @@ Screenshot 7 shows **performance selection as a separate choice from the harmony
 | Phrases | Window dialogue | A held low voice under a climbing call; a high answer resolves to an outer-voice pair. |
 | Strums | Reed brush | Down/up strokes lean into the first string; the upstroke is quicker and softer. |
 | Strums | Thumb and fan | Isolated thumb attack, a sustained upward fan, then a shorter downward sweep. |
+
+The other 24 patterns repeat a picking or comping figure up to the bar line:
+
+| Family | Patterns |
+|---|---|
+| Chords | Breathing room, Half lights |
+| Slow articulations | Silk veil, Tide swell |
+| Accents | Three plus three, Double knock |
+| Arpeggios | Ladder up, Orbit, Prism, Undercurrent |
+| Rhythms | Islands, Skipping stones, Dub space, Pocket shuffle |
+| Basslines | Stepping out, Running pulse, Long shadow |
+| Melodies | Lark, Turnaround |
+| Phrases | Harbour call, Afterimage |
+| Strums | Coast road, Short chop, Pendulum |
 
 ## Render once; audition or export
 
@@ -70,4 +84,4 @@ c++ -std=c++17 -Wall -Wextra -Wpedantic composer/Performance.cpp composer/tests/
 "${TMPDIR:-/tmp}/crest-performance-tests"
 ```
 
-Checks cover the musical differences above, sorted non-overlapping keys, changes of voicing, silence, byte-exact waltz encoding, type-1 import with running status, collapsed ranks, irregular PPQ rounding, malformed metadata and note-for-note MIDI round trips in both meters. Selector fixtures include the unsorted `5-4-7-Performance` palette, `12-8-8-Performance`, and `Common-7`. To check the actual adapter output, pass the path of a freshly indexed local bank as the test executable's only argument. It checks the opening attacks of those three files by UUID, without shipping the bank.
+Checks cover sorted non-overlapping keys, changes of voicing, silence, byte-exact waltz encoding, type-1 import with running status, collapsed ranks, irregular PPQ rounding, malformed metadata and note-for-note MIDI round trips in all four meters. Selector fixtures include the unsorted `5-4-7-Performance` palette, `12-8-8-Performance`, and `Common-7`. To check the actual adapter output, pass the path of a freshly indexed local bank as the test executable's only argument. It checks the opening attacks of those three files by UUID, without shipping the bank.

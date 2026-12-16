@@ -74,6 +74,20 @@ function closeVoicingSearch() {
   dialog.querySelector(`[data-focus="view-${session.view}"]`)?.focus({ preventScroll: true });
 }
 
+// Composer keeps separate, unsaved picker and builder drafts for one slot.
+// Suspend the whole workshop so manual grips, filters and labels survive a switch.
+function switchToPicker() {
+  const draft = session;
+  requestVersion++;
+  dialog.close();
+  draft.onPicker(() => {
+    session = draft;
+    renderEditor();
+    dialog.showModal();
+    if (draft.busy) suggestGrip({ choose: draft.chooseSuggestion });
+  });
+}
+
 function showGrip(index) {
   session.voicingIndex = index;
   session.frets = [...session.voicings[index].frets];
@@ -96,6 +110,7 @@ async function suggestGrip({ preview = false, choose = true } = {}) {
   const current = session;
   const version = ++requestVersion;
   current.busy = true;
+  current.chooseSuggestion = choose;
   current.message = "";
   current.searchError = "";
   // Background suggestions must never erase the notes the player just placed.
@@ -304,6 +319,7 @@ dialog.addEventListener("click", (event) => {
         Number(target.dataset.fret),
       );
     const action = target.dataset.action;
+    if (action === "picker" && session.onPicker) return switchToPicker();
     if (action === "close") return dialog.close();
     if (action === "close-search") return closeVoicingSearch();
     if (action === "retry-search") return suggestGrip({ choose: false });
@@ -392,6 +408,7 @@ dialog.addEventListener("change", (event) => {
   regenerate();
 });
 dialog.addEventListener("close", () => {
+  if (dialog.open) return;
   session = null;
   requestVersion++;
 });
@@ -400,7 +417,7 @@ export function openChordEditor(
   chord,
   tuning,
   onSave,
-  { keyNotes, scaleName, partName, isNew, toggleTheme, nameFromNotes = false, capo = 0, position = "any", allowOpen = true },
+  { keyNotes, scaleName, partName, isNew, toggleTheme, onPicker, nameFromNotes = false, capo = 0, position = "any", allowOpen = true },
 ) {
   const saved = getFingering(chord, tuning);
   const frets = nameFromNotes ? tuning.map(() => -1)
@@ -414,6 +431,7 @@ export function openChordEditor(
     tuning: [...tuning],
     frets,
     onSave,
+    onPicker,
     keyTones: keyNotes.map((note) => note.pc),
     spelling: Object.assign([...NOTES], Object.fromEntries(keyNotes.map((note) => [note.pc, note.name]))),
     scaleName,
@@ -424,7 +442,7 @@ export function openChordEditor(
     toggleTheme,
     capo,
     allowOpen,
-    view: "fretboard",
+    view: onPicker ? "scale" : "fretboard",
     searchOpen: false,
     selectionFrets: frets?.slice() ?? tuning.map(() => -1),
     anchors: [],

@@ -13,20 +13,20 @@
 [hidden] { display: none !important; }
 body { padding: 0 var(--pad); }
 #studio, #cards-panel { max-width: 2100px; margin: auto; }
-:is(#studio,#tools,#song) :is(button,input,select), .global nav a {
+:is(#studio,#tools,#song,#performances) :is(button,input,select), .global nav a, #editor .slot-modes button {
   background: var(--cell); border: 1px solid var(--line); border-radius: 3px;
   font: 600 13px/1.2 var(--mono); color: var(--ink); min-width: 0;
   min-height: 34px; padding: 6px 11px; text-decoration: none; gap: 6px;
 }
 :is(#studio,#tools) select { padding: 5px 8px; max-width: 190px; }
-:is(#studio,#tools) :is(button,a):hover:not(:disabled) { background-color: var(--raised); border-color: var(--lav); }
-:is(#studio,#tools,#song) button[aria-pressed="true"] { background: var(--accent-dim); color: var(--lav); border-color: var(--lav); }
-:is(#studio,#tools,#song) button.primary,
+:is(#studio,#tools,#performances) :is(button,a):hover:not(:disabled) { background-color: var(--raised); border-color: var(--lav); }
+:is(#studio,#tools,#song,#performances) button[aria-pressed="true"], #editor .slot-modes button[aria-pressed="true"] { background: var(--accent-dim); color: var(--lav); border-color: var(--lav); }
+:is(#studio,#tools,#song,#performances) button.primary,
 .running #studio .transport [data-act="stop"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-:is(#studio,#tools,#song) button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.06); }
-:is(#studio,#tools) :focus-visible { outline: 2px solid var(--lav); outline-offset: 1px; }
+:is(#studio,#tools,#song,#performances) button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.06); }
+:is(#studio,#tools,#performances) :focus-visible { outline: 2px solid var(--lav); outline-offset: 1px; }
 :is(#studio,#tools) small { font: 10px/1.35 var(--mono); text-transform: uppercase; }
-:is(#studio,#tools,#song,#editor) :is(h1,h2,h3) { font: 600 28px/1.1 var(--pixel); letter-spacing: 0; overflow-wrap: anywhere; }
+:is(#studio,#tools,#song,#editor,#performances) :is(h1,h2,h3) { font: 600 28px/1.1 var(--pixel); letter-spacing: 0; overflow-wrap: anywhere; }
 :is(#studio,#tools,#editor) h3 { font-size: 21px; }
 .row, .global nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .end { margin-left: auto; }
@@ -36,7 +36,7 @@ body { padding: 0 var(--pad); }
 .scale-band { padding: 7px 15px; display: grid; gap: 14px; grid-template-columns: auto 1fr auto; align-items: center; }
 .scale-band>div:first-child small { display: block; }
 .degrees { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
-#studio .degrees button, #studio .cell, #tools .styles button, :is(#tools,#studio) .chart {
+#studio .degrees button, #studio .cell, :is(#tools,#studio) .chart {
   display: flex; flex-direction: column; align-items: start; justify-content: space-between;
   gap: 6px; text-align: left; position: relative; padding: 9px; overflow: hidden;
 }
@@ -77,7 +77,6 @@ body { padding: 0 var(--pad); }
 #studio .destination-slots .cell[aria-pressed="true"] { background: var(--accent-dim); }
 #studio .destination-slots .cell::before { display: none; }
 #studio .destination-slots strong { font-size: 13px; }
-.settings p { font-size: 12px; margin-left: 9px; }
 .pinned { padding: 10px; gap: 14px; background: var(--accent-dim); border-radius: 6px; }
 #studio .pinned [data-act="card"] { text-align: left; white-space: pre-line; }
 .piano { height: 61px; min-width: 540px; position: relative; }
@@ -86,7 +85,7 @@ body { padding: 0 var(--pad); }
 #studio .piano .black { z-index: 1; height: 60%; background: var(--ebony); width: calc(60% / 28); }
 #studio .piano .lit { background: var(--accent); color: var(--accent-ink); }
 #studio .piano :is(button:hover:not(:disabled),button.playing,button:active) { background: var(--outside); color: var(--accent-ink); }
-.choices, .styles { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
+.choices { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
 #studio .choices .cell { height: 96px; padding: 11px; }
 #studio .choices .cell small { font-size: clamp(10px,.76vw,12px); letter-spacing: normal; }
 #studio .choices .cell small:last-child { color: var(--accent); white-space: normal; }
@@ -102,10 +101,6 @@ body { padding: 0 var(--pad); }
 #tools { width: min(850px,94vw); padding: 22px; }
 #tools>*+* { margin-top: 18px; }
 #tools .row { gap: 10px; }
-#tools .styles { grid-template-columns: repeat(3,minmax(0,1fr)); }
-#tools .styles button { min-height: 72px; }
-#tools .bank-entry { border-top: 1px solid var(--line); padding-top: 12px; }
-#tools .bank-entry strong { min-width: 160px; font-size: 15px; }
 #tools a { padding: 8px 0; }
 .workshop { display: grid; grid-template-columns: minmax(0,1fr) minmax(340px,29%); align-items: start; gap: 12px; }
 .neck-panel { min-width: 0; }
@@ -149,7 +144,6 @@ body:has(#cards-panel:not([hidden])) #studio, #cards-panel { width: 100%; }
   #studio :is(.global,.destination) :is(button,a), #studio .tempo { padding-inline: 9px; }
   .degrees { gap: 7px; }
   .scale-band { gap: 10px; }
-  .settings p { display: none; }
 }
 @media (max-width: 1100px) {
   .workshop { grid-template-columns: minmax(0,1fr); }
@@ -180,7 +174,7 @@ body:has(#cards-panel:not([hidden])) #studio, #cards-panel { width: 100%; }
   #studio .sketch-row>.row button { padding-inline: 7px; }
   .destination-slots { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .destination-slots>small { grid-column: 1/-1; margin: 7px 0; }
-  #studio .choices, #tools .styles, .charts { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  #studio .choices, .charts { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
   .grip-panel { display: block; }
   .grip-preview { justify-content: space-around; }
   .rows, .scale-band, .destination { padding: 8px; }
@@ -205,7 +199,6 @@ body:has(#cards-panel:not([hidden])) #studio, #cards-panel { width: 100%; }
   .page-title .row>* { flex: auto; }
   #studio .global nav { gap: 3px; }
   #studio .global nav a { font-size: 11px; padding: 6px 4px; }
-  #studio [data-field="progression"] { width: 110px; }
   #studio .cell small { letter-spacing: -.5px; }
   #studio .cell strong { font-size: 13px; }
 }

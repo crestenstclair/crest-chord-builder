@@ -51,9 +51,9 @@ void Editor::controls() {
     nowPlaying.setComponentID("preview-chord");
     nowPlaying.setName("Now playing");
     labelStyle(nowPlaying, 19, look.accent, true);
-    for (auto *box : {&root, &mode, &progression, &motion, &meter, &length})
+    for (auto *box : {&root, &mode, &meter, &length})
         addAndMakeVisible(*box);
-    for (auto *b : {&play, &stop, &load, &clone, &undo, &add, &rest, &remove, &earlier, &later, &openGuitar,
+    for (auto *b : {&play, &stop, &clone, &undo, &add, &rest, &remove, &earlier, &later, &openGuitar,
                     &writeGuitar, &openMotion, &writeMidi})
         addAndMakeVisible(*b);
     addAndMakeVisible(palette);
@@ -61,21 +61,17 @@ void Editor::controls() {
     addAndMakeVisible(host);
     addAndMakeVisible(bpm);
     addAndMakeVisible(bankButton);
-    bankButton.onClick = [this] { browseBank(); };
-    bankButton.setTooltip("Browse all indexed Scaler Performances; choose a group or search by name");
+    bankButton.onClick = [this] { browseBank(book.active); };
+    bankButton.setComponentID("browse-performances");
+    bankButton.setTooltip("Browse performance shapes and audition them on this lane");
     for (int n = 0; n < 12; ++n)
         root.addItem(harmony::noteName(n), n + 1);
     for (auto &m : modes())
         mode.addItem(m.name, int(m.mode) + 1);
-    for (auto &p : harmony::commonProgressions())
-        progression.addItem(p.name, progression.getNumItems() + 1);
-    progression.setSelectedId(2, dontSendNotification);
     for (int i = 0; i < int(lengths.size()); ++i)
         length.addItem(String(lengths[i] * 0.25) + (lengths[i] == 4 ? " bar" : " bars"), lengths[i]);
     root.setTooltip("Scale root. Saved chords keep their pitches.");
     mode.setTooltip("Scale for degree pads and new chords");
-    progression.setTooltip("Degree recipe, harmonized in the current scale");
-    load.setTooltip("Replace this sketch with the selected progression; Undo restores it");
     studio::primary(add);
     drag.setTooltip("Drag this button into Live. Save MIDI is the file-based equivalent.");
     clone.onClick = [this] { duplicateSketch(); };
@@ -149,7 +145,6 @@ void Editor::sketchControls() {
             selectSlot(slot);
         }
     };
-    load.onClick = [this] { loadProgression(); };
 }
 void Editor::transportControls() {
     bpm.setRange(30, 300, 1);
@@ -175,17 +170,6 @@ void Editor::transportControls() {
     stop.onClick = [this] {
         proc.audition.stop();
         message("Stopped.");
-    };
-    motion.onChange = [this] {
-        auto i = motion.getSelectedId() - 1;
-        const auto &bank = composer::performanceCatalog();
-        if (i < 0)
-            return;
-        sketch().performance = i < int(bank.size()) ? bank.at(size_t(i)).id : "import";
-        sketch().perform = true;
-        save();
-        if (!clip.notes.empty())
-            playSketch();
     };
 }
 void Editor::sync() {
@@ -279,28 +263,6 @@ void Editor::message(const String &text) {
     status.setText(text, dontSendNotification);
     status.setTooltip(text);
 }
-void Editor::refreshBank() {
-    const auto &bank = composer::performanceCatalog();
-    motion.clear(dontSendNotification);
-    String familyName;
-    int id = 0, selected = 0;
-    for (auto &p : bank) {
-        if (familyName != String(p.family)) {
-            familyName = p.family;
-            motion.addSectionHeading(familyName);
-        }
-        motion.addItem(p.name, ++id);
-        if (p.id == sketch().performance)
-            selected = id;
-    }
-    if (!sketch().templateMidi.empty()) {
-        motion.addSectionHeading("Imported template");
-        motion.addItem(sketch().templateName, ++id);
-        if (sketch().performance == "import")
-            selected = id;
-    }
-    motion.setSelectedId(selected, dontSendNotification);
-}
 void Editor::refreshSlots() {
     const int count = int(sketch().slots.size());
     slot = std::clamp(slot, 0, slotLimit - 1);
@@ -341,7 +303,7 @@ void Editor::refreshSlots() {
 void Editor::refresh() {
     refreshTheme();
     refreshSlots();
-    refreshBank();
+    bankButton.setButtonText("Perform: " + assignedPerformanceName(sketch()));
     root.setSelectedId(sketch().scale.tonic % 12 + 1, dontSendNotification);
     mode.setSelectedId(int(sketch().scale.mode) + 1, dontSendNotification);
     bpm.setValue(book.bpm, dontSendNotification);
@@ -425,7 +387,10 @@ void Editor::selectDegree(int value) {
     refreshPalette();
     choose(harmony::degreeChord(sketch().scale, degree,
                                 stack.getSelectedId() == 2 ? harmony::Stack::Seventh : harmony::Stack::Triad));
-    if (picker && building) builder.open(sketch().scale,candidate,{},sketch().name,slot,slot<int(sketch().slots.size()));
+    if (picker && building) {
+        builder.open(sketch().scale,candidate,{},sketch().name,slot,slot<int(sketch().slots.size()));
+        builderReady = true;
+    }
 }
 void Editor::transposeCandidate(int semitones) {
     auto c = candidate;
@@ -451,6 +416,7 @@ void Editor::choose(const harmony::Chord &c) {
     preview(c);
 }
 void Editor::setCandidate(const harmony::Chord &c) {
+    builderReady = false;
     candidate = c;
     keyboard.setNotes(sketch().scale, c.pitches);
     detail.setText(String(c.name) + "   /   " + describe(c), dontSendNotification);
@@ -496,22 +462,6 @@ void Editor::keep(bool isRest, std::optional<guitar::Grip> grip) {
         updatePage();
         message("Saved to " + sketch().name + ". Click another slot or drag MIDI to Live.");
     }
-}
-void Editor::loadProgression() {
-    const auto &p = harmony::commonProgressions().at(size_t(progression.getSelectedId() - 1));
-    auto chords = harmony::realize(sketch().scale, p);
-    if (chords.size() > slotLimit) {
-        message("Progression exceeds eight slots.");
-        return;
-    }
-    auto &items = sketch().slots;
-    items.clear();
-    for (auto &c : chords)
-        items.push_back({c, 4});
-    slot = 0;
-    save();
-    selectSlot(0, false);
-    message("Loaded " + String(p.name) + ". Play the sketch or select a slot to remix it.");
 }
 void Editor::moveSlot(int delta) {
     auto &list = sketch().slots;

@@ -1,10 +1,14 @@
 # Motions browser
 
-Open **Performances** in Crest’s bottom strip. It starts at **Expressions → Performances → All subgroups**, showing all 233 performances in the installed Scaler 3.4.0 bank. Select one of the 13 subgroups to narrow the list. Search matches names, groups, families and linked tags *within the current selection*. Choose **All → All families → All subgroups** to search the entire motion library.
+Click **Perform** below the grid or the performance name on a lane. The [built-in browser](../docs/composer-pages/workspace/built-in-performances.png) has 36 original patterns. Its miniature note rolls show each pattern played on the target lane. An empty lane supplies a temporary reference chord for preview. Click a pattern to audition, then **Apply to Sketch 1** (or the named destination row) to assign it. Double-clicking also assigns. Reopen the browser to see the current assignment.
 
-All four columns stay visible and scroll independently. Click a performance to audition it against the sketch, then click **Apply to Sketch 1** (or the named destination row) to assign it. A double-click also assigns. Reopen from that row to see its current choice, or select **Block chords** to clear it. Drag the name or note roll directly to a MIDI track for the **original source MIDI**. The heart toggles a local favourite without applying or auditioning the motion.
+## Optional local bank
 
-**Common progressions** opens a separate pattern/variant comparison. For example, selecting `i-VI-III-VII` shows the seven installed variants together. The labels and small diagrams show each variant's *reference* chords and actual pitches. Chord slots have equal display widths, not recorded note durations. The sketch callback transposes the chosen variant to the composition key.
+Run `python3 composer/tools/index_scaler.py` from the repository root with a supported local installation. The VST3 reads `~/Library/Application Support/Crest Composer/Local Bank/`. With this bank, a lane using Block chords opens at [Expressions → Performances → All subgroups](../docs/composer-pages/workspace/motions.png), showing all 233 Performances in the installed Scaler 3.4.0 bank. Select one of the 13 subgroups to narrow the list. Search matches names, groups, families and linked tags *within the current selection*. Choose **All → All families → All subgroups** to search the entire local motion library.
+
+In the VST3, drag a local motion’s name or note roll to a MIDI track for the **original source MIDI**. The heart toggles a local favourite without applying or auditioning the motion. **Block chords** clears the assignment.
+
+In the [web app](browser/README.md#local-performances), choose **Open local bank…** and select the indexed folder. Search by name, group or family. The web previews show the notes rendered on the target lane. To reset a lane, apply **Built-in → Block chords**.
 
 ## Evidence and coverage
 
@@ -16,6 +20,6 @@ All four columns stay visible and scroll independently. Click a performance to a
 
 ## Integration and verification
 
-`BankBrowser(const LocalBank&)`, `onMotion`, `onProgression` and `onClose` retain their existing contracts. Call `showMotions()` or `showProgressions()` before making the component visible. Each route resets search and establishes a useful default. Callbacks receive the *bank record*, not a title lookup; the boolean is `true` for preview, `false` for application.
+Call `BankBrowser::showMotions(playable, meter)` before making the component visible. `onMotion` receives the local bank record and `onPreset` receives a stable style ID. The boolean is `true` for preview and `false` for application. `onClose` dismisses the browser.
 
-Native GUI automation can use component IDs `bank.search`, `bank.categories`, `bank.families`, `bank.groups`, `bank.items`, and (on the progressions page) `bank.patterns`. Use `ListBox::getListBoxModel()->getNameForRow(row)` to inspect exact row names and `selectRow(row)` to navigate; the result's native button `bank.heart` toggles that specific motion. Button labels are **Audition**, **Use in sketch**, **Close**. `motion::Roll::read(file).noteCount()` counts the literal pairs used by the preview.
+Native GUI automation can use component IDs `bank.search`, `bank.categories`, `bank.families`, `bank.groups` and `bank.items`. Use `ListBox::getListBoxModel()->getNameForRow(row)` to inspect exact row names and `selectRow(row)` to navigate; the result's native button `bank.heart` toggles that specific motion. `motion::Roll::read(file).noteCount()` counts the literal pairs used by the preview.

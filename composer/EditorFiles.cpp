@@ -91,30 +91,48 @@ void Editor::sendSketchClips() {
 }
 void Editor::importMotion() {
     chooseFile("Choose a MIDI performance template", "*.mid;*.midi", false, {},
-               [this](const File &file) { applyMotion(file, file.getFileNameWithoutExtension(), false); });
+               [this](const File &file) { applyMotion(book.active, file, file.getFileNameWithoutExtension(), false); });
 }
-void Editor::applyMotion(const File &file, const String &name, bool demo) {
+void Editor::applyMotion(int lane, const File &file, const String &name, bool demo) {
     auto bytes = readBytes(file, maxTemplateBytes);
     composer::importPerformanceMidi(bytes);
-    auto applied = sketch();
+    auto applied = book.sketches[lane];
     applied.templateMidi = std::move(bytes);
     applied.templateName = name;
     applied.performance = "import";
+    usePerformance(lane, std::move(applied), demo);
+}
+Sketch Editor::performancePreview(int lane, const Sketch &source) const {
+    auto playable = source;
+    const bool silent = std::none_of(source.slots.begin(), source.slots.end(),
+                                     [](const auto &s) { return !s.chord.pitches.empty(); });
+    if (silent) {
+        // Empty lanes inherit the current scale on focus. Audition without committing that change.
+        const auto scale = source.slots.empty() ? book.sketches[book.active].scale : source.scale;
+        playable.slots = {{lane == book.active ? candidate : harmony::degreeChord(scale, 1), 8}};
+    }
+    return playable;
+}
+void Editor::usePerformance(int lane, Sketch applied, bool demo) {
     applied.perform = true;
-    auto playable = applied;
-    if (playable.slots.empty())
-        playable.slots.push_back({candidate, 4});
-    auto notes = render(playable, proc.tempo(book), book.meter);
+    const auto playable = demo ? performancePreview(lane, applied) : applied;
+    const auto preview = render(playable, proc.tempo(book), book.meter);
     if (!demo) {
+        const bool switchLane = lane != book.active;
+        if (switchLane && applied.slots.empty()) applied.scale = sketch().scale;
+        book.active = lane;
         sketch() = std::move(applied);
         if (!save()) return;
+        if (switchLane) {
+            degree = 1;
+            selectSlot(0, false);
+        }
         closeBank();
     }
-    // Preview an empty lane on a reference chord only when explicitly auditioning.
-    if (demo || !sketch().slots.empty()) startLanePreview(notes, playable, sketch().slots.empty() ? -1 : book.active);
+    if (!preview.notes.empty() && (demo || playable.performance != "block")) startLanePreview(preview, playable, lane);
     else proc.audition.stop();
-    message((demo ? "Audition: " : "Assigned: ") + name + "  /  " + sketch().name +
-            (!demo && sketch().slots.empty() ? ". Add a chord to hear it." : ""));
+    message((demo ? "Audition: " : "Assigned: ") + performanceName(playable) + "  /  " + playable.name +
+            (!demo && playable.slots.empty() ? ". Add a chord to hear it." : ""));
 }
 void Editor::loadBank() {
     try {
@@ -123,55 +141,31 @@ void Editor::loadBank() {
         message(e.what());
     }
 }
-void Editor::browseBank(bool progressions) {
-    if (!localBank)
-        loadBank();
-    if (!localBank)
-        return;
+void Editor::browseBank(int lane) {
+    proc.audition.stop();
+    if (!localBank) localBank.emplace();
     if (!browser) {
         browser = std::make_unique<BankBrowser>(*localBank);
         addChildComponent(*browser);
         browser->onClose = [this] { closeBank(); };
-        browser->onBlockChords = [this] {
-            sketch().performance = "block";
-            sketch().perform = true;
-            if (!save()) return;
-            closeBank();
-            proc.audition.stop();
-            message(sketch().name + "  /  Block chords");
-        };
-        browser->onMotion = [this](const BankMotion &m, bool demo) {
-            try {
-                applyMotion(m.midi, m.name, demo);
-            } catch (const std::exception &e) {
-                message(e.what());
-            }
-        };
-        browser->onProgression = [this](const BankSet &set, bool demo) {
-            try {
-                auto applied = sketch();
-                applied.slots.clear();
-                for (auto &chord : set.transposeTo(applied.scale.tonic % 12))
-                    applied.slots.push_back({chord, 4});
-                if (demo)
-                    startLanePreview(render(applied, proc.tempo(book), book.meter), applied, -1);
-                else {
-                    sketch() = std::move(applied);
-                    slot = 0;
-                    save();
-                    selectSlot(0, false);
-                    closeBank();
-                }
-                message(set.name);
-            } catch (const std::exception &e) {
-                message(e.what());
-            }
-        };
     }
-    if (progressions)
-        browser->showProgressions();
-    else
-        browser->showMotions(sketch().name, performanceName(sketch()));
+    browser->onMotion = [this, lane](const BankMotion &m, bool demo) {
+        try {
+            applyMotion(lane, m.midi, m.name, demo);
+        } catch (const std::exception &e) {
+            message(e.what());
+        }
+    };
+    browser->onPreset = [this, lane](const std::string &id, bool demo) {
+        try {
+            auto applied = book.sketches[lane];
+            applied.performance = id;
+            usePerformance(lane, std::move(applied), demo);
+        } catch (const std::exception &e) {
+            message(e.what());
+        }
+    };
+    browser->showMotions(performancePreview(lane, book.sketches[lane]), book.meter);
     shade.setVisible(true);
     shade.toFront(false);
     browser->setVisible(true);
@@ -179,8 +173,10 @@ void Editor::browseBank(bool progressions) {
     resized();
 }
 void Editor::closeBank() {
-    if (browser)
+    if (browser && browser->isVisible()) {
+        proc.audition.stop();
         browser->setVisible(false);
+    }
     shade.setVisible(false);
 }
 void Editor::importGuitar() {

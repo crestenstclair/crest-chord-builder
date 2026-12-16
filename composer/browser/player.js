@@ -9,8 +9,6 @@ export function stop() {
   sounding.clear();
   document.querySelectorAll(".playing").forEach(el => el.classList.remove("playing"));
   document.body.classList.remove("running");
-  const clock = document.querySelector("#clock");
-  if (clock) clock.textContent = "001:01:00";
 }
 
 function start() {
@@ -43,10 +41,9 @@ export function audition(pitches, strum = false) {
   pitches.forEach((pitch, i) => sound(pitch, time + (strum ? 0.04 * i : 0), time + 1.2, 88));
 }
 
-export function play(clip, bpm, lane, meter) {
+export function play(clip, bpm, lane, playhead) {
   const time = start();
   const seconds = 60 / (bpm * clip.ppq);
-  const ticksPerBeat = meter === 6 ? clip.ppq / 2 : clip.ppq;
   const keys = [...document.querySelectorAll("[data-key]")];
   const cells = [...document.querySelectorAll(`[data-lane="${lane}"][data-slot]`)];
   let next = 0, first = 0;
@@ -61,13 +58,7 @@ export function play(clip, bpm, lane, meter) {
   function update() {
     const tick = (context.currentTime - time) / seconds;
     if (tick >= clip.ticks) return stop();
-    const clock = document.querySelector("#clock");
-    if (clock && tick >= 0) {
-      const beat = tick / ticksPerBeat;
-      const bar = String(1 + Math.floor(beat / meter)).padStart(3,"0");
-      const count = String(1 + Math.floor(beat % meter)).padStart(2,"0");
-      clock.textContent = `${bar}:${count}:${String(Math.floor(beat % 1 * 100)).padStart(2,"0")}`;
-    }
+    if (playhead) playhead.style.left = `${100 * Math.max(0, tick) / clip.ticks}%`;
     const current = clip.slotStarts.findLastIndex(t => t <= tick);
     cells.forEach(el => el.classList.toggle("playing", Number(el.dataset.slot) === current));
     while (first < next && clip.events[first][1] <= tick) first++;

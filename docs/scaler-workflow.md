@@ -22,9 +22,9 @@ See [installation evidence](scaler-installation.md) for versioned inventories, m
 
 ## Worked example: a single substitution should survive the trip to Live
 
-1. Choose **A / Natural minor**. Load **Minor loop**: `Am – F – C – G`. The first voicing starts at MIDI 57 (A3); this octave is a Crest choice. To use the factory voicings instead, open **Progression bank** and select `i-VI-III-VII`.
+1. Choose **A / Natural minor**. Click `+` to open **Chord picker** and double-click **Am**. Repeat with **F**, **C** and **G** in the next three slots.
 2. **Copy to empty**, select slot 1 of the copy. In **Slot variations**, audition **Am9**; the written notes are A–C–E–G–B. Switch the voicing selector to hear the difference before pressing **Replace slot 1**. The other three slots and the original sketch keep their pitches.
-3. Click **Performances** to open all groups. Choose **Adagio**, or search for `Accento` directly. Click it to audition, then **Use in sketch**. Dragging the motion's name or miniature piano roll from that browser gives the template at its *source* pitches; **Send Sketch Clips** in Section C places the performed sketches in Live's Session slots.
+3. Click **Perform**. With the indexed local bank, choose **Expressions → Performances → Adagio**, or search for `Accento` directly. Click it to audition, then **Apply to Sketch 2**. Dragging the motion's name or miniature piano roll from that browser gives the template at its *source* pitches; **Send Sketch Clips** places the performed sketches in Live's Session slots.
 4. Set the meter to **3/4**, play the sketch and drag **Drag MIDI to DAW** to a MIDI track. Four one-bar slots occupy twelve quarter notes. A final explicit rest is part of the clip length. The BPM comes from the host when available or from the local clock. Live uses its own tempo for the imported clip.
 5. **Save guitar parts** writes the chords as a Crest Builder project. This preserves harmony, not the template’s performance timing. **Import guitar project (all rows)** loads all parts and reads sounding pitches from saved compatible grips, including capo and re-entrant tunings. See [exchange rules](composer-guitar-projects.md).
 

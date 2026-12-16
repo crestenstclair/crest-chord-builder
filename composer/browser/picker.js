@@ -138,10 +138,13 @@ function pickerControls(state) {
 
 export function pickerPage(state) {
   const { book, index, picker } = state;
-  return `<div class="row page-title"><div><small>Sketch &nbsp; / &nbsp; ${esc(book.sketches[book.active].name)} &nbsp; / &nbsp; slot ${two(index+1)}</small>
-    <h1>Chord picker</h1></div>${btn("builder", "Chord builder")}
+  return `<div class="row page-title picker-title">
+    <div class="slot-modes" role="group" aria-label="Slot editor">
+      <button aria-pressed="true" disabled>Chord picker</button>${btn("builder", "Chord builder", 'aria-pressed="false"')}
+    </div>
+    <small>${esc(book.sketches[book.active].name)} &nbsp; / &nbsp; slot ${two(index+1)}</small>
     <input id="search-chord" class="end" type="search" aria-label="Find any chord" placeholder="Find any chord" value="${esc(picker.query)}">
-    ${btn("back", "Back")}</div>
+    ${btn("back", "Back to Sketch")}</div>
     <div id="picker-results">${pickerResults(state)}</div>
     <div id="selected" class="row panel">${pickerControls(state)}</div>`;
 }

@@ -115,14 +115,22 @@ TextButton *matchingPad(Component &parent, const String &symbol) {
         }
     return nullptr;
 }
+void addTestChords(Component &editor, int lane) {
+    for (int i = 1; i <= 4; ++i) {
+        pressId(editor, "sketch-" + String(lane) + "-slot-" + String(i));
+        press(editor, "Add to slot " + String(i));
+    }
+    pressId(editor, "sketch-" + String(lane) + "-slot-1");
+    press(editor, "Back");
+}
 void testGuiAndRecall(const String &imagePath, const String &gallery) {
     Processor p;
     p.prepareToPlay(48000, 128);
     std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
-    press(*editor, "Load");
+    addTestChords(*editor, 1);
     auto initial = p.snapshot().first;
     auto count = initial.sketches[0].slots.size();
-    require(count == 4, "load progression");
+    require(count == 4, "insert four chords");
     for (int row = 1; row <= 7; ++row)
         for (int col = 1; col <= 8; ++col)
             require(visibleId(*editor, "sketch-" + String(row) + "-slot-" + String(col)),
@@ -184,7 +192,7 @@ void testGuitarPage(const String &gallery) {
     Processor p;
     p.prepareToPlay(48000, 128);
     std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
-    press(*editor, "Load");
+    addTestChords(*editor, 1);
     const auto sketchMidi = [&] { return composer::performanceMidi(render(p.snapshot().first.sketches[0], 90, 4)); };
     const auto baseline = sketchMidi();
     auto version = p.revision();
@@ -519,7 +527,10 @@ void testComposerDesignFlow(const String &gallery) {
     press(*editor, "Grip 2");
     require(encode(original)==encode(p.snapshot().first), "choosing a grip saved it without confirmation");
     press(*editor, "Sketch");pressId(*editor,"sketch-1-slot-1");press(*editor,"Chord builder");
-    press(*editor,"Major");press(*editor,"Replace slot 01");
+    press(*editor,"Major");
+    press(*editor,"Chord picker");
+    press(*editor,"Chord builder");
+    press(*editor,"Replace slot 01");
     auto updated=decode(encode(p.snapshot().first));
     require(updated.sketches[0].slots[0].chord.pitches == std::vector<int>{50,54,57},"builder did not apply the intended major triad");
     require(updated.sketches[0].slots[0].guitarGrip.has_value(), "builder dropped its guitar fingering");
@@ -625,6 +636,27 @@ void verifyRowPlay(Processor &processor, Component &editor, int index, const Boo
     }
     require(!expected.empty() && actual == expected, "Sketch row Play differs from its performed export");
 }
+void testBuiltInBrowser() {
+    LocalBank empty;
+    BankBrowser browser(empty);
+    browser.setSize(1150, 640);
+    auto lane = composerExample().sketches[0];
+    lane.performance = "arp-prism";
+    lane.perform = false;
+    browser.showMotions(lane, 6);
+    auto *results = dynamic_cast<ListBox *>(visibleId(browser, "bank.items"));
+    auto *model = results ? results->getListBoxModel() : nullptr;
+    require(model && model->getNumRows() == int(composer::performanceCatalog().size()),
+            "opening Perform without a local bank must offer all built-in patterns");
+    require(model->getNameForRow(results->getSelectedRow()) == "Prism",
+            "bypassing a performance lost the assigned style");
+    String preview, assigned;
+    browser.onPreset = [&](const auto &id, bool demo) { (demo ? preview : assigned) = id; };
+    press(browser, "Audition");
+    require(preview == "arp-prism" && assigned.isEmpty(), "built-in audition changed the assignment");
+    press(browser, "Apply to Verse");
+    require(assigned == "arp-prism", "built-in selection lost without a local bank");
+}
 void testInstalledBank(const String &gallery) {
     auto bank = LocalBank::read(LocalBank::defaultFolder());
     size_t performances = 0, notes = 0;
@@ -649,7 +681,8 @@ void testInstalledBank(const String &gallery) {
     Processor p;
     p.prepareToPlay(48000, 128);
     std::unique_ptr<AudioProcessorEditor> editor(p.createEditor());
-    press(*editor, "Load");
+    addTestChords(*editor, 1);
+    const auto beforeBrowse = p.revision();
     pressId(*editor, "sketch-2-performance");
     BankBrowser *browser = nullptr;
     for (auto *child : editor->getChildren())
@@ -671,9 +704,11 @@ void testInstalledBank(const String &gallery) {
             query->onTextChange();
         }
     require(model->getNumRows() == 1 && model->getNameForRow(0) == "Accento", "scoped Accento search");
+    press(*browser, "Audition");
+    require(p.revision() == beforeBrowse, "browsing another row changed the song before Apply");
     press(*browser, "Apply to Sketch 2");
     require(p.snapshot().first.sketches[1].slots.empty(), "Assigning a performance must not invent chords");
-    press(*editor, "Load");
+    addTestChords(*editor, 2);
     const auto restored = decode(encode(p.snapshot().first));
     require(restored.sketches[1].templateName == "Accento" && restored.sketches[0].performance == "block",
             "wrong Sketch row assigned or selection lost on recall");
@@ -689,8 +724,25 @@ void testInstalledBank(const String &gallery) {
     require(model->getNameForRow(results->getSelectedRow()) == "Accento", "reopen lost assigned selection");
     press(*browser, "Block chords");
     require(p.snapshot().first.sketches[1].performance == "block", "cannot remove a row performance");
-    press(*editor, "Progression bank");
-    capturePage(*editor, gallery, "progressions");
+    pressId(*editor, "browse-performances");
+    require(browser->isVisible() && model->getNumRows() == 233, "Perform did not reopen the indexed browser");
+    auto *categories = dynamic_cast<ListBox *>(visibleId(*browser, "bank.categories"));
+    require(categories, "missing performance categories");
+    categories->selectRow(0);
+    require(model->getNumRows() == int(composer::performanceCatalog().size()) + 1,
+            "built-ins and the lane MIDI must both be available");
+    int prism = -1;
+    for (int i = 0; i < model->getNumRows(); ++i)
+        if (model->getNameForRow(i) == "Prism") prism = i;
+    require(prism >= 0, "missing built-in performance");
+    results->selectRow(prism);
+    capturePage(*editor, gallery, "built-in-performances");
+    auto before = p.snapshot().first;
+    press(*browser, "Audition");
+    require(encode(before) == encode(p.snapshot().first), "audition edited the composition");
+    press(*browser, "Apply to Sketch 2");
+    before.sketches[1].performance = "arp-prism";
+    require(encode(before) == encode(p.snapshot().first), "built-in assignment changed the lane");
     std::cout << bank.motions.size() << " templates, " << performances << " Performances, "
               << bank.progressions.size() << " progressions and " << bank.colors.size()
               << " color sets verified\n";
@@ -764,6 +816,7 @@ int main(int argc, char **argv) {
         testSessionSketchSend();
         testColors();
         testBindingAndMigration();
+        testBuiltInBrowser();
         const auto gallery = args.contains("--gallery") ? args[args.indexOf("--gallery") + 1] : String{};
         testSongSetup(gallery);
         testComposerDesignFlow(gallery);

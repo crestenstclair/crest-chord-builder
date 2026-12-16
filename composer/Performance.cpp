@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <deque>
+#include <functional>
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -101,14 +102,14 @@ PerformanceRender renderSlots(const std::vector<PerformanceSlot>& slots, double 
     return result;
 }
 
-enum Voice { bass, lower, middle, penultimate, top, chord, upperPair, edges, downstroke, upstroke };
+enum Voice { bass, lower, middle, penultimate, top, chord, upperPair, edges, downstroke, upstroke, pause };
 struct Gesture {
     double beat, gate; // quarter notes from local downbeat / held for
     Voice voice;
     int velocity;
 };
 using Score = std::vector<Gesture>;
-using ScoreForBar = Score (*)(int meter, bool answer);
+using ScoreForBar = std::function<Score(int quarters, bool answer)>;
 
 // Each score is a single local measure. The end-relative pickups below fall
 // on beat 3 in a waltz and beat 4 in common time; they are never time-stretched.
@@ -175,6 +176,22 @@ Score wideBrush(int meter, bool) {
             {meter - 0.67, 0.51, downstroke, 84}};
 }
 
+// Repeat a picking or comping figure to the bar line. Gate is measured in
+// steps, so a value above one lets adjacent strings ring over each other.
+ScoreForBar figure(int stepsPerQuarter, double gate, std::vector<Voice> call, std::vector<Voice> reply = {}) {
+    return [=](int quarters, bool answer) {
+        const auto& pattern = answer && !reply.empty() ? reply : call;
+        Score result;
+        for (int step = 0; step < quarters * stepsPerQuarter; ++step) {
+            const auto voice = pattern[step % pattern.size()];
+            if (voice == pause) continue;
+            const int velocity = step == 0 ? 98 : step % stepsPerQuarter == 0 ? 86 : step % 2 ? 67 : 76;
+            result.push_back({double(step) / stepsPerQuarter, gate / stepsPerQuarter, voice, velocity});
+        }
+        return result;
+    };
+}
+
 struct Preset { PerformanceInfo info; ScoreForBar score; };
 const std::vector<Preset>& presets() {
     static const std::vector<Preset> list{
@@ -189,7 +206,31 @@ const std::vector<Preset>& presets() {
         {{"melody-skyline", "Melodies", "Skyline reply"}, skyline},
         {{"phrase-dialogue", "Phrases", "Window dialogue"}, dialogue},
         {{"strum-reed", "Strums", "Reed brush"}, reedBrush},
-        {{"strum-wide", "Strums", "Thumb and fan"}, wideBrush}};
+        {{"strum-wide", "Strums", "Thumb and fan"}, wideBrush},
+        {{"chord-breathe", "Chords", "Breathing room"}, figure(2, 2.75, {chord,pause,pause,upperPair,pause,pause,edges,pause})},
+        {{"chord-half", "Chords", "Half lights"}, figure(1, 1.82, {edges,pause,chord,pause}, {chord,pause,upperPair,pause})},
+        {{"slow-veil", "Slow articulations", "Silk veil"}, figure(2, 6, {bass,lower,middle,top,pause,pause,pause,pause})},
+        {{"slow-swell", "Slow articulations", "Tide swell"}, figure(2, 3.9, {bass,pause,upperPair,pause,lower,pause,top,pause})},
+        {{"accent-clave", "Accents", "Three plus three"}, figure(2, .76, {chord,pause,pause,edges,pause,pause,upperPair,pause})},
+        {{"accent-knock", "Accents", "Double knock"}, figure(4, .8, {edges,chord,pause,pause,pause,pause,upperPair,pause})},
+        {{"arp-lift", "Arpeggios", "Ladder up"}, figure(2, 1.45, {bass,lower,penultimate,top})},
+        {{"arp-orbit", "Arpeggios", "Orbit"}, figure(2, 1.9, {bass,middle,top,middle}, {bass,top,lower,top})},
+        {{"arp-prism", "Arpeggios", "Prism"}, figure(4, 1.2, {bass,top,lower,top,middle,top,penultimate,lower})},
+        {{"arp-current", "Arpeggios", "Undercurrent"}, figure(3, 2.3, {bass,middle,top,lower,top,middle})},
+        {{"rhythm-islands", "Rhythms", "Islands"}, figure(4, 1.6, {bass,pause,pause,upperPair,pause,pause,chord,pause})},
+        {{"rhythm-skip", "Rhythms", "Skipping stones"}, figure(3, .88, {chord,pause,upperPair,bass,pause,edges})},
+        {{"rhythm-dub", "Rhythms", "Dub space"}, figure(2, .42, {pause,chord,pause,upperPair})},
+        {{"rhythm-pocket", "Rhythms", "Pocket shuffle"}, figure(4, 1.1, {bass,pause,top,pause,chord,pause,pause,lower})},
+        {{"bass-step", "Basslines", "Stepping out"}, figure(1, .82, {bass,lower,middle,lower}, {bass,lower,penultimate,middle})},
+        {{"bass-pulse", "Basslines", "Running pulse"}, figure(2, .69, {bass,bass,bass,lower,bass,lower,bass,middle})},
+        {{"bass-drag", "Basslines", "Long shadow"}, figure(3, 2.4, {bass,pause,pause,pause,pause,lower})},
+        {{"melody-lark", "Melodies", "Lark"}, figure(2, 1.6, {middle,pause,top,penultimate,top,pause,pause,middle})},
+        {{"melody-turn", "Melodies", "Turnaround"}, figure(3, 1.2, {top,penultimate,top,middle,pause,pause}, {lower,middle,top,penultimate,pause,pause})},
+        {{"phrase-harbour", "Phrases", "Harbour call"}, figure(2, 1.8, {bass,pause,edges,pause,top,middle,pause,pause}, {upperPair,pause,lower,middle,bass,pause,pause,pause})},
+        {{"phrase-trace", "Phrases", "Afterimage"}, figure(2, 1.35, {top,pause,middle,lower,edges,pause,pause,top}, {middle,top,pause,lower,chord,pause,pause,pause})},
+        {{"strum-coast", "Strums", "Coast road"}, figure(2, 1.48, {downstroke,pause,downstroke,upstroke,pause,upstroke,downstroke,upstroke})},
+        {{"strum-chop", "Strums", "Short chop"}, figure(4, .88, {pause,pause,upstroke,pause,downstroke,pause,pause,upstroke})},
+        {{"strum-pendulum", "Strums", "Pendulum"}, figure(3, 1.9, {bass,pause,upstroke,downstroke,pause,upstroke})}};
     return list;
 }
 
@@ -224,7 +265,7 @@ void playGesture(const SlotWindow& slot, int downbeat, int barEnd, const Gesture
     }
 }
 
-void playPreset(const SlotWindow& slot, ScoreForBar score, int meter) {
+void playPreset(const SlotWindow& slot, const ScoreForBar& score, int meter) {
     if (!score) {
         for (int pitch : slot.voices) slot.play(slot.start, slot.end, pitch, 88);
         return;

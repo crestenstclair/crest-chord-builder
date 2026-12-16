@@ -87,12 +87,14 @@ void Editor::layoutDestination(Rectangle<int> r) {
     left(remove, actions, 36);
     right(drag, actions, 143);
     right(sendClips, actions, 150);
-    left(keysView, actions, 53);
-    left(guitarView, actions, 66);
-    left(perform, actions, 81);
-    left(motion, actions, 141);
+    actions.removeFromLeft(8);
+    left(bankButton, actions, jmin(278, actions.getWidth() - 470));
+    left(perform, actions, 36);
     left(speed, actions, 74);
     left(swing, actions, 96);
+    actions.removeFromLeft(8);
+    left(keysView, actions, 53);
+    left(guitarView, actions, 66);
     left(keyLock, actions, 36);
     left(voiceGroup, actions, 36);
 }
@@ -154,11 +156,6 @@ void Editor::resized() {
     }
     layoutScale(r.removeFromTop(66));
     r.removeFromTop(sketchPage ? 8 : 12);
-    if (!sketchPage) {
-        auto library = session.reduced(20,0);
-        library.removeFromLeft(275);
-        left(bankButton, library, 134);
-    }
     if (!picker || !building) {
         keyboard.setBounds(r.removeFromBottom(61));
         r.removeFromBottom(10);
@@ -175,12 +172,7 @@ void Editor::resized() {
     }
     pageHeading = r.removeFromTop(52);
     auto actions = pageHeading;
-    right(common, actions, 200);
-    right(load, actions, 78);
-    right(progression, actions, 165);
     right(clone, actions, 136);
-    right(bankButton, actions, 155);
-    right(openBuilder, actions, 150);
     grid.setBounds(r);
 }
 void Editor::paint(Graphics &g) {

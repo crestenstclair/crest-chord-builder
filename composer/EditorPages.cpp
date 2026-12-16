@@ -23,7 +23,7 @@ composer::PerformanceRender gripPreview(const guitar::Grip &grip) {
 }
 }
 void Editor::workspaceControls() {
-    for (auto *b : {&views,&themes,&light,&newSong,&randomTitle,&randomBanner,&gallery,&openBuilder})
+    for (auto *b : {&views,&themes,&light,&newSong,&randomTitle,&randomBanner,&gallery})
         addAndMakeVisible(*b);
     addAndMakeVisible(position);
     position.setText("001:01:00", dontSendNotification);
@@ -46,7 +46,7 @@ void Editor::workspaceControls() {
         if (!save(creating ? Change::composition : Change::appearance)) return;
         if (creating) {
             selectSlot(0, false);
-            message("Select + to add the first chord, or load a progression.");
+            message("Select + to add the first chord.");
         }
     };
     newSong.onClick = [this] { openSong(SongDialog::Mode::create); };
@@ -62,7 +62,6 @@ void Editor::workspaceControls() {
         scene = studio::cycleScene(scene, 1 + Random::getSystemRandom().nextInt(scene < 31 ? 30 : 7));
         save(Change::appearance);
     };
-    openBuilder.onClick = [this] { openPicker(book.active, slot); builderTab.onClick(); };
     setupViews();
     studio::primary(play);
     studio::primary(writeMidi);
@@ -112,11 +111,10 @@ void Editor::setupViews() {
         {"Sketch", sketchView},
         {"Chord picker", pickerView},
         {"Discover", [this, pickerView] { pickerView(); palette.openDiscover(); }},
-        {"Chord builder", [this, sketchView] { sketchView(); openBuilder.onClick(); }},
+        {"Chord builder", [this, pickerView] { pickerView(); builderTab.onClick(); }},
     });
     viewIndex.addGroup("Compose", 0xe01d, {
-        {"Progression bank", [this, sketchView] { sketchView(); browseBank(true); }},
-        {"Performances", [this, sketchView] { sketchView(); browseBank(); }},
+        {"Performances", [this] { browseBank(book.active); }},
         {"Import performance", [this, sketchView] { sketchView(); importMotion(); }},
         {"Files and export...", [this, sketchView] { sketchView(); actionsMenu(); }},
     });
@@ -147,9 +145,13 @@ void Editor::pageControls() {
     pickerTab.onClick = [this]{building=false;updatePage();};
     builderTab.onClick = [this]{
         if (building) return;
-        bool replacing=slot<int(sketch().slots.size());
-        const auto *s=replacing ? &sketch().slots[slot] : nullptr;
-        builder.open(sketch().scale,candidate,s && s->chord.pitches==candidate.pitches ? s->guitarGrip : std::nullopt,sketch().name,slot,replacing);
+        if (!builderReady) {
+            const bool replacing = slot < int(sketch().slots.size());
+            const auto *s = replacing ? &sketch().slots[slot] : nullptr;
+            builder.open(sketch().scale, candidate, s && s->chord.pitches == candidate.pitches ? s->guitarGrip : std::nullopt,
+                         sketch().name, slot, replacing);
+            builderReady = true;
+        }
         building=true;updatePage();
     };
     builder.onApply = [this](const auto &c,auto grip){setCandidate(c);keep(false,grip);};
@@ -170,7 +172,7 @@ void Editor::pageControls() {
     }
     for (auto *b : {&destination, &stack, &scaleOct, &speed, &swing})
         addAndMakeVisible(*b);
-    for (auto *b : {&pickerClose, &menu, &common, &bind, &keysView, &guitarView})
+    for (auto *b : {&pickerClose, &menu, &bind, &keysView, &guitarView})
         addAndMakeVisible(*b);
     for (auto *b : {&perform, &keyLock, &voiceGroup})
         addAndMakeVisible(*b);
@@ -183,17 +185,13 @@ void Editor::pageControls() {
     destination.onChange = [this] { focusLane(destination.getSelectedId() - 1); };
     bind.onClick = [this] { bindLane(book.active); };
     menu.onClick = [this] { closeBank(); actionsMenu(); };
-    common.onClick = [this] { browseBank(true); };
     pickerClose.onClick = [this] {
         picker = false;
         updatePage();
         message("Picker closed.");
     };
     grid.onFocus = [this](int i) { focusLane(i); };
-    grid.onPerformance = [this](int row) {
-        focusLane(row);
-        browseBank();
-    };
+    grid.onPerformance = [this](int row) { browseBank(row); };
     grid.onCell = [this](int i, int j) { openPicker(i, j); };
     grid.onDrop = [this](int i, int j, const auto &c) { dropChord(i, j, c); };
     grid.onOctave = [this](int row, int offset) { transposeLane(row, offset); };
@@ -236,6 +234,7 @@ void Editor::pageControls() {
         sketch().perform = perform.getToggleState();
         save();
     };
+    perform.setTooltip("Enable or bypass the assigned performance");
     voiceGroup.onClick = [this] {
         sketch().groupVoices = voiceGroup.getToggleState();
         save();
@@ -307,19 +306,19 @@ void Editor::updatePage() {
     const bool practising = activePage == Page::playGuitar;
     const bool workshop = picker && building, gallery = guitarOpen() && guitarPage.isBrowsing();
     Component *const editingControls[]{&undo, &play, &host, &meter, &bpm, &menu, &root, &mode, &stack, &scaleOct,
-        &keyboard, &keysView, &guitarView, &perform, &bankButton, &motion, &speed, &swing, &keyLock, &voiceGroup,
+        &keyboard, &keysView, &guitarView, &perform, &bankButton, &speed, &swing, &keyLock, &voiceGroup,
         &summary, &destination, &bind, &sendClips, &drag, &writeMidi, &length, &earlier, &later, &rest, &remove};
     for (auto *c : editingControls) c->setVisible(!practising);
     for (auto &c : degrees) c.setVisible(!practising && !gallery);
     for (auto &c : slots) c.setVisible(!practising && !gallery && !workshop &&
                                       (picker || book.active == mainLane || guitarOpen()));
     if (gallery || workshop) {
-        for (auto *c : std::initializer_list<Component*>{&keyboard,&keysView,&guitarView,&perform,&bankButton,&motion,&speed,&swing,&keyLock,&voiceGroup,&destination,&bind,&sendClips,&drag,&writeMidi,&length,&earlier,&later,&rest,&remove}) c->setVisible(false);
+        for (auto *c : std::initializer_list<Component*>{&keyboard,&keysView,&guitarView,&perform,&bankButton,&speed,&swing,&keyLock,&voiceGroup,&destination,&bind,&sendClips,&drag,&writeMidi,&length,&earlier,&later,&rest,&remove}) c->setVisible(false);
     }
     if (gallery) for (auto *c : {&root,&mode,&stack,&scaleOct}) c->setVisible(false);
     status.setVisible(!gallery && !workshop && !practising);
     const bool sketchPage = activePage == Page::sketch && !picker;
-    for (auto *c : std::initializer_list<Component *>{&position,&randomTitle,&randomBanner,&this->gallery,&openBuilder})
+    for (auto *c : std::initializer_list<Component *>{&position,&randomTitle,&randomBanner,&this->gallery})
         c->setVisible(sketchPage);
     bind.setVisible(!practising && !gallery && !workshop && book.active == mainLane);
     for (auto &n : nav) {
@@ -335,10 +334,7 @@ void Editor::updatePage() {
     pickerClose.setVisible(picker && !workshop);
     for (auto *b : {&octaveDown, &octaveUp, &semiDown, &semiUp})
         b->setVisible(picker && !workshop);
-    progression.setVisible(sketchPage);
-    load.setVisible(sketchPage);
     clone.setVisible(sketchPage);
-    common.setVisible(sketchPage);
     add.setVisible(picker && !workshop);
     detail.setVisible(picker && !workshop);
     bpm.setVisible(!practising && !book.hostTempo);

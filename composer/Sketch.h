@@ -46,6 +46,7 @@ struct ModeInfo {
     harmony::Mode mode;
 };
 const std::array<ModeInfo, 8> &modes();
+juce::String assignedPerformanceName(const Sketch &);
 juce::String performanceName(const Sketch &);
 composer::PerformanceRender render(const Sketch &, double bpm, int meter);
 juce::String encode(const Book &);
